@@ -3,6 +3,40 @@
 All notable changes to snote are documented here. Versions follow [Semantic
 Versioning](https://semver.org/).
 
+## 0.2.13
+
+This is a security fix release. Four prompts now act only on the note
+they were opened for, and a failed blog send no longer shows local paths or
+server text. Your notes, in the app and on the server, are not changed by
+the upgrade.
+
+### Security fixes
+
+- Blog send: before 0.2.13, if sync removed the note you were asked
+  about, pressing `y` could send the note that was selected instead. That
+  could upload a different private note to your blog as a draft. A blog
+  send now acts on the note it asked about only. If that note is gone or
+  no longer selected, snote sends nothing and shows `not sent: that note
+  is gone or no longer selected`.
+- The checklist prompt (`a`), the export prompt (`w`) and the tag editor
+  have the same rule. If the note is gone or no longer selected, they do
+  nothing and show `not added`, `not exported` or `not changed`, then
+  `: that note is gone or no longer selected`.
+- A failed blog send shows a short message from snote. It can name your
+  blog's host. It never shows a local file path or text sent back by a
+  server.
+
+### Other changes
+
+- The embedded layout engine (Yoga, used by the terminal interface)
+  ships as a WebAssembly file. That file is now shown to be a
+  byte-for-byte rebuild of facebook/yoga v3.2.1 from source. The recipe,
+  the hashes and the limits of the check are in
+  `docs/reference/yoga-wasm-provenance.md`, and a test pins the bytes.
+  The npm package publishes no signed attestation for the file.
+- Three dependencies are updated: cross-spawn, minimatch and ws. None of
+  them is part of the snote you install, and nothing changes for you.
+
 ## 0.2.12
 
 snote can now be installed with Homebrew, on macOS (Apple silicon) and

@@ -42,7 +42,7 @@ describe('#635 a failed logout is shown, not an unhandled rejection', () => {
   };
 
   beforeEach(async () => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-635-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-error-'));
     dir = path.join(tmp, 'data');
     fs.mkdirSync(path.join(dir, 'a@b.co'), { recursive: true });
     fs.writeFileSync(path.join(dir, STUCK), '{}');

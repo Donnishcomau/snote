@@ -17,6 +17,9 @@ export interface BlogDraftResult {
   url: string;
 }
 
+/** A fixed message from the blog send path. A 422 body is a plain Error, not this. */
+export class BlogUserError extends Error {}
+
 /**
  * Make the url an API reply returns clickable: `//host/x` takes the scheme
  * of `origin`, `/path` is joined to `origin`, absolute urls are unchanged.
@@ -63,7 +66,7 @@ export async function postBlogDraft({
   }
 
   if (response.status === 401) {
-    throw new Error('unauthorized');
+    throw new BlogUserError('unauthorized');
   }
 
   if (response.status === 422) {
@@ -72,8 +75,8 @@ export async function postBlogDraft({
   }
 
   if (response.status === 429) {
-    throw new Error('rate limited');
+    throw new BlogUserError('rate limited');
   }
 
-  throw new Error(`HTTP ${response.status}`);
+  throw new BlogUserError(`HTTP ${response.status}`);
 }

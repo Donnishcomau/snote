@@ -150,7 +150,7 @@ describe('issue #159 the bar shows the installed version and links the release n
   });
 
   it('6: WHEN the update signal is `available` and the banner names `0.2.9`, or the signal is `restart` for `0.2.10` THEN status.json holds `updateVersion` `0.2.9` or `0.2.10` next to `update`, never a version that is not plain digits and dots, and a clean quit removes both', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-159-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bar-version-notes-'));
     tmpDirs.push(dir);
     const file = path.join(dir, 'status.json');
     const state = makeStore({ stubClient: {} }).getState();

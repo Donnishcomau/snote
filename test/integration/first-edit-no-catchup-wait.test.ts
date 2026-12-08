@@ -133,7 +133,7 @@ async function restartWithoutCatchUp(offline: boolean): Promise<{ server: FakeSi
   server.seedBucket(APP_ID, 'note', [
     { id: 'n1', data: { content: BASE, creationDate: 1000, deleted: false, modificationDate: 2000, systemTags: [], tags: [] }, version: 3 },
   ]);
-  const dir = mkdtempSync(join(tmpdir(), 'snote-560-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-first-edit-no-catchup-wait-'));
   dirs.push(dir);
   const a = openAt(dir, server.url);
   await waitFor(() => localContent(a) === BASE && stateContent(dir) === BASE && read(dir, 'ghosts-note.json').includes('n1'), 10000, () => 'first sync');

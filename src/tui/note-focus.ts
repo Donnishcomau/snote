@@ -4,6 +4,7 @@ import type { State } from '../core/store';
 import type { EntityId, Note } from '@vendor/types';
 import type { BlogSendAskActions } from './blog-send-ask';
 import { checklistItems, toggleChecklistItem } from '../core/checklist';
+import { bindPromptNote } from './bound-note';
 
 interface NoteKeyCtx {
   store: Store<State>;
@@ -65,6 +66,7 @@ export function handleNoteKey(
   // a — ask for a new item
   if (input === 'a') {
     if (selectedEntry && !selectedEntry.note.deleted) {
+      bindPromptNote(String(selectedEntry.id));
       setItemAsk?.(true);
     } else if (selectedEntry?.note.deleted) {
       // consistent with trash blocks `a` with the same notice
@@ -76,6 +78,7 @@ export function handleNoteKey(
   // w — export the note to a .md file; trash blocks it with's notice
   if (input === 'w') {
     if (selectedEntry && !selectedEntry.note.deleted) {
+      bindPromptNote(String(selectedEntry.id));
       setExportAsk?.(true);
     } else if (selectedEntry?.note.deleted) {
       setNotice?.('In trash: press u to restore first');

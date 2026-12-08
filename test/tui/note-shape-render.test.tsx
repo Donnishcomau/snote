@@ -106,7 +106,7 @@ describe('#558 notes without tags or systemTags', () => {
       { id: 'n1', data: { content: 'odd note', creationDate: 1, modificationDate: 2000, deleted: false }, version: 1 },
       { id: 'n2', data: good, version: 1 },
     ]);
-    const dir = mkdtempSync(join(tmpdir(), 'snote-558-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-note-shape-render-'));
     const open = () => buildStore({ dataDir: dir, appId: 'test-app', server: server.url }, { email: 'store1@example.com', token: 'store1-token' }, () => {});
     const close = (b: ReturnType<typeof buildStore>) => {
       b.stopSaving();
@@ -159,7 +159,7 @@ describe('#558 notes without tags or systemTags', () => {
       { id: 'n1', data, version: 1 },
       { id: 'n2', data: good, version: 1 },
     ]);
-    const dir = mkdtempSync(join(tmpdir(), 'snote-558-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-note-shape-render-'));
     const b = buildStore({ dataDir: dir, appId: 'test-app', server: server.url }, { email: 'store1@example.com', token: 'store1-token' }, () => {});
     cleanups.push(() => {
       b.stopSaving();

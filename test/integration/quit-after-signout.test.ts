@@ -66,7 +66,7 @@ function stopServer(server: FakeSimperiumServer): void {
 }
 
 function newDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-428-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-quit-after-signout-'));
   dirs.push(dir);
   return dir;
 }

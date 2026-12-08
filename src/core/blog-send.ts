@@ -1,6 +1,7 @@
 import { loadBlogConfig } from './blog-config.js';
 import { isAllowed } from './endpoint-check.js';
-import { postBlogDraft, BlogDraftResult } from './blog-client.js';
+import { BoundedError } from './bounded-request.js';
+import { postBlogDraft, BlogDraftResult, BlogUserError } from './blog-client';
 import { noteToBlogDraft } from './blog-draft.js';
 import { recordBlogSend } from './blog-sent.js';
 import { loadBlogSend } from './blog-status.js';
@@ -44,7 +45,7 @@ export function sendNoteToBlog(
   if (inFlight) {
     return inFlight.noteId === options.noteId
       ? inFlight.done
-      : Promise.reject(new Error('still sending to your blog'));
+      : Promise.reject(new BlogUserError('still sending to your blog'));
   }
   const slot = {
     noteId: options.noteId,
@@ -65,10 +66,10 @@ async function sendOnce({
 }: SendNoteToBlogOptions): Promise<SendNoteToBlogResult | AlreadySentResult> {
   const config = await loadBlogConfig(dir);
   if (!config) {
-    throw new Error('blog is not configured');
+    throw new BlogUserError('blog is not configured');
   }
   if (!isAllowed(config.origin)) {
-    throw new Error(
+    throw new BlogUserError(
       'blog origin is not allowed: use https (http only for localhost)'
     );
   }
@@ -79,12 +80,18 @@ async function sendOnce({
   }
 
   const { title, markdown } = noteToBlogDraft(content);
-  const result: BlogDraftResult = await postBlogDraft({
-    origin: config.origin,
-    token: config.token,
-    title,
-    markdown,
-  });
+  let result: BlogDraftResult;
+  try {
+    result = await postBlogDraft({
+      origin: config.origin,
+      token: config.token,
+      title,
+      markdown,
+    });
+  } catch (error) {
+    if (error instanceof Error) (error as Error & { blogOrigin?: string }).blogOrigin = config.origin;
+    throw error;
+  }
 
   recordBlogSend(dir, noteId, {
     postId: result.id,
@@ -98,4 +105,38 @@ async function sendOnce({
     postId: result.id,
     already: false,
   };
+}
+
+const FAIL_NOTICE = 'send to blog failed';
+
+function hostNamed(text: string): string {
+  const found = [
+    /^no answer from (\S+) within \d+ s$/,
+    /^could not reach (\S+)$/,
+    /^reply from (\S+) is larger than \d+ bytes$/,
+    /^unexpected reply from (\S+)$/,
+  ].map((re) => re.exec(text)?.[1]).find((host) => host !== undefined);
+  return found ?? '';
+}
+
+function configuredHost(origin: string | undefined): string {
+  if (!origin) return '';
+  try {
+    return new URL(origin).host;
+  } catch {
+    return '';
+  }
+}
+
+// the notice follows where the error came from. A 422 body stays hidden.
+export function blogSendFailureNotice(error: unknown, origin?: string): string {
+  if (!(error instanceof Error)) return FAIL_NOTICE;
+  const text = error.message.trim().toLowerCase();
+  if (error instanceof BlogUserError) return text || FAIL_NOTICE;
+  if (error instanceof BoundedError) {
+    const named = hostNamed(text);
+    const allowed = configuredHost(origin ?? (error as Error & { blogOrigin?: string }).blogOrigin);
+    if (named !== '' && named === allowed) return text;
+  }
+  return FAIL_NOTICE;
 }

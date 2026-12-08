@@ -47,7 +47,7 @@ async function start() {
       version: 1,
     },
   ]);
-  const dir = mkdtempSync(join(tmpdir(), 'snote-336a-start-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-unsynced-notes-start-start-'));
   dirs.push(dir);
   return { server, dir };
 }

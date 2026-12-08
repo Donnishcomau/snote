@@ -23,7 +23,7 @@ const NOW = 100_000_000;
 let tmpRoot: string;
 
 beforeEach(() => {
-  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-488-527-'));
+  tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-update-check-cache-cap-flags-527-'));
 });
 
 afterEach(() => {

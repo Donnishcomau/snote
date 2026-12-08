@@ -77,7 +77,7 @@ describe('a forced sign-out keeps unsynced changes', () => {
     await server.start();
     servers.push(server);
     server.ignoreInitConnections = ignore;
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-forced-signout-keeps-'));
     dirs.push(dir);
     if (saved) await saveToken(dir, { email: EMAIL, token: 'test-token', server: server.url });
     return mount();
@@ -280,7 +280,7 @@ describe('a forced sign-out keeps unsynced changes', () => {
     const shownName = 'evilred@example.com'; // the sanitiser drops the whole escape sequence
     fs.mkdirSync(path.join(dir, hostile));
     fs.writeFileSync(path.join(dir, hostile, 'unsynced.json'), '{"x":1}');
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-forced-signout-keeps-out-'));
     dirs.push(outside);
     fs.writeFileSync(path.join(outside, 'unsynced.json'), '{"y":2}');
     fs.symlinkSync(outside, path.join(dir, 'linked@example.com'));

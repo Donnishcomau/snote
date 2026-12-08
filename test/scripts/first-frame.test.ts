@@ -15,7 +15,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 const standIn = (body: string): string => {
-  const d = mkdtempSync(join(tmpdir(), 'snote-818-'));
+  const d = mkdtempSync(join(tmpdir(), 'snote-first-frame-'));
   dirs.push(d);
   writeFileSync(join(d, 'cli.js'), body);
   return join(d, 'cli.js');
@@ -115,7 +115,7 @@ describe('#818 scripts/first-frame.mjs', () => {
   });
 
   it('8: WHEN measure runs a launcher-shaped stand-in whose compile cache node writes only on its exit path, after its SIGHUP, THEN its runs see the cache `empty`, `empty`, `filled` and warmCacheFiles is at least `1`', async () => {
-    const d = mkdtempSync(join(tmpdir(), 'snote-818-'));
+    const d = mkdtempSync(join(tmpdir(), 'snote-first-frame-'));
     dirs.push(d);
     writeFileSync(join(d, 'second.mjs'), 'export const twice = (n) => n * 2;\n');
     writeFileSync(join(d, 'cli.mjs'), LAUNCHER);

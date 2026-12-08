@@ -28,7 +28,7 @@ describe('0.2.12 release notes and CHANGELOG entry', () => {
   });
 
   it('2: WHEN notes and CHANGELOG are read THEN the first `## ` heading is `## 0.2.12`, the next is `## 0.2.11`, both hold `A first install trusts the release it downloads.`, and both lists hold KILL, EDITOR, RESTART and LOCK', () => {
-    expect(changelog.match(/^## .*$/gm)?.slice(0, 2)).toEqual(['## 0.2.12', '## 0.2.11']);
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.13').slice(0, 2)).toEqual(['## 0.2.12', '## 0.2.11']);
     expect(flat(entry)).toContain(trust);
     expect(notes).toContain(trust);
     const knownAt = entry.indexOf('### Known issues');

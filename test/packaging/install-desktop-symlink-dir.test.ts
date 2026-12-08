@@ -31,7 +31,7 @@ describe('install.sh and a desktop entry path that is a directory', () => {
   });
 
   function fresh(): { apps: string; dest: string; target: string } {
-    root = mkdtempSync(join(tmpdir(), 'snote-255-'));
+    root = mkdtempSync(join(tmpdir(), 'snote-install-desktop-symlink-dir-'));
     const apps = join(root, 'applications');
     mkdirSync(apps, { recursive: true });
     return { apps, dest: join(apps, 'snote.desktop'), target: join(apps, 'target') };

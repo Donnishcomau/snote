@@ -76,7 +76,7 @@ describe('#634 a start removes only its own lock and marker', () => {
   let dir: string;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-634-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-instance-lock-own-files-'));
     dir = path.join(tmp, 'data');
     fs.mkdirSync(dir);
   });

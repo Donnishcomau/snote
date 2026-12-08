@@ -284,7 +284,7 @@ interface ExportSelectedNoteCtx {
  * edited path is used as typed (exportTo in export-note.ts) and a free name
  * is picked next to it, so an
  * existing file is never overwritten. Success and failure both answer with a notice
- * line. snote-diet: export-note loads only here. proof: test/core/export-note.test.tsx, test/core/export-path.test.ts
+ * line. export-note loads only here. proof: test/core/export-note.test.tsx, test/core/export-path.test.ts
  */
 export function exportSelectedNote(ctx: ExportSelectedNoteCtx): void {
   const { selectedEntry, value, setNotice, setNoticeError } = ctx;

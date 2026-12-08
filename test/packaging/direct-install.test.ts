@@ -432,9 +432,11 @@ describe('issues #339 and #340 (lane L1): the direct installer', () => {
   it('9: WHEN `~/.local/bin/snote` becomes a symlink after the first check (here the new build makes it during its start check) THEN it refuses with `is a symlink; refusing to use it`, leaves the symlink as it was and leaves no shim temp file in `~/.local/bin`', async () => {
     const h = makeHome();
     // the start check runs with a temp HOME, so the build names the real shim path
-    const racing = hostile((dir) =>
-      put(join(dir, 'cli.js'), `import('node:fs').then((fs) => { fs.symlinkSync('/usr/bin/true', ${JSON.stringify(h.shim)}); console.log('snote ${VER}'); });\n`),
-    );
+    const racing = hostile((dir, list) => {
+      put(join(dir, 'shim-path'), h.shim);
+      list.push('shim-path');
+      put(join(dir, 'cli.js'), `import('node:fs').then((fs) => { fs.symlinkSync('/usr/bin/true', fs.readFileSync(new URL('./shim-path', 'file://' + process.argv[1]), 'utf8')); console.log('snote ${VER}'); });\n`);
+    });
     mode = { sums: racing.sums, tarball: racing.tarball };
     const r = await install(h);
     expect(r.status).not.toBe(0);

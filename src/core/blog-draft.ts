@@ -1,3 +1,4 @@
+import { BlogUserError } from './blog-client';
 import { checklistGlyphs } from './blog-markdown.js';
 
 /**
@@ -26,7 +27,7 @@ export function noteToBlogDraft(content: string): { title: string; markdown: str
   }
 
   if (titleLineIndex === -1) {
-    throw new Error('title is required');
+    throw new BlogUserError('title is required');
   }
 
   // Strip one leading "# " if present
@@ -36,7 +37,7 @@ export function noteToBlogDraft(content: string): { title: string; markdown: str
   }
 
   if (title.length > 200) {
-    throw new Error('title is too long');
+    throw new BlogUserError('title is too long');
   }
 
   const remainingLines = lines.slice(titleLineIndex + 1);

@@ -24,7 +24,7 @@ const roots: string[] = [];
 const stops: Array<() => void> = [];
 
 function makeRoot(): { home: string; stateDir: string } {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f234-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-update-tag-cache-'));
   roots.push(home);
   fs.mkdirSync(path.join(pluginCloneDir(home), '.git'), { recursive: true });
   fs.writeFileSync(

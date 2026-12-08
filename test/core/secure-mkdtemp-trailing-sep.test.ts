@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { secureMkdtemp } from '../../src/core/secure-fs';
 
 function withRoot(run: (b: string, target: string, link: string) => void): void {
-  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-267-'));
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-secure-mkdtemp-trailing-sep-'));
   try {
     const target = path.join(b, 'target');
     fs.mkdirSync(target);

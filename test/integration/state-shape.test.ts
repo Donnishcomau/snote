@@ -23,7 +23,7 @@ const servers: FakeSimperiumServer[] = [];
 const open: Array<ReturnType<typeof buildStore>> = [];
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'snote-553-'));
+  dir = mkdtempSync(join(tmpdir(), 'snote-state-shape-'));
 });
 
 afterEach(() => {

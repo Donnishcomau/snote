@@ -1,23 +1,22 @@
 import { Box, Text } from 'ink';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Store } from 'redux';
 import { join } from 'node:path';
 
 import type { State } from '../core/store';
-import type { EntityId, Note, TagName } from '@vendor/types';
+import type { EntityId, Note } from '@vendor/types';
 import { TagEditor } from './TagEditor'; import { useListPaste } from './list-paste';
 import { StatusBar } from './StatusBar';
 import { Confirm, Prompt } from './Prompt';
 import { publishLink, emptyTrashActions, sharedLine } from '../core/note-keys';
 import { unsentCount } from '../core/held-unsynced';
-import { insertCheckItem, exportSelectedNote } from './app-actions';
+import { exportSelectedNote } from './app-actions';
+import { addBoundTag, boundNoteTags, clearPromptNote, entryIfBound, removeBoundTag, STALE_NOTICES, submitBoundItem } from './bound-note';
 import { logoutHandlers, logoutWarning, emptyTrashHandlers, renameHandlers, deleteTagHandlers } from './dialog-actions';
 import { documentsDir, exportFileName } from '../core/export-name';
 import { dataRoot, keptElsewhere } from '../core/data-root';
-import { useBlogSendAskState } from './blog-send-ask';
+import { bsr, bst, useBlogSendAskState } from './blog-send-ask';
 import { BlogSendDialog } from './blog-send-dialog';
-import { loadBlogSend, blogStatusLine } from '../core/blog-status';
-import isEmailTag from '@vendor/utils/is-email-tag';
 import { sanitizeForTerminal } from '../core/sanitize';
 import type { useAppState } from './useAppState';
 import { KeyHints } from './KeyHints';
@@ -100,7 +99,13 @@ export function BottomArea({
   setNoticeError,
 }: BottomAreaProps): React.JSX.Element {
   const { allTagNames, connected, word, reason, synced, noteEntries, inTrash, sortLabelStr, pending } = view;
-  const blogLine = selectedEntry ? blogStatusLine(loadBlogSend(dataRoot(), String(selectedEntry.id))) : null;
+  const [, setBlogTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void bsr.then(() => live && setBlogTick((n) => n + 1), () => undefined);
+    return () => { live = false; };
+  }, []);
+  const blogLine = selectedEntry ? bst(dataRoot(), String(selectedEntry.id)) : null;
   // the checklist-item prompt state is owned here and published to the
   // module cell App.tsx reads via useItemAsk() (see itemAskRef above).
   const [itemAsk, setItemAsk] = useState(false);
@@ -130,16 +135,6 @@ export function BottomArea({
   // editor) a bracketed paste is refused here, never replayed as keys.
   useListPaste(!(searchOpen || tagEditorOpen || tagDialog || emptyAsk || logoutAsk || itemAsk || exportAsk || phase || inlineEditOpen), (m) => setNotice?.(m));
 
-  // `a` in the note pane — insert a checklist item via app-actions.
-  const handleItemAskSubmit = (value: string) => {
-    insertCheckItem({ store, selectedEntry, itemIndex, value });
-    setItemAsk(false);
-  };
-
-  const handleItemAskCancel = () => {
-    setItemAsk(false);
-  };
-
   // `w` — the path the prompt opens with, upstream's naming in the
   // documents dir. Recomputed when the prompt closes, captured when it opens.
   const initialFor = (kind: 'rename' | 'export'): string => {
@@ -151,16 +146,16 @@ export function BottomArea({
     return exportPathRef.current;
   };
 
-  const handleExportSubmit = (value: string) => {
-    exportSelectedNote({ selectedEntry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
+  // #637: Escape writes nothing; an unchanged Enter reaches onKeep, which exports the suggested path.
+  const closeExport = () => {
     exportPathRef.current = null;
     setExportAsk(false);
+    clearPromptNote();
   };
-
-  const handleExportCancel = () => {
-    // #637: Escape writes nothing; an unchanged Enter reaches onKeep, which exports the suggested path.
-    exportPathRef.current = null;
-    setExportAsk(false);
+  const finishExport = (entry: typeof selectedEntry, value: string) => {
+    if (entry === null) setNotice?.(STALE_NOTICES.export);
+    exportSelectedNote({ selectedEntry: entry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
+    closeExport();
   };
 
   return (
@@ -168,24 +163,11 @@ export function BottomArea({
       {tagEditorOpen ? (
         <>
           <TagEditor
-            tags={selectedEntry!.note.tags}
+            tags={boundNoteTags(store)}
             allTags={allTagNames}
-            onAdd={(name) => {
-              if (isEmailTag(name as TagName)) return;
-              store.dispatch({
-                type: 'ADD_NOTE_TAG',
-                noteId: selectedEntry!.id,
-                tagName: name as TagName,
-              });
-            }}
-            onRemove={(name) =>
-              store.dispatch({
-                type: 'REMOVE_NOTE_TAG',
-                noteId: selectedEntry!.id,
-                tagName: name as TagName,
-              })
-            }
-            onClose={() => setTagEditorOpen(false)}
+            onAdd={(name) => addBoundTag({ store, selectedEntry, name, setNotice, close: () => setTagEditorOpen(false) })}
+            onRemove={(name) => removeBoundTag({ store, selectedEntry, name, setNotice, close: () => setTagEditorOpen(false) })}
+            onClose={() => { clearPromptNote(); setTagEditorOpen(false); }}
           />
           <KeyHints context="editing" width={width} />
         </>
@@ -211,8 +193,8 @@ export function BottomArea({
           <Prompt
             label="new check item"
             initial=""
-            onSubmit={handleItemAskSubmit}
-            onCancel={handleItemAskCancel}
+            onSubmit={(value) => submitBoundItem({ store, selectedEntry, itemIndex, value, setNotice, close: () => setItemAsk(false) })}
+            onCancel={() => { clearPromptNote(); setItemAsk(false); }}
           />
           <KeyHints context="editing" width={width} />
         </>
@@ -221,9 +203,9 @@ export function BottomArea({
           <Prompt
             label="export"
             initial={initialFor('export')}
-            onSubmit={handleExportSubmit}
-            onCancel={handleExportCancel}
-            onKeep={() => handleExportSubmit(initialFor('export'))}
+            onSubmit={(value) => finishExport(entryIfBound(selectedEntry), value)}
+            onCancel={closeExport}
+            onKeep={() => finishExport(entryIfBound(selectedEntry), initialFor('export'))}
           />
           <KeyHints context="editing" width={width} />
         </>

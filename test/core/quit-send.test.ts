@@ -40,7 +40,7 @@ describe('#401 quit step: nothing pending, the line, the call in main', () => {
     server.seedBucket(APP_ID, 'note', [
       { id: 'n1', data: { content: BASE, creationDate: 1000, deleted: false, modificationDate: 2000, systemTags: [], tags: [] }, version: 1 },
     ]);
-    const dir = mkdtempSync(join(tmpdir(), 'snote-401-core-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-quit-send-core-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
     const b: Built = buildStore({ dataDir: dir, appId: APP_ID, server: server.url }, { email: EMAIL, token: TOKEN }, () => {});
     cleanups.push(() => {

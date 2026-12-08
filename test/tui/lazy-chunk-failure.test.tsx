@@ -67,8 +67,8 @@ describe('#237 a lazy chunk that fails to load', () => {
     r.stdin.write('b');
     await waitForFrame(r.lastFrame, 'Send this note to your blog as a draft?');
     r.stdin.write('y');
-    const frame = await waitForFrame(r.lastFrame, (f) => /error/.test(noticeLine(f)) && f.includes('keep this draft'));
-    expect(noticeLine(frame)).toMatch(/error/);
+    const frame = await waitForFrame(r.lastFrame, (f) => noticeLine(f).includes('send to blog failed') && f.includes('keep this draft'));
+    expect(noticeLine(frame)).toBe('send to blog failed');
     expect(noticeLine(frame)).not.toContain('focus:');
     expect(frame).toContain('keep this draft');
     expect(frame).not.toContain('draft sent to your blog');

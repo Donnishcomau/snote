@@ -42,7 +42,7 @@ afterEach(() => {
 async function start(serverNotes: Record<string, Raw>, localNotes: Record<string, Raw>, unsynced: Record<string, number>) {
   const server = new FakeSimperiumServer();
   await server.start();
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-562-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-requeue-ghost-shape-'));
   const problems: string[] = [];
   const off = onProblem((m) => problems.push(m));
   cleanups.push(() => {

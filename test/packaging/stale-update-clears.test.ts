@@ -53,7 +53,7 @@ const fixture = (alive: number | null, update: string) => ({
 
 const tmpDirs: string[] = [];
 const tmp = (): string => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-157-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-stale-update-clears-'));
   tmpDirs.push(d);
   return d;
 };

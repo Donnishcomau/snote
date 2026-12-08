@@ -66,7 +66,7 @@ describe('issue #79 slice C: honest r, no leaked socket', () => {
       server = new FakeSimperiumServer();
       await server.start();
       server.ignoreInitConnections = 1000;
-      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-79c-'));
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-honest-sync-'));
       if (saved) await saveToken(dir, { email: EMAIL, token: 'test-token', server: server.url });
       let built: ReturnType<typeof accountStore> | null = null;
       const makeStoreFor = vi.fn((auth: Auth, onLogout: () => void) => {

@@ -67,7 +67,7 @@ function rig(dir: string, withStateJson: boolean, stateBroken = false) {
 describe('#336a unsynced: a change writes the pending notes, not the whole library ()', () => {
   let dir = '';
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'snote-336a-'));
+    dir = mkdtempSync(join(tmpdir(), 'snote-unsynced-notes-'));
     writes.length = 0;
     fullSaves.length = 0;
   });

@@ -1,4 +1,4 @@
-// snote-diet: what the screen reads about a sent note (the status line, the
+// what the screen reads about a sent note (the status line, the
 // resend question); recording a send (blog-sent.ts) loads only with the send.
 import * as fs from 'node:fs';
 import * as path from 'node:path';

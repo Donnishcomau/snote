@@ -1,5 +1,5 @@
 /**
- * snote-diet: the code that runs only after a user action (sending a note to
+ * the code that runs only after a user action (sending a note to
  * the blog, saving the blog token, writing an export) is loaded by `import()`
  * when that action runs, so it is not part of the plugin-dist start set that
  * test/cli/bundle-split.test.ts caps.
@@ -38,7 +38,7 @@ afterAll(() => {
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-describe('snote-diet user-action code is lazy', () => {
+describe('user-action code is lazy', () => {
   it('1: WHEN the split plugin-dist is built THEN no start-set file defines `sendNoteToBlog`, `postBlogDraft`, `noteToBlogDraft`, `checklistGlyphs`, `recordBlogSend`, `saveBlogConfig`, `loadBlogConfig` or `exportNote`, and each is defined in a chunk outside the start set', () => {
     expect(graph.start.has('snote-main.js')).toBe(true);
     const startText = [...graph.start.keys()].map((rel) => fs.readFileSync(path.join(dist, rel), 'utf8'));
@@ -67,7 +67,7 @@ describe('snote-diet user-action code is lazy', () => {
     const sendChunk = chunkFile('blog-send');
     expect(exportChunk).toBeDefined();
     expect(sendChunk).toBeDefined();
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-diet-export-'));
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bundle-action-chunks-export-'));
     dirs.push(out);
     const exp = (await import(pathToFileURL(path.join(dist, 'chunks', exportChunk!)).href)) as { exportNote: (note: { content: string; tags: string[] }, dir: string) => Promise<string> };
     const written = await exp.exportNote({ content: '# Hello\nworld', tags: ['a', 'b'] }, out);

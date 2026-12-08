@@ -17,8 +17,8 @@ describe('#8 --report does not trust a forged keysMasked marker', () => {
   const originalStateHome = process.env.XDG_STATE_HOME;
 
   beforeEach(() => {
-    stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-8-state-'));
-    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-8-data-'));
+    stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-report-forged-keys-state-'));
+    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-report-forged-keys-data-'));
     process.env.XDG_STATE_HOME = stateDir;
     logged = [];
   });

@@ -106,7 +106,7 @@ async function runCase(which: Case): Promise<string> {
     { id: 'n1', data: { content: BASE, creationDate: 1000, deleted: false, modificationDate: 2000, systemTags: [], tags: [] }, version: 1 },
   ]);
   const f = filters(server);
-  const dir = mkdtempSync(join(tmpdir(), `snote-401-${which}-`));
+  const dir = mkdtempSync(join(tmpdir(), `snote-quit-send-restart-${which}-`));
   dirs.push(dir);
   const a = openStore(dir, server.url);
   await waitFor(() => local(a) === BASE && pending(a) === 0 && status(a) === 'green' && applied(a), 8000, () => `${which}: n1 synced`);

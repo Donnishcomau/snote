@@ -78,7 +78,7 @@ async function startLive(contents: string[]) {
     'note',
     contents.map((content, i) => ({ id: `n${i + 1}`, data: noteData(content), version: 1 })),
   );
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-i11-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-trash-no-selection-'));
   await saveToken(dir, { email: EMAIL, token: 'test-token', server: server.url });
   let built: ReturnType<typeof accountStore> | null = null;
   const makeStoreFor = vi.fn((auth: Auth, onLogout: () => void) => {

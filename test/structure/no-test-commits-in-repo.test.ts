@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { isolateGitEnv, REPO_LOCATING_VARS } from '../helpers/git-isolation';
 
-const root = mkdtempSync(join(tmpdir(), 'snote-278-'));
+const root = mkdtempSync(join(tmpdir(), 'snote-no-test-commits-in-repo-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const ID = ['-c', 'user.name=x', '-c', 'user.email=x@x', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
 const run = (cwd: string, env: NodeJS.ProcessEnv, ...a: string[]) => spawnSync('git', [...ID, ...a], { cwd, env, encoding: 'utf8' });

@@ -90,7 +90,7 @@ function snap(over: Partial<StarSnap> = {}): StarSnap {
   return { now: t, startedAt: t - AGE_MS - 1, quietAt: null, busy: false, syncError: false, conflict: false, unsent: false, off: false, ...over };
 }
 function fresh(): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-'));
   fs.writeFileSync(path.join(d, 'auth.json'), '{}\n', { mode: 0o600 });
   fs.mkdirSync(path.join(d, 'user@example.com'));
   return d;

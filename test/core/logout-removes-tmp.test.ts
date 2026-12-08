@@ -58,7 +58,7 @@ describe('#247a logout removes leftover temp files', () => {
   let dir: string;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-247a-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-removes-tmp-'));
     dir = path.join(tmp, 'data');
     fs.mkdirSync(dir);
   });

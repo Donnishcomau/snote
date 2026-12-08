@@ -66,9 +66,9 @@ async function boundedRequest(url, init, opts) {
     const err = e;
     if (err instanceof BoundedError) throw err;
     if (err.name === "AbortError") {
-      throw new Error(`no answer from ${host} within ${Math.ceil(opts.timeoutMs / 1e3)} s`);
+      throw new BoundedError(`no answer from ${host} within ${Math.ceil(opts.timeoutMs / 1e3)} s`);
     }
-    if (err.cause) throw new Error(`could not reach ${host}`);
+    if (err.cause) throw new BoundedError(`could not reach ${host}`);
     throw err;
   } finally {
     clearTimeout(timer);
@@ -76,5 +76,6 @@ async function boundedRequest(url, init, opts) {
 }
 
 export {
+  BoundedError,
   boundedRequest
 };

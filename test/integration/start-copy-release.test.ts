@@ -38,7 +38,7 @@ describe('#335 the start-up notes Map is released', () => {
     servers.push(server);
     await server.start();
     server.seedBucket(APP, 'note', [{ id: 'n1', version: 1, data: { content: 'a', creationDate: 1, deleted: false, modificationDate: 2, systemTags: [], tags: [] } }]);
-    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'snote-335-'));
+    const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'snote-start-copy-release-'));
     dirs.push(dir);
     const mk = (): Built => {
       const b = buildStore({ dataDir: dir, appId: APP, server: server.url, noteEditDelayMs: 10 }, { email: 'store1@example.com', token: 'store1-token' }, () => {});

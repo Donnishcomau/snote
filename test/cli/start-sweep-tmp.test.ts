@@ -57,7 +57,7 @@ describe('#247b start-up sweep', () => {
   beforeEach(async () => {
     server = new FakeSimperiumServer();
     await server.start();
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-247b-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-start-sweep-tmp-'));
     dir = path.join(root, 'acct');
     fs.mkdirSync(dir);
   });

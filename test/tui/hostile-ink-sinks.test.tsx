@@ -22,7 +22,7 @@ describe('#413 Ink sinks: fails when lock-file, start-error or blog-sent text re
   let dir: string;
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-413-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-hostile-ink-sinks-'));
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });

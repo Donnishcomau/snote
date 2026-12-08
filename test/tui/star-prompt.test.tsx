@@ -98,7 +98,7 @@ afterEach(() => {
 
 describe('star prompt line', () => {
   it('7a: WHEN the line is open THEN s, n and Escape answer it and j and k do not; a list key during gh auth status leaves the note; guards, consent and paste hold', async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-ui-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-ui-'));
     boot(dir);
     const ui = render(React.createElement(App, { store: storeWithNotes(), width: 80, height: 24 }));
     mounted = ui;
@@ -208,7 +208,7 @@ describe('star prompt line', () => {
   });
 
   it('7b: WHEN a search, an editor, a dialog or a prompt is active THEN the line stays shut, and UpdateAsk blocks both ways', async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-ui-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-ui-'));
     boot(dir);
     allowUpdateOffer('plugin');
     publishBanner('0.2.11', '0.2.12');
@@ -279,7 +279,7 @@ describe('star prompt line', () => {
   });
 
   it('7c: WHEN an unsent, conflict or sync notice shows THEN the line stays shut, and a notice mid-ask hides the line and the result', async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-ui-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-ui-'));
     boot(dir);
     const ui = render(React.createElement(App, { store: storeWithNotes(), width: 80, height: 24 }));
     mounted = ui;
@@ -415,7 +415,7 @@ describe('star prompt line', () => {
   });
 
   it('7d: WHEN gh auth status or the star call is held THEN the line is empty and a key starts nothing', async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-ui-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-ui-'));
     boot(dir);
     const ui = render(React.createElement(App, { store: storeWithNotes(), width: 80, height: 24 }));
     mounted = ui;
@@ -469,7 +469,7 @@ describe('star prompt line', () => {
   });
 
   it('7e: WHEN a bar update click arrives while the star line is open THEN UpdateAsk stays shut and the click is not replayed when the line closes', async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-ui-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-prompt-ui-'));
     boot(dir);
     allowUpdateOffer('plugin');
     publishBanner('0.2.11', '0.2.12');

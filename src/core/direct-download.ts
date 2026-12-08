@@ -98,9 +98,11 @@ export function parseAssets(buf: Buffer): Assets | null {
   const head = new RegExp(`^snote-assets (${V}) ([0-9a-f]{40})$`).exec(lines[0] ?? '');
   if (head === null || lines.length !== 3) return null;
   const version = head[1] as string;
-  const tar = new RegExp(`^([0-9a-f]{64})  snote-${version.replace(/\./g, '\\.')}\\.tar\\.gz$`).exec(lines[1] ?? '');
-  if (tar === null || !/^[0-9a-f]{64}  snote-install$/.test(lines[2] ?? '')) return null;
-  return { version, commit: head[2] as string, tarSum: tar[1] as string };
+  const tar = lines[1] ?? '';
+  const tarSum = tar.slice(0, 64);
+  if (!/^[0-9a-f]{64}$/.test(tarSum) || tar.slice(64) !== `  snote-${version}.tar.gz`) return null;
+  if (!/^[0-9a-f]{64}  snote-install$/.test(lines[2] ?? '')) return null;
+  return { version, commit: head[2] as string, tarSum };
 }
 
 /** The signed list of the newest release: preflight, two small downloads, the signature, the strict parse. A string is the reason it failed. */

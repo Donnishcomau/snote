@@ -47,7 +47,7 @@ export interface BoundedReply {
 }
 
 /** A failure this module already worded for the user. */
-class BoundedError extends Error {}
+export class BoundedError extends Error {}
 
 async function readCapped(res: Response, maxBytes: number, host: string): Promise<Buffer> {
   const tooLarge = (): BoundedError =>
@@ -122,9 +122,9 @@ export async function boundedRequest(
     const err = e as Error & { cause?: unknown };
     if (err instanceof BoundedError) throw err;
     if (err.name === 'AbortError') {
-      throw new Error(`no answer from ${host} within ${Math.ceil(opts.timeoutMs / 1000)} s`);
+      throw new BoundedError(`no answer from ${host} within ${Math.ceil(opts.timeoutMs / 1000)} s`);
     }
-    if (err.cause) throw new Error(`could not reach ${host}`);
+    if (err.cause) throw new BoundedError(`could not reach ${host}`);
     throw err;
   } finally {
     clearTimeout(timer);

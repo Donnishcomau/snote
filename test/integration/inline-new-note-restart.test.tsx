@@ -49,8 +49,8 @@ describe('#618 4c: an inline new note survives a kill', () => {
     const real = priv.handleChange.bind(server);
     let ignore = false;
     priv.handleChange = (...args: unknown[]) => { if (!ignore) real(...args); };
-    const dir = mkdtempSync(join(tmpdir(), 'snote-618b-'));
-    const killed = mkdtempSync(join(tmpdir(), 'snote-618b-k-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-inline-new-note-restart-'));
+    const killed = mkdtempSync(join(tmpdir(), 'snote-inline-new-note-restart-k-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }), () => rmSync(killed, { recursive: true, force: true }));
     const open = (d: string, delay?: number): Built => {
       const b = buildStore({ dataDir: d, appId: APP_ID, server: server.url, noteEditDelayMs: delay }, { email: 'store1@example.com', token: 'store1-token' }, () => {});
@@ -96,8 +96,8 @@ describe('#618 4c: an inline new note survives a kill', () => {
     await fresh.start();
     fresh.seedBucket(APP_ID, 'note', []);
     cleanups.push(() => fresh.stop());
-    const dir = mkdtempSync(join(tmpdir(), 'snote-618b-s-'));
-    const dead = mkdtempSync(join(tmpdir(), 'snote-618b-d-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-inline-new-note-restart-s-'));
+    const dead = mkdtempSync(join(tmpdir(), 'snote-inline-new-note-restart-d-'));
     cleanups.push(() => rmSync(dir, { recursive: true, force: true }), () => rmSync(dead, { recursive: true, force: true }));
     const close = (b: Built): void => {
       b.stopSaving();

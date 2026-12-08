@@ -43,7 +43,7 @@ export function BlogSendDialog({
         initial=""
         onSubmit={(token) => {
           const dir = dataRoot();
-          // snote-diet: the code that writes blog.json loads only when a token is entered.
+          // the code that writes blog.json loads only when a token is entered.
           import('../core/blog-config').then((m) => m.saveBlogConfig(dir, { origin, token })).then(
             () => request({ kind: 'send' }),
             (error: unknown) => {

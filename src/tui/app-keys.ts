@@ -5,7 +5,7 @@ import { moveTagActions } from '../core/collection';
 import { revisionsOf, restoreRevisionAction } from '../core/history';
 import { shouldAutoOpenTags } from '../core/layout';
 import { emptyTrashActions } from '../core/note-keys'; import { onNewRequest } from '../core/new-request';
-import { copyLink, forceSyncNow } from './app-actions';
+import { copyLink, forceSyncNow } from './app-actions'; import { bindPromptNote } from './bound-note';
 import type { State } from '../core/store';
 import type { EntityId, Note, TagName } from '@vendor/types'; import type { Key } from 'ink';
 
@@ -244,14 +244,14 @@ interface IdleKeyCtx {
 export function handleIdleKey(input: string, ctx: IdleKeyCtx): void {
   const { store, selectedEntry } = ctx;
   if (input === 'g') {
-    if (selectedEntry) ctx.setTagEditorOpen(true);
+    if (selectedEntry) { bindPromptNote(String(selectedEntry.id)); ctx.setTagEditorOpen(true); }
   } else if (input === 'w') {
     // export from the idle list (mirrors the `g` branch shape)
     if (selectedEntry) {
       if (selectedEntry.note.deleted) {
         ctx.setNotice?.('In trash: press u to restore first');
       } else {
-        ctx.setExportAsk?.(true);
+        bindPromptNote(String(selectedEntry.id)); ctx.setExportAsk?.(true);
       }
     }
   } else if (input === 'y') {

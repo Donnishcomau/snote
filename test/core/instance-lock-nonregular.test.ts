@@ -23,7 +23,7 @@ describe('#676 a non-regular file at the lock path never makes a start wait', ()
   const kids: ReturnType<typeof spawn>[] = [];
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-676-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-instance-lock-nonregular-'));
     dir = path.join(tmp, 'data');
     fs.mkdirSync(dir);
   });

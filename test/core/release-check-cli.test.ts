@@ -61,7 +61,7 @@ let pinned = '';
 let foreign = '';
 
 beforeAll(() => {
-  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'snote-68d-')));
+  root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'snote-release-check-cli-')));
   pinned = key('main') + key('backup');
   foreign = key('attacker') + key('attacker2');
   installed = build('installed', pinned);

@@ -25,7 +25,7 @@ describe('#895 a stopped saver writes nothing more', () => {
   let tmp: string;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-895-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-persist-stop-'));
     resetProblemSignal();
     vi.useFakeTimers();
   });

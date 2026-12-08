@@ -64,7 +64,7 @@ async function waitFor(cond: () => boolean, timeoutMs: number, label: () => stri
 }
 
 function newDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-689-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-signal-flush-'));
   dirs.push(dir);
   return dir;
 }

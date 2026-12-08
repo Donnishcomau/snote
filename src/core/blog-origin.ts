@@ -1,4 +1,4 @@
-// snote-diet: the blog origin the setup prompt shows, kept apart from blog-config.ts
+// the blog origin the setup prompt shows, kept apart from blog-config.ts
 // (saving and loading blog.json), which loads only when a blog step runs.
 
 /** the out-of-the-box blog origin (owner's choice, 2026-09-30). */

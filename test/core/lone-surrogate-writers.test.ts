@@ -56,7 +56,7 @@ async function until(cond: () => boolean, ms = 8000): Promise<void> {
   while (!cond() && Date.now() - start < ms) await sleep(25);
 }
 function newDir(): string {
-  const d = mkdtempSync(join(tmpdir(), 'snote-333-'));
+  const d = mkdtempSync(join(tmpdir(), 'snote-lone-surrogate-writers-'));
   dirs.push(d);
   return d;
 }
@@ -142,7 +142,7 @@ const WRITER_SITE = /'EDIT_NOTE'|'CREATE_NOTE_WITH_ID'|'IMPORT_NOTE_WITH_ID'|'RE
 /** Every dispatch site of a note-text writer in src on the base (#333), by occurrence count. */
 const PINNED_SITES: Record<string, number> = {
   'src/core/editor-drafts.ts': 2,
-  'src/core/held-lines.ts': 1, // #97 noteWriter (snote-97b)
+  'src/core/held-lines.ts': 1, // #97 noteWriter
   'src/core/history.ts': 1,
   'src/core/requeue.ts': 2, // #657b: the hand-off's three IMPORT sites are one (handOff)
   'src/core/simperium-reducer.ts': 4,

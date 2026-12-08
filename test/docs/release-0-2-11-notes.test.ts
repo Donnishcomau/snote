@@ -20,7 +20,7 @@ describe('0.2.11 release notes and CHANGELOG entry', () => {
   });
 
   it('2: WHEN CHANGELOG.md is read THEN its first two `## ` headings other than `## 0.2.12` are `## 0.2.11` then `## 0.2.10`, and the 0.2.11 entry holds the one-time reinstall bullet and the sections Added, Changed, Fixed and Known issues', () => {
-    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.12').slice(0, 2)).toEqual(['## 0.2.11', '## 0.2.10']);
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.13' && h !== '## 0.2.12').slice(0, 2)).toEqual(['## 0.2.11', '## 0.2.10']);
     expect(flat(entry)).toContain('- Installs from 0.2.0 to 0.2.10 need a one-time reinstall (`omarchy plugin remove`, then `omarchy plugin add`, then one click on the bar button) because the public history was rewritten; notes, account and unsent changes are kept. See the release notes.');
     for (const h of ['### Added', '### Changed', '### Fixed', '### Known issues']) expect(entry).toContain(`\n${h}\n`);
   });

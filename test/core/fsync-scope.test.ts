@@ -30,7 +30,7 @@ type Stub = { calls: number };
 const calls = (): number => (fs.fsyncSync as unknown as Stub).calls;
 const dirs: string[] = [];
 const scratch = (): string => {
-  const d = mkdtempSync(join(tmpdir(), 'snote-682-'));
+  const d = mkdtempSync(join(tmpdir(), 'snote-fsync-scope-'));
   dirs.push(d);
   return d;
 };

@@ -41,7 +41,7 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
 
   /** The signed-in account keeps 1 change; `other` is the record another account's folder holds. */
   function setup(other: Record<string, number> | null) {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237b-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-warning-'));
     fs.mkdirSync(path.join(dir, 'test@example.com'));
     fs.writeFileSync(path.join(dir, 'test@example.com', 'unsynced.json'), '{"own":1}');
     if (other) {
@@ -53,7 +53,7 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
 
   /** #109: the signed-in o_brien account lives in its ~hash folder; the o'brien account keeps 2 changes in the plain one. */
   function setupCollision() {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237b-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-warning-'));
     const first = accountDir(dir, "o'brien@example.com");
     fs.mkdirSync(first);
     recordAccountId(first, "o'brien@example.com");
@@ -67,8 +67,8 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
    * Root must record its own (hashed) folder for the warning to count the other.
    */
   async function rootWarning(saved: boolean): Promise<string> {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237b-'));
-    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237b-none-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-warning-'));
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-warning-none-'));
     setActiveAccount(empty, path.join(empty, 'none')); // forget any earlier test's account (an empty readable root: 0 kept)
     const plain = accountDir(dir, 'o_brien@example.com');
     fs.mkdirSync(plain);
@@ -182,7 +182,7 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
 
   it('7: WHEN another account\'s `drafts` is a symlink to a folder holding 3 `snote-x` folders THEN the number in the parenthesis is not 3 and the target folder is untouched', async () => {
     setupRaw({});
-    const target = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-f237b-target-'));
+    const target = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-warning-target-'));
     try {
       for (const n of ['snote-a', 'snote-b', 'snote-c']) fs.mkdirSync(path.join(target, n));
       fs.symlinkSync(target, path.join(dir, 'other@example.com', 'drafts'));

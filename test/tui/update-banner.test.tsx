@@ -49,7 +49,7 @@ const homes: string[] = [];
 
 /** Temp home holding a plugin clone whose origin is an https url. */
 function makeHome(): string {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-66-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-update-banner-'));
   homes.push(home);
   fs.mkdirSync(path.join(pluginCloneDir(home), '.git'), { recursive: true });
   fs.writeFileSync(
@@ -315,7 +315,7 @@ describe('issue #66 update banner while snote is open', () => {
       expect(calls, url).toHaveLength(0);
       expect(currentBanner()).toBeNull();
     }
-    const noClone = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-66-'));
+    const noClone = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-update-banner-'));
     homes.push(noClone);
     const lone = makeRunner(() => ({ code: 0, stdout: tagLines('v0.2.9') }));
     stops.push(startUpdateWatch({ version: '0.2.6', home: noClone, env: {}, run: lone.run, schedule: makeSchedule().schedule }));

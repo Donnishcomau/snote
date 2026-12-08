@@ -69,7 +69,7 @@ describe('R1 sync-6b guard (#576,): the re-index page cannot bring back a note d
       { id: 'n1', data: note('one', 2000), version: 3 },
       { id: 'n2', data: note('two', 2000), version: 1 },
     ]);
-    const dir = mkdtempSync(join(tmpdir(), 'snote-576-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-r1-forever-reindex-order-'));
     dirs.push(dir);
 
     // Session 1: sync n1 and n2, save the ghost and the state, close.

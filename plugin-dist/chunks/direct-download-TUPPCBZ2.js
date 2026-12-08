@@ -9,7 +9,7 @@ import {
 } from "./chunk-SKKL7M4H.js";
 import {
   boundedRequest
-} from "./chunk-AYQ5SVLD.js";
+} from "./chunk-7EB3KKTN.js";
 import "./chunk-Z3QLLVDS.js";
 import {
   compareVersions
@@ -65,9 +65,11 @@ function parseAssets(buf) {
   const head = new RegExp(`^snote-assets (${V}) ([0-9a-f]{40})$`).exec(lines[0] ?? "");
   if (head === null || lines.length !== 3) return null;
   const version = head[1];
-  const tar = new RegExp(`^([0-9a-f]{64})  snote-${version.replace(/\./g, "\\.")}\\.tar\\.gz$`).exec(lines[1] ?? "");
-  if (tar === null || !/^[0-9a-f]{64}  snote-install$/.test(lines[2] ?? "")) return null;
-  return { version, commit: head[2], tarSum: tar[1] };
+  const tar = lines[1] ?? "";
+  const tarSum = tar.slice(0, 64);
+  if (!/^[0-9a-f]{64}$/.test(tarSum) || tar.slice(64) !== `  snote-${version}.tar.gz`) return null;
+  if (!/^[0-9a-f]{64}  snote-install$/.test(lines[2] ?? "")) return null;
+  return { version, commit: head[2], tarSum };
 }
 async function signedList(o, deadline, newerOnly = true) {
   if (!new RegExp(`^${V}$`).test(o.runningVersion)) return "The running version is not a plain version number.";

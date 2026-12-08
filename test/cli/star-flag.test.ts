@@ -33,7 +33,7 @@ describe('star prompt flag', () => {
     expect(starOff(process.env, false)).toBe(false);
     delete process.env.SNOTE_STAR_PROMPT;
     expect(starOff(process.env, true)).toBe(true);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-971-flag-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-star-flag-flag-'));
     try {
       process.env.SNOTE_STAR_PROMPT = 'off';
       expect(recordLaunch(dir, 1)).toBe(false);

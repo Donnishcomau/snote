@@ -49,7 +49,7 @@ const folderWithKeep = (name: string): string => {
 };
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-871-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-unlink-folder-eperm-'));
   fake.mac = true;
   fake.epermFile = '';
 });

@@ -19,12 +19,12 @@ import {
   APP_ID
 } from "./chunks/chunk-S4I2QST2.js";
 import {
-  blogStatusLine,
   checkEndpoints,
-  idRecord,
-  loadBlogSend,
+  idRecord
+} from "./chunks/chunk-2ZBJ7SS7.js";
+import {
   sanitizeForTerminal
-} from "./chunks/chunk-KT3PCM2W.js";
+} from "./chunks/chunk-FOPN4G4L.js";
 import {
   isShownInvisible,
   keptFlagAt
@@ -1169,9 +1169,9 @@ if (process.stdout.isTTY === true) {
 
 // src/cli/main.tsx
 var import_react25 = __toESM(require_react(), 1);
-import fs10 from "node:fs";
+import fs9 from "node:fs";
 import os2 from "node:os";
-import path9 from "node:path";
+import path8 from "node:path";
 
 // src/core/crash-redact.ts
 var KNOWN_WORDS = new Set(
@@ -2328,12 +2328,12 @@ function ensureDraftsDir() {
   secureMkdir(dir);
   return dir;
 }
-function readDraft(path10, cap = MAX_DRAFT_BYTES) {
+function readDraft(path9, cap = MAX_DRAFT_BYTES) {
   let fd;
   try {
-    fd = secureOpenForRead(path10, { nonBlock: true });
+    fd = secureOpenForRead(path9, { nonBlock: true });
   } catch {
-    const st = lstatSync2(path10, { throwIfNoEntry: false });
+    const st = lstatSync2(path9, { throwIfNoEntry: false });
     return st && !st.isSymbolicLink() ? { unreadable: true } : null;
   }
   try {
@@ -3135,9 +3135,57 @@ function exportSelectedNote(ctx) {
   const { selectedEntry, value, setNotice, setNoticeError } = ctx;
   if (!selectedEntry) return;
   const target = value.trim() !== "" ? value : join7(documentsDir(), `${exportFileName(selectedEntry.note.content ?? "")}.md`);
-  import("./chunks/export-note-IDBYDDUR.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path10) => setNotice(`exported: ${path10}`)).catch(
+  import("./chunks/export-note-IDBYDDUR.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path9) => setNotice(`exported: ${path9}`)).catch(
     (err) => setNoticeError(`export failed: ${err instanceof Error ? err.message : String(err)}`)
   );
+}
+
+// src/tui/bound-note.ts
+var STALE_NOTICES = {
+  add: "not added: that note is gone or no longer selected",
+  export: "not exported: that note is gone or no longer selected",
+  tag: "not changed: that note is gone or no longer selected",
+  send: "not sent: that note is gone or no longer selected"
+};
+var boundId = null;
+function bindPromptNote(id) {
+  boundId = id;
+}
+function clearPromptNote() {
+  boundId = null;
+}
+function promptMayAct(bound, selected) {
+  return bound !== null && selected !== null && bound === selected;
+}
+function entryIfBound(selected) {
+  return promptMayAct(boundId, selected ? String(selected.id) : null) ? selected : null;
+}
+function boundNoteTags(store) {
+  const note = boundId === null ? void 0 : store.getState().data.notes.get(boundId);
+  return note ? [...note.tags] : [];
+}
+function submitBoundItem(ctx) {
+  const entry = entryIfBound(ctx.selectedEntry);
+  if (entry === null) ctx.setNotice?.(STALE_NOTICES.add);
+  insertCheckItem({ store: ctx.store, selectedEntry: entry, itemIndex: ctx.itemIndex, value: ctx.value });
+  ctx.close();
+  clearPromptNote();
+}
+function refuseTag(ctx) {
+  ctx.setNotice?.(STALE_NOTICES.tag);
+  ctx.close();
+  clearPromptNote();
+}
+function addBoundTag(ctx) {
+  const noteId = entryIfBound(ctx.selectedEntry)?.id;
+  if (noteId === void 0) return refuseTag(ctx);
+  if (is_email_tag_default(ctx.name)) return;
+  ctx.store.dispatch({ type: "ADD_NOTE_TAG", noteId, tagName: ctx.name });
+}
+function removeBoundTag(ctx) {
+  const noteId = entryIfBound(ctx.selectedEntry)?.id;
+  if (noteId === void 0) return refuseTag(ctx);
+  ctx.store.dispatch({ type: "REMOVE_NOTE_TAG", noteId, tagName: ctx.name });
 }
 
 // src/tui/split-input.ts
@@ -3338,12 +3386,16 @@ function openHistory(ctx) {
 function handleIdleKey(input, ctx) {
   const { store, selectedEntry } = ctx;
   if (input === "g") {
-    if (selectedEntry) ctx.setTagEditorOpen(true);
+    if (selectedEntry) {
+      bindPromptNote(String(selectedEntry.id));
+      ctx.setTagEditorOpen(true);
+    }
   } else if (input === "w") {
     if (selectedEntry) {
       if (selectedEntry.note.deleted) {
         ctx.setNotice?.("In trash: press u to restore first");
       } else {
+        bindPromptNote(String(selectedEntry.id));
         ctx.setExportAsk?.(true);
       }
     }
@@ -5876,7 +5928,7 @@ import { createHash as createHash2, randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "snote",
-  version: "0.2.12",
+  version: "0.2.13",
   description: "Simplenote client for Omarchy: keyboard-driven TUI on the official Simperium sync engine",
   license: "GPL-2.0-only",
   type: "module",
@@ -8149,23 +8201,23 @@ function acquireInstanceLock(dir) {
     const pid = Number.parseInt(owner, 10);
     return heldByProcess.has(lockPath) ? String(process.pid) : isPidAlive2(pid) && !startedAfterLockWrite(pid, lockMtimeMs(lockPath), startOf) ? String(pid) : !owner && young(lockPath) ? "?" : "";
   };
-  const young = (path10) => Math.abs(Date.now() - (lockMtimeMs(path10) ?? Date.now())) < 2e3;
-  const rm = (path10) => {
+  const young = (path9) => Math.abs(Date.now() - (lockMtimeMs(path9) ?? Date.now())) < 2e3;
+  const rm = (path9) => {
     try {
-      secureUnlink(path10);
+      secureUnlink(path9);
     } catch {
     }
   };
   let lockId = "";
   let sweepId = "";
-  const rmMine = (path10, id) => {
+  const rmMine = (path9, id) => {
     let st;
     try {
-      st = lstatSync4(path10, { bigint: true, throwIfNoEntry: false });
+      st = lstatSync4(path9, { bigint: true, throwIfNoEntry: false });
     } catch {
       st = void 0;
     }
-    if (st?.isFile() && id === fileId(st)) rm(path10);
+    if (st?.isFile() && id === fileId(st)) rm(path9);
   };
   let heldByKernel = false;
   const refuse = (pid) => {
@@ -8347,7 +8399,7 @@ function handOffRequested() {
 }
 
 // src/cli/login-calls.ts
-var auth = () => import("./chunks/auth-WEGXHCZY.js");
+var auth = () => import("./chunks/auth-VZ22J5Y4.js");
 function loginCalls(server, appId) {
   let opts;
   if (server) {
@@ -9100,7 +9152,7 @@ function Help({ width, height, entries, editor }) {
 
 // src/tui/BottomArea.tsx
 var import_react11 = __toESM(require_react(), 1);
-import { join as join17 } from "node:path";
+import { join as join16 } from "node:path";
 
 // src/tui/TagEditor.tsx
 var import_react7 = __toESM(require_react(), 1);
@@ -9598,15 +9650,20 @@ var deleteTagHandlers = (store, tagDialog, setTagDialog) => {
 
 // src/tui/blog-send-ask.ts
 var import_react9 = __toESM(require_react(), 1);
-import * as fs9 from "node:fs";
-import * as path8 from "node:path";
+import { existsSync as existsSync8 } from "node:fs";
+var bsm = null;
+var FAIL = "send to blog failed";
+var gen = 0;
+var bsr = import("./chunks/blog-status-V3CQCOIN.js").then(
+  (m) => bsm = m,
+  () => null
+);
+var bst = (dir, id) => bsm ? bsm.blogStatusLine(bsm.loadBlogSend(dir, id)) : null;
 var cell = {
   current: {
     blogSendAsk: null,
-    setBlogSendAsk: () => {
-    },
-    closeBlogSend: () => {
-    },
+    setBlogSendAsk: () => void 0,
+    closeBlogSend: () => void 0,
     blogOpen: false
   }
 };
@@ -9621,19 +9678,27 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
   noteIdRef.current = noteId;
   const contentRef = (0, import_react9.useRef)(content);
   contentRef.current = content;
+  const boundNoteIdRef = (0, import_react9.useRef)(null);
+  const refused = (0, import_react9.useRef)(false);
+  const opens = (0, import_react9.useRef)([]);
   import_react9.default.useLayoutEffect(() => {
     if (tick === 0) return;
     const next = pending.current;
     if (next === null) return;
     pending.current = null;
+    const showRefused = refused.current;
+    refused.current = false;
     setPhase(next === "close" ? null : next);
+    if (showRefused) setNotice(STALE_NOTICES.send);
   }, [tick]);
   const request3 = (next) => {
+    if (next === "close") gen += 1;
     pending.current = next;
     setTick((t) => t + 1);
   };
   useReadGate({ confirm: phase?.kind === "send" || phase?.kind === "resend" });
   use_input_default((input, key) => {
+    if (key.escape) gen += 1;
     if (phase?.kind !== "send" && phase?.kind !== "resend") return;
     const resend = phase.kind === "resend";
     if (key.escape || input === "n" || input === "N") {
@@ -9641,22 +9706,32 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       return;
     }
     if (input === "y" || input === "Y") {
-      request3("close");
-      const id = noteIdRef.current;
-      if (!id) return;
+      const askedId = boundNoteIdRef.current;
+      if (!promptMayAct(askedId, noteIdRef.current)) {
+        refused.current = true;
+        request3("close");
+        return;
+      }
+      const captured = contentRef.current;
       const dir = dataRoot();
-      const force = resend || Boolean(loadBlogSend(dir, id));
-      import("./chunks/blog-send-QR7XH2OM.js").then((m) => m.sendNoteToBlog({
-        dir,
-        noteId: id,
-        content: contentRef.current,
-        force,
-        now: (/* @__PURE__ */ new Date()).toISOString()
-      })).then(
+      request3("close");
+      void bsr.then((m) => {
+        if (m === null) throw new Error(FAIL);
+        const force = resend || Boolean(m.loadBlogSend(dir, askedId));
+        return import("./chunks/blog-send-BRRI6APZ.js").then((m2) => m2.sendNoteToBlog({
+          dir,
+          noteId: askedId,
+          content: captured,
+          force,
+          now: (/* @__PURE__ */ new Date()).toISOString()
+        }));
+      }).then(
         () => setNotice("draft sent to your blog"),
         (error) => {
-          const msg = error instanceof Error ? error.message.trim().toLowerCase() : "";
-          setNoticeError(msg !== "" ? msg : "send to blog failed");
+          void import("./chunks/blog-send-BRRI6APZ.js").then(
+            (m) => setNoticeError(m.blogSendFailureNotice(error)),
+            () => setNoticeError(FAIL)
+          );
         }
       );
     }
@@ -9667,16 +9742,23 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       return;
     }
     const dir = dataRoot();
-    const configured = fs9.existsSync(path8.join(dir, "blog.json"));
-    const id = noteIdRef.current;
-    if (!configured) request3({ kind: "token", origin: blogOriginFromEnv(process.env) });
-    else if (id && loadBlogSend(dir, id)) request3({ kind: "resend" });
-    else request3({ kind: "send" });
+    const configured = existsSync8(`${dir}/blog.json`);
+    boundNoteIdRef.current = noteIdRef.current;
+    ++gen;
+    if (!configured) return request3({ kind: "token", origin: blogOriginFromEnv(process.env) });
+    opens.current.push({ t: gen, dir, id: boundNoteIdRef.current });
+    const apply4 = (m) => {
+      const cur = opens.current.find((o) => o.t === gen);
+      opens.current = [];
+      if (!cur) return;
+      if (m === null) return setNoticeError(FAIL);
+      request3({ kind: cur.id && m.loadBlogSend(cur.dir, cur.id) ? "resend" : "send" });
+    };
+    void bsr.then(apply4, () => apply4(null));
   };
   const closeBlogSend = () => request3("close");
   cell.current = {
-    blogSendAsk: phase ? { onYes: () => {
-    }, onNo: closeBlogSend } : null,
+    blogSendAsk: phase ? { onYes: () => void 0, onNo: closeBlogSend } : null,
     setBlogSendAsk,
     closeBlogSend,
     blogOpen: phase !== null
@@ -9831,7 +9913,15 @@ function BottomArea({
   setNoticeError
 }) {
   const { allTagNames, connected, word, reason, synced, noteEntries, inTrash, sortLabelStr, pending } = view;
-  const blogLine = selectedEntry ? blogStatusLine(loadBlogSend(dataRoot(), String(selectedEntry.id))) : null;
+  const [, setBlogTick] = (0, import_react11.useState)(0);
+  (0, import_react11.useEffect)(() => {
+    let live = true;
+    void bsr.then(() => live && setBlogTick((n) => n + 1), () => void 0);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const blogLine = selectedEntry ? bst(dataRoot(), String(selectedEntry.id)) : null;
   const [itemAsk, setItemAsk] = (0, import_react11.useState)(false);
   itemAskRef.current = { itemAsk, setItemAsk, itemIndex };
   const [exportAsk, setExportAsk] = (0, import_react11.useState)(false);
@@ -9848,50 +9938,36 @@ function BottomArea({
   const rename = tagDialog?.kind === "rename" ? renameHandlers(store, tagDialog, setTagDialog) : null;
   const deleteTag = tagDialog?.kind === "delete" ? deleteTagHandlers(store, tagDialog, setTagDialog) : null;
   useListPaste(!(searchOpen || tagEditorOpen || tagDialog || emptyAsk || logoutAsk || itemAsk || exportAsk || phase || inlineEditOpen), (m) => setNotice?.(m));
-  const handleItemAskSubmit = (value) => {
-    insertCheckItem({ store, selectedEntry, itemIndex, value });
-    setItemAsk(false);
-  };
-  const handleItemAskCancel = () => {
-    setItemAsk(false);
-  };
   const initialFor = (kind) => {
     if (kind === "rename") return sanitizeForTerminal(tagDialog.tagName);
     if (exportPathRef.current === null) {
       const base = exportFileName(selectedEntry?.note.content ?? "");
-      exportPathRef.current = join17(documentsDir(), `${base}.md`);
+      exportPathRef.current = join16(documentsDir(), `${base}.md`);
     }
     return exportPathRef.current;
   };
-  const handleExportSubmit = (value) => {
-    exportSelectedNote({ selectedEntry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
+  const closeExport = () => {
     exportPathRef.current = null;
     setExportAsk(false);
+    clearPromptNote();
   };
-  const handleExportCancel = () => {
-    exportPathRef.current = null;
-    setExportAsk(false);
+  const finishExport = (entry, value) => {
+    if (entry === null) setNotice?.(STALE_NOTICES.export);
+    exportSelectedNote({ selectedEntry: entry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
+    closeExport();
   };
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_jsx_runtime8.Fragment, { children: tagEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
       TagEditor,
       {
-        tags: selectedEntry.note.tags,
+        tags: boundNoteTags(store),
         allTags: allTagNames,
-        onAdd: (name) => {
-          if (is_email_tag_default(name)) return;
-          store.dispatch({
-            type: "ADD_NOTE_TAG",
-            noteId: selectedEntry.id,
-            tagName: name
-          });
-        },
-        onRemove: (name) => store.dispatch({
-          type: "REMOVE_NOTE_TAG",
-          noteId: selectedEntry.id,
-          tagName: name
-        }),
-        onClose: () => setTagEditorOpen(false)
+        onAdd: (name) => addBoundTag({ store, selectedEntry, name, setNotice, close: () => setTagEditorOpen(false) }),
+        onRemove: (name) => removeBoundTag({ store, selectedEntry, name, setNotice, close: () => setTagEditorOpen(false) }),
+        onClose: () => {
+          clearPromptNote();
+          setTagEditorOpen(false);
+        }
       }
     ),
     /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
@@ -9920,8 +9996,11 @@ function BottomArea({
       {
         label: "new check item",
         initial: "",
-        onSubmit: handleItemAskSubmit,
-        onCancel: handleItemAskCancel
+        onSubmit: (value) => submitBoundItem({ store, selectedEntry, itemIndex, value, setNotice, close: () => setItemAsk(false) }),
+        onCancel: () => {
+          clearPromptNote();
+          setItemAsk(false);
+        }
       }
     ),
     /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
@@ -9931,9 +10010,9 @@ function BottomArea({
       {
         label: "export",
         initial: initialFor("export"),
-        onSubmit: handleExportSubmit,
-        onCancel: handleExportCancel,
-        onKeep: () => handleExportSubmit(initialFor("export"))
+        onSubmit: (value) => finishExport(entryIfBound(selectedEntry), value),
+        onCancel: closeExport,
+        onKeep: () => finishExport(entryIfBound(selectedEntry), initialFor("export"))
       }
     ),
     /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
@@ -12582,6 +12661,7 @@ function handleNoteKey(input, keyName, ctx) {
   }
   if (input === "a") {
     if (selectedEntry && !selectedEntry.note.deleted) {
+      bindPromptNote(String(selectedEntry.id));
       setItemAsk?.(true);
     } else if (selectedEntry?.note.deleted) {
       setNotice?.("In trash: press u to restore first");
@@ -12590,6 +12670,7 @@ function handleNoteKey(input, keyName, ctx) {
   }
   if (input === "w") {
     if (selectedEntry && !selectedEntry.note.deleted) {
+      bindPromptNote(String(selectedEntry.id));
       setExportAsk?.(true);
     } else if (selectedEntry?.note.deleted) {
       setNotice?.("In trash: press u to restore first");
@@ -13293,17 +13374,17 @@ function buildStore(opts, auth2, onLogout) {
   });
   const ownEchoes = trackOwnEchoes(store.client, opts.dataDir, preloadedState?.data?.notes);
   const startSaving = persistOnChange(store, opts.dataDir);
-  setDraftsDir(path9.join(opts.dataDir, "drafts"));
+  setDraftsDir(path8.join(opts.dataDir, "drafts"));
   setTimeout(() => {
     const tooLarge = [];
     const report = { changed: 0 };
     const notice = recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
     if (notice !== null) startNotice("drafts", notice);
   }, 0);
-  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === void 0 && fs10.existsSync(path9.join(opts.dataDir, "state.json")));
+  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === void 0 && fs9.existsSync(path8.join(opts.dataDir, "state.json")));
   if (loadedState === void 0) {
     try {
-      secureRename(path9.join(opts.dataDir, "state.json"), path9.join(opts.dataDir, "state.json.corrupt"));
+      secureRename(path8.join(opts.dataDir, "state.json"), path8.join(opts.dataDir, "state.json.corrupt"));
       startNotice("aside", SET_ASIDE_NOTICE);
     } catch {
     }
@@ -13385,17 +13466,17 @@ function accountStore(opts, auth2, onLogout) {
 function stateDir() {
   const xdg = process.env.XDG_STATE_HOME;
   if (xdg && xdg !== "") {
-    return path9.join(xdg, "snote");
+    return path8.join(xdg, "snote");
   }
-  return path9.join(os2.homedir(), ".local", "state", "snote");
+  return path8.join(os2.homedir(), ".local", "state", "snote");
 }
 async function writeReport(log, dataDir) {
   const dir = stateDir();
   let bundle;
   try {
-    const crashes = fs10.readdirSync(dir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
+    const crashes = fs9.readdirSync(dir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
     if (crashes.length > 0) {
-      const raw = fs10.readFileSync(path9.join(dir, crashes.at(-1)), "utf8");
+      const raw = fs9.readFileSync(path8.join(dir, crashes.at(-1)), "utf8");
       bundle = storedCrashBundle(JSON.parse(raw), os2.homedir());
     }
   } catch (err) {
@@ -13420,7 +13501,7 @@ async function writeReport(log, dataDir) {
       return 0;
     }
   }
-  const file = path9.join(
+  const file = path8.join(
     dir,
     `report-${(/* @__PURE__ */ new Date()).toISOString().replaceAll(":", "-")}.json`
   );
@@ -13518,7 +13599,7 @@ async function main(argv, io) {
     const tracked = quit.track(onLogout);
     const dir = statusDir(process.env);
     const built = accountStore(
-      { dataDir, appId, server: o.server, statusDir: fs10.existsSync(dir) ? dir : void 0 },
+      { dataDir, appId, server: o.server, statusDir: fs9.existsSync(dir) ? dir : void 0 },
       auth2,
       tracked.onLogout
     );
@@ -13538,7 +13619,7 @@ async function main(argv, io) {
         const stateDir2 = updateStateDir(kind, statusDir(process.env), dataDir);
         void runUpdateChecks({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, offPlugin: kind !== "plugin", run: homepageGuard() }).catch(() => {
         });
-        if (kind === "direct") return (await import("./chunks/direct-download-FMEB6A5I.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
+        if (kind === "direct") return (await import("./chunks/direct-download-TUPPCBZ2.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
         startUpdateWatch({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, run: homepageGuard() });
       })().catch(() => {
       });
@@ -13598,7 +13679,7 @@ async function main(argv, io) {
       home: os2.homedir()
     });
     const dir = stateDir();
-    const file = path9.join(
+    const file = path8.join(
       dir,
       `crash-${report.record.when.replaceAll(":", "-")}.json`
     );
@@ -13650,7 +13731,7 @@ async function main(argv, io) {
     }
     process.stderr.write(report.message.replace("{path}", pathText) + "\n");
     try {
-      fs10.fsyncSync(1);
+      fs9.fsyncSync(1);
     } catch {
     }
     process.exit(1);
@@ -13735,7 +13816,7 @@ async function main(argv, io) {
   if (locked) return 1;
   const handOff2 = handOffRequested();
   if (handOff2 === null) return 0;
-  const started = await (await import("./chunks/update-handoff-IRBZGPRT.js")).startHandOff({ kind: handOff2, saved, log });
+  const started = await (await import("./chunks/update-handoff-GG3FKXTL.js")).startHandOff({ kind: handOff2, saved, log });
   if (started.line !== "") log(started.line);
   return started.code;
 }

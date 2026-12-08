@@ -59,7 +59,7 @@ async function waitFor(cond: () => boolean, timeoutMs: number, label: () => stri
 }
 
 function newDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-387-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-inline-autosave-restart-'));
   dirs.push(dir);
   return dir;
 }

@@ -23,7 +23,7 @@ async function startHandOff(o) {
   const home = o.home ?? os.homedir();
   const env = { ...o.env ?? process.env };
   delete env.NODE_OPTIONS;
-  if (o.kind === "direct") return (await import("./direct-download-FMEB6A5I.js")).startDirectHandOff({ home, env, log: o.log, run: o.run ?? nodeSpawn });
+  if (o.kind === "direct") return (await import("./direct-download-TUPPCBZ2.js")).startDirectHandOff({ home, env, log: o.log, run: o.run ?? nodeSpawn });
   try {
     if (o.kind !== "plugin" || !fs.lstatSync(path.join(pluginCloneDir(home), "packaging", "omarchy", "bar-update")).isFile()) return no("the update script was not found");
   } catch {

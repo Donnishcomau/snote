@@ -114,7 +114,7 @@ describe('#196 the websocket upgrade has a timeout', () => {
 
   it('4: WHEN every file under src/ is scanned for opening a websocket THEN the list outside `src/core/websocket-provider.ts` is empty, and a scratch directory with a bypass is reported as `scratch.ts`', () => {
     expect(socketBypasses('src')).toEqual([]);
-    const dir = mkdtempSync(join(tmpdir(), 'snote-ws-guard-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-websocket-handshake-timeout-guard-'));
     try {
       writeFileSync(join(dir, 'scratch.ts'), "import { w3cwebsocket } from 'websocket';\nexport const s = new w3cwebsocket('ws://x');\n");
       expect(socketBypasses(dir)).toEqual(['scratch.ts']);

@@ -2,17 +2,21 @@
 import { createRequire as __cr } from 'node:module';
 const require = __cr(import.meta.url);
 import {
+  BoundedError,
   boundedRequest
-} from "./chunk-AYQ5SVLD.js";
+} from "./chunk-7EB3KKTN.js";
+import {
+  BLOG_SENT_FILE,
+  loadBlogSend
+} from "./chunk-Q3FU2BHO.js";
 import {
   loadBlogConfig
 } from "./chunk-YCR63O4B.js";
 import {
-  BLOG_SENT_FILE,
   idRecord,
-  isAllowed,
-  loadBlogSend
-} from "./chunk-KT3PCM2W.js";
+  isAllowed
+} from "./chunk-2ZBJ7SS7.js";
+import "./chunk-FOPN4G4L.js";
 import "./chunk-C2S7DXWY.js";
 import "./chunk-35YNABTO.js";
 import {
@@ -23,6 +27,8 @@ import "./chunk-SRSFEH3H.js";
 
 // src/core/blog-client.ts
 var DEFAULT_TIMEOUT_MS = 15e3;
+var BlogUserError = class extends Error {
+};
 function normalizeBlogUrl(url, origin) {
   const base = origin.replace(/\/+$/, "");
   if (url.startsWith("//")) {
@@ -61,16 +67,16 @@ async function postBlogDraft({
     return { id: body.id, url: normalizeBlogUrl(body.url, origin) };
   }
   if (response.status === 401) {
-    throw new Error("unauthorized");
+    throw new BlogUserError("unauthorized");
   }
   if (response.status === 422) {
     const body = response.json();
     throw new Error(body.error);
   }
   if (response.status === 429) {
-    throw new Error("rate limited");
+    throw new BlogUserError("rate limited");
   }
-  throw new Error(`HTTP ${response.status}`);
+  throw new BlogUserError(`HTTP ${response.status}`);
 }
 
 // src/core/blog-markdown.ts
@@ -106,14 +112,14 @@ function noteToBlogDraft(content) {
     }
   }
   if (titleLineIndex === -1) {
-    throw new Error("title is required");
+    throw new BlogUserError("title is required");
   }
   let title = titleLine;
   if (title.startsWith("# ")) {
     title = title.slice(2);
   }
   if (title.length > 200) {
-    throw new Error("title is too long");
+    throw new BlogUserError("title is too long");
   }
   const remainingLines = lines.slice(titleLineIndex + 1);
   const markdownBody = remainingLines.join("\n");
@@ -144,7 +150,7 @@ function recordBlogSend(dir, noteId, { postId, url, sentAt }) {
 var inFlight = null;
 function sendNoteToBlog(options) {
   if (inFlight) {
-    return inFlight.noteId === options.noteId ? inFlight.done : Promise.reject(new Error("still sending to your blog"));
+    return inFlight.noteId === options.noteId ? inFlight.done : Promise.reject(new BlogUserError("still sending to your blog"));
   }
   const slot = {
     noteId: options.noteId,
@@ -164,10 +170,10 @@ async function sendOnce({
 }) {
   const config = await loadBlogConfig(dir);
   if (!config) {
-    throw new Error("blog is not configured");
+    throw new BlogUserError("blog is not configured");
   }
   if (!isAllowed(config.origin)) {
-    throw new Error(
+    throw new BlogUserError(
       "blog origin is not allowed: use https (http only for localhost)"
     );
   }
@@ -176,12 +182,18 @@ async function sendOnce({
     return { already: true };
   }
   const { title, markdown } = noteToBlogDraft(content);
-  const result = await postBlogDraft({
-    origin: config.origin,
-    token: config.token,
-    title,
-    markdown
-  });
+  let result;
+  try {
+    result = await postBlogDraft({
+      origin: config.origin,
+      token: config.token,
+      title,
+      markdown
+    });
+  } catch (error) {
+    if (error instanceof Error) error.blogOrigin = config.origin;
+    throw error;
+  }
   recordBlogSend(dir, noteId, {
     postId: result.id,
     url: result.url,
@@ -194,6 +206,36 @@ async function sendOnce({
     already: false
   };
 }
+var FAIL_NOTICE = "send to blog failed";
+function hostNamed(text) {
+  const found = [
+    /^no answer from (\S+) within \d+ s$/,
+    /^could not reach (\S+)$/,
+    /^reply from (\S+) is larger than \d+ bytes$/,
+    /^unexpected reply from (\S+)$/
+  ].map((re) => re.exec(text)?.[1]).find((host) => host !== void 0);
+  return found ?? "";
+}
+function configuredHost(origin) {
+  if (!origin) return "";
+  try {
+    return new URL(origin).host;
+  } catch {
+    return "";
+  }
+}
+function blogSendFailureNotice(error, origin) {
+  if (!(error instanceof Error)) return FAIL_NOTICE;
+  const text = error.message.trim().toLowerCase();
+  if (error instanceof BlogUserError) return text || FAIL_NOTICE;
+  if (error instanceof BoundedError) {
+    const named = hostNamed(text);
+    const allowed = configuredHost(origin ?? error.blogOrigin);
+    if (named !== "" && named === allowed) return text;
+  }
+  return FAIL_NOTICE;
+}
 export {
+  blogSendFailureNotice,
   sendNoteToBlog
 };

@@ -10,7 +10,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 
 import { checkInstalledAllowedSigners, validateAllowedSigners } from '../../src/core/allowed-signers';
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-68b1-'));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-allowed-signers-'));
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 function keyParts(name: string): { type: string; b64: string } {
