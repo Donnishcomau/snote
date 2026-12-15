@@ -10,11 +10,15 @@
  * - failures are human-readable: `no answer from <host> within <N> s`,
  *   `could not reach <host>`, `reply from <host> is larger than <N> bytes`,
  *   `unexpected reply from <host>` (not JSON; the server's bytes are not quoted); a redirect fails as `could not reach <host>`.
+ * - #1050: a failed connect is worded by its cause (src/core/net-messages.ts): a connect timeout, a host name
+ *   that does not resolve, or a refused connection; any other cause stays `could not reach <host>`.
  *
  * eslint.config.mjs forbids `fetch` and the raw http clients everywhere else
  * under src/ and vendor/; test/structure/bounded-request-only.test.ts proves it.
  * proof: test/core/bounded-request.test.ts
  */
+
+import { hostNotFound, hostRefused, hostSilent } from './net-messages';
 
 /** Largest reply body read by default (bytes). */
 export const MAX_REPLY_BYTES = 1048576;
@@ -47,7 +51,21 @@ export interface BoundedReply {
 }
 
 /** A failure this module already worded for the user. */
-export class BoundedError extends Error {}
+export class BoundedError extends Error {
+  // #1050: reason 'connect-timeout' lets a login call word that case itself (src/core/auth.ts fetchBounded); proof: test/core/login-refused.test.tsx
+  constructor(message: string, readonly reason?: 'connect-timeout') {
+    super(message);
+  }
+}
+
+/** #1050: a fetch failure's cause code worded for the user; any other code stays `could not reach <host>`. */
+function unreached(cause: unknown, host: string): BoundedError {
+  const code = (cause as { code?: unknown } | null)?.code;
+  if (code === 'UND_ERR_CONNECT_TIMEOUT' || code === 'ETIMEDOUT') return new BoundedError(hostSilent(host), 'connect-timeout');
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return new BoundedError(hostNotFound(host));
+  if (code === 'ECONNREFUSED') return new BoundedError(hostRefused(host));
+  return new BoundedError(`could not reach ${host}`);
+}
 
 async function readCapped(res: Response, maxBytes: number, host: string): Promise<Buffer> {
   const tooLarge = (): BoundedError =>
@@ -124,7 +142,7 @@ export async function boundedRequest(
     if (err.name === 'AbortError') {
       throw new BoundedError(`no answer from ${host} within ${Math.ceil(opts.timeoutMs / 1000)} s`);
     }
-    if (err.cause) throw new BoundedError(`could not reach ${host}`);
+    if (err.cause) throw unreached(err.cause, host);
     throw err;
   } finally {
     clearTimeout(timer);

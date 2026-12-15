@@ -4,7 +4,7 @@ import React from 'react';
 import { Login } from '../../src/tui/Login';
 
 describe('T70 Login screen: password instead of emailed code', () => {
-  it('1: WHEN Login is rendered once with passwordLogin and once without it (then a@b.co and \\t written) THEN frame 1 contains Tab: log in with a password; frame 2 contains Email: a@b.co and neither that text nor Password:', async () => {
+  it('1: WHEN Login is rendered once with passwordLogin and once without it (then a@b.co and \\t written) THEN frame 1 contains Enter: log in with a password  Ctrl+E: email code (#1050); frame 2 contains Email: a@b.co and neither that text nor Password:', async () => {
     const requestCode = vi.fn().mockResolvedValue(undefined);
     const completeLogin = vi.fn().mockResolvedValue('tok');
     const onLoggedIn = vi.fn();
@@ -24,7 +24,7 @@ describe('T70 Login screen: password instead of emailed code', () => {
 
     await new Promise((r) => setTimeout(r, 50));
     let frame1 = lastFrame1();
-    expect(frame1).toContain('Tab: log in with a password');
+    expect(frame1).toContain('Enter: log in with a password  Ctrl+E: email code');
 
     // Write email and tab
     unmount1();
@@ -47,7 +47,7 @@ describe('T70 Login screen: password instead of emailed code', () => {
     await new Promise((r) => setTimeout(r, 50));
     const frame2 = lastFrame2();
     expect(frame2).toContain('Email: a@b.co');
-    expect(frame2).not.toContain('Tab: log in with a password');
+    expect(frame2).not.toContain('Enter: log in with a password  Ctrl+E: email code');
     expect(frame2).not.toContain('Password:');
 
     unmount2();

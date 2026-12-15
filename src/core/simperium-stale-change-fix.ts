@@ -2,6 +2,9 @@
 // if not already in the ghost, and local edits are measured against our ghost (simperium
 // 1.1.4 used a fetched copy of sv, channel.js:100-142, 210-217). proof: test/core/simperium-stale-change-fix.test.ts
 import { apply, diff, transform } from 'simperium/lib/simperium/util/change';
+import type { Note } from '@vendor/types';
+import { JSONDiff } from 'simperium/lib/simperium/jsondiff/jsondiff';
+import { rebaseOfflineEdit } from './requeue';
 
 type Obj = Record<string, unknown>;
 type Change = { id: string; o?: string; sv?: number; ev?: number; ccids?: string[]; error?: unknown };
@@ -22,10 +25,11 @@ type Channel = {
     sent: Record<string, (Sent & { ccid?: string }) | undefined>;
     queues: Record<string, { type?: string; object?: Obj }[] | undefined>;
     acknowledge(c: unknown): void;
+    queue(c: { type: 'modify'; id: string; object: Obj }): void;
     on(e: string, f: (c: Sent) => void): unknown;
   };
   onBeforeNetworkChange(id: string, data: Obj, base: Obj, patch: Obj): Promise<unknown>;
-  staleFix?: boolean;
+  staleFix?: { n: number; b: number };
 };
 // OMARCHY: boundary cast (the bucket's object store; the note bucket's get answers at once)
 type Live = { get?(id: string, cb: (e: unknown, o?: { data?: Obj }) => void): unknown };
@@ -34,24 +38,45 @@ const empty = (d: unknown) => !d || Object.keys(d).length === 0;
 
 export function installStaleChangeFix(client: unknown): void {
   // OMARCHY: boundary cast
-  for (const b of (client as { buckets?: { channel?: Channel; store?: Live }[] })?.buckets ?? []) {
+  for (const b of (client as { buckets?: { name?: string; channel?: Channel; store?: Live }[] })?.buckets ?? []) {
     const ch = b?.channel;
-    if (ch?.message && ch.store && !ch.staleFix) install(ch, b.store);
+    if (ch?.message && ch.store && !ch.staleFix) install(ch, b.store, b.name === 'note');
   }
 }
 
-function install(ch: Channel, live?: Live): void {
-  ch.staleFix = true;
-  // modify changes by `<id>.<sv>`, kept 60 s at most
-  const records = new Map<string, { c: Change; at: number }[]>();
+function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
+  // modify changes by `<id>.<sv>`, kept 60 s at most. (#1127): at most 64 per key, 10000 and 4 MiB of change text in
+  // all, the oldest dropped first; a version request with no record goes out as the library sends it (before #543).
+  // proof: test/integration/change-frame-cost.test.ts
+  const records = new Map<string, { c: Change; at: number; b: number }[]>();
+  const h = (ch.staleFix = { n: 0, b: 0 });
+  let swept = 0;
+  const take = (k: string) => {
+    const l = records.get(k)!;
+    const r = l.shift()!;
+    h.n--;
+    h.b -= r.b;
+    if (!l.length) records.delete(k);
+    return r;
+  };
   ch.message.prependListener('c', (frame) => {
     const now = Date.now();
-    for (const [k, l] of records) if (now - l[0].at > 60000) records.delete(k);
+    if (now - swept > 1000) {
+      swept = now;
+      for (const [k, l] of records) if (now - l[0].at > 60000) while (records.has(k)) take(k);
+    }
     try {
       for (const c of JSON.parse(frame) as Change[]) {
         if (c?.o !== 'M' || c.error || typeof c.sv !== 'number' || typeof c.ev !== 'number') continue;
         const k = c.id + '.' + c.sv;
-        records.set(k, [...(records.get(k) ?? []), { c, at: now }]);
+        const l = records.get(k) ?? [];
+        if (l.length > 63) continue;
+        const b = JSON.stringify(c).length;
+        if (!l.length) records.set(k, l);
+        l.push({ c, at: now, b });
+        h.n++;
+        h.b += b;
+        while (h.n > 10000 || h.b > 4194304) take(records.keys().next().value!);
       }
     } catch {
       // not a change list
@@ -99,8 +124,7 @@ function install(ch: Channel, live?: Live): void {
     const l = records.get(k);
     const fns = m ? ch.rawListeners('version.' + k) : [];
     if (!l || !fns.length) return send(d);
-    const { c } = l.shift()!;
-    if (!l.length) records.delete(k);
+    const { c } = take(k);
     const fn = fns[fns.length - 1];
     ch.removeListener('version.' + k, fn);
     const ask = () => (ch.once('version.' + k, fn), send(d));
@@ -117,7 +141,7 @@ function install(ch: Channel, live?: Live): void {
   };
   // runs before the ghost is saved (channel.js:116-125)
   const before = ch.onBeforeNetworkChange.bind(ch);
-  ch.onBeforeNetworkChange = async (id, data, base, patch) => {
+  const rebased = async (id: string, data: Obj, base: Obj, patch: Obj): Promise<unknown> => {
     const local = await before(id, data, base, patch);
     const g = (await ch.store.get(id).catch(() => undefined))?.data;
     if (!local || !base || !g || same(g, base) || same(local, base)) return local;
@@ -133,6 +157,35 @@ function install(ch: Channel, live?: Live): void {
       }
     }
   };
+  // (#1157): the library rebases a note's unsent edit onto a network change with jsondiff's
+  // transform_object_diff, which drops a text hunk that fails to apply (patch_apply's misses are ignored: a whole-note
+  // replace on both sides kept only the server's text) and, when no field of the edit is in the server's patch,
+  // the whole edit (its `return` is inside its loop). The note and its send are now the start-up hand-off's merge
+  // (rebaseOfflineEdit: the text by mergeKeepingText, #115, else both versions in one note; tags as sets; a field
+  // only this client changed keeps its change), put in at the 'update' below, whenever the library's own result
+  // would lose some of the edit; otherwise the library's result stands. proof: test/integration/f670-keep-local-text.test.ts
+  // keyed by the network change's base object, which channel.js passes again as the 'update' event's `original`.
+  // The note channel only: rebaseOfflineEdit writes note fields, so a tag, account or preferences change must keep the library's rebase (L1).
+  if (isNote) {
+    const keptNotes = new WeakMap<object, Obj>();
+    ch.onBeforeNetworkChange = async (id, data, base, patch) => {
+      const local = (await rebased(id, data, base, patch)) as Obj | undefined;
+      keptNotes.delete(base);
+      if (local && base && data && !same(local, base) && libraryLoses(base, local, data, patch)) keptNotes.set(base, rebaseOfflineEdit(base, local as unknown as Note, data) as unknown as Obj); // OMARCHY: boundary cast
+      return local;
+    };
+    const emit = ch.emit.bind(ch);
+    ch.emit = (e: string, ...a: unknown[]) => {
+      const id = a[0] as string;
+      const note = e === 'update' && a[2] && typeof a[2] === 'object' ? keptNotes.get(a[2]) : undefined;
+      if (note === undefined) return emit(e, ...a);
+      keptNotes.delete(a[2] as object);
+      ch.localQueue.queue({ type: 'modify', id, object: note });
+      return emit(e, id, note, ...a.slice(2));
+    };
+  } else {
+    ch.onBeforeNetworkChange = rebased;
+  }
 }
 
 const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
@@ -144,3 +197,32 @@ const fix = (g: Obj, l: Obj, b: Obj) => {
   const gap = diff(g, b) as Obj;
   return apply(empty(gap) ? edits : transform(edits, gap, g), b);
 };
+// true when channel.js's rebase (apply(transform(diff(base, local), patch, base), data)) would lose part of the
+// edit: a field only this client changed comes back otherwise, the text is gone, or a hunk of the text edit does not
+// apply to the server's text (jsondiff's own patch, the miss it ignores). A rebase that throws is left to the
+// library, as before (#555's lone-surrogate path).
+const libraryLoses = (base: Obj, local: Obj, data: Obj, patch: Obj): boolean => {
+  let out: Obj;
+  try {
+    const t = transform(diff(base, local), patch, base) as Obj | undefined;
+    out = t ? (apply(t, data) as Obj) : data;
+  } catch {
+    return false;
+  }
+  for (const k of Object.keys(local)) {
+    if (!same(local[k], base[k]) && same(data[k], base[k]) && !same(out[k], local[k])) return true;
+  }
+  const [b, l, r, m] = [base.content, local.content, data.content, out.content];
+  if (typeof b !== 'string' || typeof l !== 'string' || typeof r !== 'string' || l === b) return false;
+  if (typeof m !== 'string') return true;
+  try {
+    const diffs = dmp.diff_main(b, l);
+    if (diffs.length > 2) dmp.diff_cleanupEfficiency(diffs); // as jsondiff.diff makes the edit's delta
+    return dmp.patch_apply(dmp.patch_make(b, diffs), r)[1].some((placed) => !placed);
+  } catch {
+    return false;
+  }
+};
+// OMARCHY: boundary cast (jsondiff's diff_match_patch instance, untyped)
+type Dmp = { diff_main(a: string, b: string): unknown[]; diff_cleanupEfficiency(d: unknown[]): void; patch_make(a: string, d: unknown[]): unknown[]; patch_apply(p: unknown[], t: string): [string, boolean[]] };
+const dmp = (JSONDiff as unknown as { dmp: Dmp }).dmp;

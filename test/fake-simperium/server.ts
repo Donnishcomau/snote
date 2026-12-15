@@ -82,6 +82,10 @@ type BroadcastChange = {
 // Singleton JSONDiff instance
 const jsonDiff = new JSONDiff();
 
+/** #1050: the body app.simplenote.com/account/request-login answers without `recaptcha_response` (Werkzeug's 400 page). */
+export const WERKZEUG_400 =
+  '<!doctype html>\n<html lang=en>\n<title>400 Bad Request</title>\n<h1>Bad Request</h1>\n<p>The browser (or proxy) sent a request that this server could not understand.</p>\n';
+
 export class FakeSimperiumServer {
   /**
    * #10: what the server does with a change whose `sv` is behind the held version.
@@ -378,12 +382,14 @@ export class FakeSimperiumServer {
           parsed = null;
         }
         pushRecord.call(self, parsed);
-        if (parsed && typeof (parsed.username) === 'string' && parsed.username.length > 0) {
+        // #1050: the live server (10 Dec) wants a reCAPTCHA token; without one it answers Werkzeug's HTML 400
+        if (parsed && typeof (parsed.username) === 'string' && parsed.username.length > 0
+          && typeof parsed.recaptcha_response === 'string' && parsed.recaptcha_response.length > 0) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({}));
         } else {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({}));
+          res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(WERKZEUG_400);
         }
       });
       return;

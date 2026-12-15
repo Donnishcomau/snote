@@ -107,7 +107,7 @@ describe('#615 a vendored file that differs from upstream carries the change not
     const listed = files.filter((f) => upstream.has(f));
     const changedNoNotice = listed.filter((f) => sha256(f) !== upstream.get(f) && !HEADER.test(firstLine(f)));
     const noticeButSame = listed.filter((f) => sha256(f) === upstream.get(f) && HEADER.test(firstLine(f)));
-    expect({ changedNoNotice, noticeButSame, changed: listed.filter((f) => sha256(f) !== upstream.get(f)).length }).toEqual({ changedNoNotice: [], noticeButSame: [], changed: 21 });
+    expect({ changedNoNotice, noticeButSame, changed: listed.filter((f) => sha256(f) !== upstream.get(f)).length }).toEqual({ changedNoNotice: [], noticeButSame: [], changed: 22 });
   });
 
   it('3: WHEN scripts/vendor.sh is read THEN its FILES and STUBS lists share no path and, without the lib/ prefix, together are exactly the 41 paths of UPSTREAM_SHA256.json', () => {

@@ -3,7 +3,6 @@
  * the record once that load finishes. A failed load is an error notice.
  * Each case installs its own blog-status load before importing the app.
  */
-import { execFileSync } from 'node:child_process';
 import { createServer as createHttps } from 'node:https';
 import type { Server } from 'node:http';
 import { createServer } from 'node:net';
@@ -18,6 +17,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeStore } from '../../src/core/store';
 import { FakeSimperiumServer } from '../fake-simperium/server';
 import { waitForFrame, waitForInput } from '../helpers/ink-waits';
+import { installPinnedFetch, makePinnedCert } from '../helpers/pinned-tls';
 import type { EntityId } from '@vendor/types';
 
 const gate: {
@@ -62,22 +62,18 @@ const SEEDED = [
 
 interface Blog {
   origin: string;
+  /** The stand-in's own certificate: the case's fetch trusts this one and no other. */
+  cert: Buffer;
   bodies: () => string[];
   close: () => void;
 }
 
 function startBlog(reply?: { status: number; json: unknown }): Promise<Blog> {
   const bodies: string[] = [];
-  const certDir = mkdtempSync(join(tmpdir(), 'blog-late-cert-'));
-  const keyPath = join(certDir, 'key.pem');
-  const certPath = join(certDir, 'cert.pem');
-  execFileSync('openssl', [
-    'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-    '-keyout', keyPath, '-out', certPath, '-days', '1', '-nodes', '-subj', '/CN=127.0.0.1',
-  ], { stdio: 'ignore' });
+  const pinned = makePinnedCert();
   const server: Server = createHttps({
-    key: readFileSync(keyPath),
-    cert: readFileSync(certPath),
+    key: pinned.key,
+    cert: pinned.cert,
   }, (req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
@@ -94,11 +90,11 @@ function startBlog(reply?: { status: number; json: unknown }): Promise<Blog> {
       const port = (server.address() as AddressInfo).port;
       ok({
         origin: `https://127.0.0.1:${port}`,
+        cert: pinned.cert,
         bodies: () => bodies,
         close: () => {
           server.closeAllConnections();
           server.close();
-          rmSync(certDir, { recursive: true, force: true });
         },
       });
     });
@@ -139,10 +135,9 @@ async function withWorld(
   mkdirSync(dir, { recursive: true });
   const prevData = process.env.XDG_DATA_HOME;
   const prevOrigin = process.env.SNOTE_BLOG_ORIGIN;
-  const prevTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
   process.env.XDG_DATA_HOME = base;
   process.env.SNOTE_BLOG_ORIGIN = blog.origin;
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  const unpin = installPinnedFetch(blog.cert);
   if (opts.blogJson) {
     writeFileSync(join(dir, 'blog.json'), JSON.stringify({ origin: blog.origin, token: 'tok' }));
   }
@@ -184,8 +179,7 @@ async function withWorld(
       else process.env.XDG_DATA_HOME = prevData;
       if (prevOrigin === undefined) delete process.env.SNOTE_BLOG_ORIGIN;
       else process.env.SNOTE_BLOG_ORIGIN = prevOrigin;
-      if (prevTls === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prevTls;
+      unpin();
       blog.close();
       sync.stop();
       rmSync(base, { recursive: true, force: true });
@@ -381,7 +375,7 @@ describe('sent record decides send and resend after the module loads', () => {
     });
   }, CASE_BUDGET);
 
-  it('15: WHEN the blog origin is unreachable THEN the frame shows `could not reach <the configured host>`', async () => {
+  it('15: WHEN the blog origin is unreachable (refused) THEN the frame shows `<the configured host> refused the connection. Try again in a minute.` (#1050, as worded, case kept)', async () => {
     await withWorld({ blogJson: true, record: false }, async (w) => {
       await openBlog(w);
       gate.release();
@@ -396,9 +390,9 @@ describe('sent record decides send and resend after the module loads', () => {
       w.stdin.write('y');
       const frame = await waitForFrame(w.lastFrame, (f) => {
         const s = strip(f);
-        return s.includes(`could not reach ${host}`) || s.includes(FAILED);
+        return s.includes(`${host} refused the connection.`) || s.includes(FAILED);
       });
-      expect(strip(frame)).toContain(`could not reach ${host}`);
+      expect(strip(frame)).toContain(`${host} refused the connection. Try again in a minute.`);
     });
   }, CASE_BUDGET);
 

@@ -14,6 +14,9 @@ import type { TagName } from '@vendor/types';
 
 export interface GhostReader {
   get(id: string): Promise<{ data?: Partial<Note> }>;
+  /** #1127: the note ghost store's write gate (src/core/ghost-store.ts `gate()`) */
+  gate?(before: (() => void) | null): void;
+  flush?(): Promise<void>;
 }
 
 /**
@@ -94,20 +97,21 @@ const tagList = (value: unknown): string[] =>
  * listed twice.
  */
 function mergeSet(into: unknown, from: unknown, to: unknown): string[] {
-  const a = tagList(from).map(tagKey);
-  const b = tagList(to).map(tagKey);
-  const seen: string[] = [];
+  // #1127: Sets, not array scans; a hostile server's tag list is linear to merge.
+  const a = new Set(tagList(from).map(tagKey));
+  const b = new Set(tagList(to).map(tagKey));
+  const seen = new Set<string>();
   const out: string[] = [];
   for (const item of tagList(into)) {
     const key = tagKey(item);
-    if ((a.includes(key) && !b.includes(key)) || seen.includes(key)) continue;
-    seen.push(key);
+    if ((a.has(key) && !b.has(key)) || seen.has(key)) continue;
+    seen.add(key);
     out.push(item);
   }
   for (const item of tagList(to)) {
     const key = tagKey(item);
-    if (a.includes(key) || seen.includes(key)) continue;
-    seen.push(key);
+    if (a.has(key) || seen.has(key)) continue;
+    seen.add(key);
     out.push(item);
   }
   return out;
@@ -119,18 +123,18 @@ function mergeSet(into: unknown, from: unknown, to: unknown): string[] {
  * a tag both copies have that `now` dropped leaves. Every other tag stays.
  */
 function sessionSet(into: unknown, held: unknown, server: unknown, now: unknown): string[] {
-  const h = tagList(held).map(tagKey);
-  const s = tagList(server).map(tagKey);
-  const n = tagList(now).map(tagKey);
+  const h = new Set(tagList(held).map(tagKey));
+  const s = new Set(tagList(server).map(tagKey));
+  const n = new Set(tagList(now).map(tagKey));
   const out = tagList(into).filter((item) => {
     const key = tagKey(item);
-    return n.includes(key) || !h.includes(key) || !s.includes(key);
+    return n.has(key) || !h.has(key) || !s.has(key);
   });
-  const seen = out.map(tagKey);
+  const seen = new Set(out.map(tagKey));
   for (const item of tagList(now)) {
     const key = tagKey(item);
-    if (h.includes(key) || s.includes(key) || seen.includes(key)) continue;
-    seen.push(key);
+    if (h.has(key) || s.has(key) || seen.has(key)) continue;
+    seen.add(key);
     out.push(item);
   }
   return out;
@@ -167,15 +171,22 @@ function withSessionChanges(note: Note, held: Note, current: Partial<Note>, now:
  * systemTags; tags compared as sets) are the same on both copies. Unlike the
  * sync library's `notesAreEqual` this ignores the dates, so "differs" no
  * longer collapses into the newer-date check.
+ *
+ * #1401: each Set is built once per call; rebuilding `b`'s Set inside `.every`
+ * made the comparison quadratic in the tag count.
  */
-function noteFieldsEqual(a: Note, b: Partial<Note>): boolean {
+export function noteFieldsEqual(a: Note, b: Partial<Note>): boolean {
+  const aTags = asSet(a.tags);
+  const bTags = asSet(b.tags ?? []);
+  const aSys = asSet(a.systemTags);
+  const bSys = asSet(b.systemTags ?? []);
   return (
     a.content === b.content &&
     !!a.deleted === !!b.deleted &&
-    asSet(a.tags).size === asSet(b.tags ?? []).size &&
-    [...a.tags].every((tag) => asSet(b.tags ?? []).has(tag)) &&
-    asSet(a.systemTags).size === asSet(b.systemTags ?? []).size &&
-    [...a.systemTags].every((tag) => asSet(b.systemTags ?? []).has(tag))
+    aTags.size === bTags.size &&
+    [...aTags].every((tag) => bTags.has(tag)) &&
+    aSys.size === bSys.size &&
+    [...aSys].every((tag) => bSys.has(tag))
   );
 }
 
@@ -190,7 +201,7 @@ function noteFieldsEqual(a: Note, b: Partial<Note>): boolean {
  * list, plus what the offline copy added to `base`, minus what it removed, so a
  * tag another device set while snote was closed is kept.
  */
-function rebaseOfflineEdit(base: Partial<Note>, local: Note, current: Partial<Note>, notify = true): Note {
+export function rebaseOfflineEdit(base: Partial<Note>, local: Note, current: Partial<Note>, notify = true): Note { // also every network change onto an unsent edit (simperium-stale-change-fix.ts)
   const merged: Record<string, unknown> = { ...current };
   for (const key of Object.keys(local)) {
     if (key === 'content') continue;
@@ -215,6 +226,8 @@ interface Held {
   hadGhost: boolean;
   /** #657b: the not yet sent hand-off result the network-change hook put in the store */
   mine?: Note;
+  /** #1127: the hook's latest result, not yet in state.json, and the store copy it was made against */
+  pending?: { merged: Note | null; server: Partial<Note>; at: Note | undefined };
 }
 
 /**
@@ -294,6 +307,8 @@ export async function requeueUnsynced(
   loadedNotes?: { get(id: EntityId): Note | undefined },
   saveNow?: (state: State) => void
 ): Promise<EntityId[]> {
+  // #1127: with the ghost store's gate, the hook's state.json save goes just before the ghost write it guards
+  const gated = saveNow && ghosts.gate ? ghosts : undefined;
   ghosts = mendGhost(ghosts);
   const notes = store.getState().data.notes;
   const ids = await unsyncedNoteIds(notes, ghosts, unsynced);
@@ -345,6 +360,33 @@ export async function requeueUnsynced(
     // OMARCHY: boundary cast — the simperium client's buckets are untyped.
     const client = (store as { client?: { buckets?: Array<{ name?: string; beforeNetworkChange?(fn: unknown): void }> } }).client;
     const holdBucket = client?.buckets?.find((b) => b?.name === 'note');
+    // #1127: the gate runs this before each write of the ghost file: the hook's pending results go to
+    // state.json first, then to the store (#657b), one save for every change since the last one.
+    // proof: test/integration/change-frame-cost-saves.test.ts
+    const saveHeld = (): void => {
+      const due = held.filter((h) => h.pending);
+      if (due.length === 0 || !saveNow) return;
+      const state = store.getState();
+      const notes = new Map(state.data.notes);
+      for (const h of due) {
+        const { merged, server, at } = h.pending as NonNullable<Held['pending']>;
+        const note = merged && { ...merged, content: mendWrite(String(server.content ?? ''), String(merged.content ?? '')), modificationDate: h.local.modificationDate };
+        // a store copy changed since (an edit made in this session, or the server copy the library put there) is saved as it is
+        if (notes.get(h.id) === at) notes.set(h.id, (note ?? server) as Note);
+      }
+      saveNow({ ...state, data: { ...state.data, notes } });
+      for (const h of due) {
+        const { merged, server, at } = h.pending as NonNullable<Held['pending']>;
+        h.pending = undefined;
+        const note = merged && { ...merged, content: mendWrite(String(server.content ?? ''), String(merged.content ?? '')), modificationDate: h.local.modificationDate };
+        if (!note) h.mine = undefined;
+        else if (store.getState().data.notes.get(h.id) === at) {
+          store.dispatch({ type: 'REMOTE_NOTE_UPDATE', noteId: h.id, note } as A.ActionType);
+          h.mine = store.getState().data.notes.get(h.id);
+        }
+      }
+    };
+    gated?.gate?.(saveHeld);
     holdBucket?.beforeNetworkChange?.((id: string, data: unknown, base: unknown) => {
       const h = held.find((x) => x.id === id);
       const cur = store.getState().data.notes.get(id as EntityId);
@@ -358,12 +400,18 @@ export async function requeueUnsynced(
       // date, the one unsynced.json records, so a restart before the send holds it
       // again whatever the server copy's date; its text is mended as the send's (#333).
       // proof: test/integration/f356-hand-off-before-ghost.test.ts
-      h.mine = undefined;
+      if (!gated) h.mine = undefined; // #1127: with the gate, the last copy put in the store stays the held one until the next save
       if (saveNow && data && typeof data === 'object') {
         try {
           const state = store.getState();
           const server = mendTags(data as Partial<Note>);
           const merged = handOff(h, server, h.local, loadedNotes?.get(h.id), false, false); // the notice comes with the send below
+          if (gated) {
+            // #1127: saved, then put in the store, by the gate before the ghost store writes this change's ghost
+            h.pending = { merged, server, at: cur };
+            if (merged) markHandedOff(store.getState, h.id, String(server.content ?? ''));
+            return base;
+          }
           const note = merged && { ...merged, content: mendWrite(String(server.content ?? ''), String(merged.content ?? '')), modificationDate: h.local.modificationDate };
           saveNow({ ...state, data: { ...state.data, notes: new Map(state.data.notes).set(h.id, (note ?? server) as Note) } });
           if (note) {
@@ -380,6 +428,13 @@ export async function requeueUnsynced(
     await whenCaughtUp();
     let done = 0;
     try {
+      // #1127: the gate's last results go to disk and to the store before the hand-off reads the store
+      await gated?.flush?.();
+      try {
+        saveHeld();
+      } catch {
+        // state.json could not be written: the hand-off below merges from the held copies, as before
+      }
       for (const h of held) {
         const current = (await ghosts.get(h.id)).data ?? h.base;
         const inStore = store.getState().data.notes.get(h.id);
@@ -400,6 +455,7 @@ export async function requeueUnsynced(
       // itself is not swallowed here and still reaches the caller.
       releaseAll(store);
       holdBucket?.beforeNetworkChange?.(null);
+      gated?.gate?.(null); // #1127: writes are as before #1127 from here
       // (#707): the status bar and status.json count held notes; a hand-off that sends nothing dispatches nothing, so this no-op action makes them count again; proof: test/integration/f380-held-unsent.test.tsx
       store.dispatch({ type: 'HELD_RELEASED' } as unknown as A.ActionType);
     }

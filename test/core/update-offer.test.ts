@@ -55,4 +55,17 @@ describe('issue #30 L5a1 update offer', () => {
     expect(offer).toContain("import type { InstallKind } from './install-kind';");
     expect(offer).not.toMatch(/child_process|spawn|exec/);
   });
+
+  it('6: WHEN the direct offer is allowed and a banner `0.3.0.1` -> `0.3.0.2` is published THEN currentOffer is that pair and requestHandOff returns true; a 5-part `0.3.0.1.2` on either side gives null and false (#1086)', () => {
+    allowUpdateOffer('direct');
+    publishBanner('0.3.0.1', '0.3.0.2');
+    expect({ offer: currentOffer(), y: requestHandOff() }).toEqual({ offer: { running: '0.3.0.1', available: '0.3.0.2' }, y: true });
+    resetUpdateOffer();
+    allowUpdateOffer('direct');
+    for (const [running, available] of [['0.3.0.1', '0.3.0.1.2'], ['0.3.0.1.2', '0.3.0.2']]) {
+      resetBanner();
+      publishBanner(running, available);
+      expect({ running, available, offer: currentOffer(), y: requestHandOff() }).toEqual({ running, available, offer: null, y: false });
+    }
+  });
 });

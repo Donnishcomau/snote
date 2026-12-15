@@ -18,6 +18,7 @@ import React from 'react';
 
 import { loginWithPassword, requestLoginCode, completeLogin } from '../../src/core/auth';
 import { Login } from '../../src/tui/Login';
+import { hostRefused } from '../../src/core/net-messages';
 
 describe('login network failures', () => {
   /**
@@ -25,7 +26,7 @@ describe('login network failures', () => {
    * server listened and was closed THEN it rejects with a message containing
    * `could not reach 127.0.0.1:` and not containing `fetch failed`.
    */
-  it("1: WHEN loginWithPassword runs against http://127.0.0.1:<port> where a server listened and was closed THEN it rejects with a message containing 'could not reach 127.0.0.1:' and not containing 'fetch failed'", async () => {
+  it("1: WHEN loginWithPassword runs against http://127.0.0.1:<port> where a server listened and was closed THEN it rejects with exactly hostRefused('127.0.0.1:<port>') (#1050) and not containing 'fetch failed'", async () => {
     const server = createServer((_req, res) => {
       res.writeHead(200);
       res.end('{}');
@@ -46,7 +47,7 @@ describe('login network failures', () => {
     );
 
     expect(err).not.toBeNull();
-    expect((err as Error).message).toContain('could not reach 127.0.0.1:');
+    expect((err as Error).message).toBe(hostRefused(`127.0.0.1:${port}`));
     expect((err as Error).message).not.toContain('fetch failed');
   });
 

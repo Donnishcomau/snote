@@ -21,7 +21,8 @@ const q = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`; // one single-
 export function pluginHandOffArgv(home: string, env: NodeJS.ProcessEnv, waitSeconds = 10): string[] {
   const l = q(path.join(env.XDG_DATA_HOME || path.join(home, '.local', 'share'), 'omarchy-snote-plugin', 'run.lock'));
   const bar = q(path.join(pluginCloneDir(home), 'packaging', 'omarchy', 'bar-update'));
-  return ['omarchy-launch-floating-terminal-with-presentation', `if [ ! -f ${l} ] || [ -L ${l} ] || /usr/bin/flock -x -w ${waitSeconds} ${l} true; then ${bar} && omarchy-launch-or-focus-tui snote; else echo 'another snote is still running: quit it and press U again'; false; fi`];
+  const shim = q(path.join(home, '.local', 'bin', 'snote')); // the shim that setup installs (BarWidget.qml snoteShim)
+  return ['omarchy-launch-floating-terminal-with-presentation', `if [ ! -f ${l} ] || [ -L ${l} ] || /usr/bin/flock -x -w ${waitSeconds} ${l} true; then ${bar} && ${shim} --focus-or-launch; else echo 'another snote is still running: quit it and press U again'; false; fi`];
 }
 
 /** Starts the hand-off; `line` is the one fixed line main() prints when it refused (code 1), empty when started. */

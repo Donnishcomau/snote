@@ -16,6 +16,7 @@ import {
   completeLogin,
   loginWithPassword,
 } from '../../src/core/auth';
+import { CODE_REQUEST_REFUSED } from '../../src/core/net-messages';
 
 describe('auth', () => {
   let server: FakeSimperiumServer;
@@ -34,11 +35,11 @@ describe('auth', () => {
    * server.httpRequests has length 1 whose body.username is a@b.co and
    * body.request_source is electron.
    */
-  it('1: WHEN requestLoginCode with trimmed email resolves and checks body.username + body.request_source is electron', async () => {
+  it('1: WHEN requestLoginCode with trimmed email is refused by the fake (no recaptcha_response, #1050) THEN it rejects with CODE_REQUEST_REFUSED and the one recorded body has username a@b.co and request_source electron', async () => {
     const base = server.url.replace(/^ws/, 'http');
     const opts = { accountBase: base, authBase: base, appId: 'test-app', apiKey: 'k1' };
 
-    await requestLoginCode(' A@B.co ', opts);
+    await expect(requestLoginCode(' A@B.co ', opts)).rejects.toThrow(CODE_REQUEST_REFUSED);
 
     expect(server.httpRequests).toHaveLength(1);
     const req = server.httpRequests[0];

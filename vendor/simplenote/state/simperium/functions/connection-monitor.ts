@@ -14,7 +14,8 @@ export const start = (client: Client, { dispatch, getState }: S.Store) => {
     }
   });
 
-  setInterval(() => {
+  const monitor = setInterval(() => { // OMARCHY: kept, so an ended client's monitor stops (#1135, F621c)
+    if (client.reconnect === false) return clearInterval(monitor); // OMARCHY: set by client.end() or a refused token (#1135)
     const timeSinceLastMessage = Date.now() - lastMessageAt;
     const currentStatus = getState().simperium.connectionStatus;
     if (timeSinceLastMessage > 8000 && currentStatus === 'green') {

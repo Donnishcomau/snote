@@ -23,7 +23,7 @@
 # create and remove without ever touching that data.
 set -eu
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src_dir="$(cd "$here/../.." && pwd)"
 
 log() { printf '==> %s\n' "$1"; }
@@ -41,7 +41,7 @@ os_quiet() {
 # bar-update's with a stricter length (three or four parts; bar-update takes
 # two to four); anything else is not printed.
 # proof: test/packaging/omarchy-setup-version.test.ts
-valid_version() { [[ "$1" =~ ^[0-9]{1,6}(\.[0-9]{1,6}){2,3}$ ]]; }
+valid_version() { [[ "$1" =~ ^[0123456789]{1,6}(\.[0123456789]{1,6}){2,3}$ ]]; }
 
 command -v realpath >/dev/null 2>&1 || fail "realpath is required but was not found on PATH"
 
@@ -535,7 +535,7 @@ verify_stage_against_manifest() {
   fi
   if [ ! -f "$sums" ] || [ -L "$sums" ]; then refuse_unverified; fi
   if [ -n "$(find "$stage_tmp" ! -type f ! -type d -print -quit)" ]; then refuse_unverified; fi
-  cmp -s <(sed -n 's#^\([0-9a-f]\{64\}\)  plugin-dist/\(..*\)$#\1  \2#p' "$sums" | LC_ALL=C sort) \
+  cmp -s <(sed -n 's#^\([0123456789abcdef]\{64\}\)  plugin-dist/\(..*\)$#\1  \2#p' "$sums" | LC_ALL=C sort) \
          <(cd "$stage_tmp" && find . -type f -print0 | LC_ALL=C sort -z \
              | while IFS= read -r -d '' f; do printf '%s  %s\n' "$(sha256sum < "$f" | cut -d' ' -f1)" "${f#./}"; done \
              | LC_ALL=C sort) || refuse_unverified
@@ -648,11 +648,23 @@ run_lock=$run_lock_quoted
 if [ -x /usr/bin/flock ] && [ -f "\$run_lock" ] && [ ! -L "\$run_lock" ] && [ -w "\$run_lock" ]; then
   exec 9>>"\$run_lock" && /usr/bin/flock -s 9
 fi
+run_cli() {
 # Between setup's two renames there is no app/cli.js: run the kept build.
 if [ ! -f $app_dir_quoted/cli.js ] && [ -f $app_dir_quoted.prev/cli.js ]; then
   exec /usr/bin/env -u NODE_OPTIONS "\$node" $app_dir_quoted.prev/cli.js "\$@"
 fi
 exec /usr/bin/env -u NODE_OPTIONS "\$node" $app_dir_quoted/cli.js "\$@"
+}
+# snote --focus-or-launch only focuses a window or starts a terminal and
+# exits. It runs in a subshell with fd 9 closed, so the terminal it starts
+# gets no copy of the lock, while this shim keeps the shared lock until the
+# launcher has exited, so a swap waits until it has loaded and run (proof:
+# test/packaging/omarchy-setup-swap.test.ts test 7).
+if [ "\${1-}" = --focus-or-launch ]; then
+  ( run_cli "\$@" ) 9>&-
+  exit
+fi
+run_cli "\$@"
 EOF
 chmod +x "$shim_tmp"
 mv_file "$shim_tmp" "$shim" "the shim"

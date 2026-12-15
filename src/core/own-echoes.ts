@@ -236,11 +236,30 @@ export function trackOwnEchoes(
       // A stale one is replaced when no later change for the note follows in
       // the frame (proof: test/integration/r1-echo-in-flight.test.ts).
       const inFlight = channel.localQueue.sent;
-      for (const { id, ccid } of record.echoes(data, inFlight)) {
-        const changes = JSON.parse(data) as Array<{ id: string; v?: Note; sv?: number; ccids?: unknown }>;
+      const found = record.echoes(data, inFlight);
+      if (!found.length) return;
+      //- (#1127): the frame is parsed once, each (id, ccid) is handled once, and the tombstones and ghosts are
+      // read at most once a frame, so a frame costs time linear in its size. proof: test/integration/change-frame-cost.test.ts
+      const changes = JSON.parse(data) as Array<{ id: string; v?: Note; sv?: number; ccids?: unknown }>;
+      const first = new Map<string, number>();
+      const last = new Map<unknown, number>();
+      changes.forEach((c, i) => {
+        last.set(c?.id, i);
+        if (!Array.isArray(c?.ccids)) return;
+        for (const x of c.ccids) {
+          const k = JSON.stringify([c.id, x]);
+          if (!first.has(k)) first.set(k, i);
+        }
+      });
+      let tombs: Set<string> | undefined;
+      let ghosts: Map<string, { version?: number; data: Note }> | undefined;
+      for (const { id, ccid } of found) {
+        const key = JSON.stringify([id, ccid]);
+        if (!first.has(key)) continue;
         // #557: the echo itself (its ccid), not the note's first change in the frame: an earlier one
         // moves the ghost first, and the sv check below then leaves the echo to the library and the #115 hold.
-        const at = changes.findIndex((c) => c?.id === id && Array.isArray(c.ccids) && c.ccids.includes(ccid));
+        const at = first.get(key)!;
+        first.delete(key);
         const change = changes[at];
         // #28 — `echoes` also returns an echo whose note has a change in
         // flight from the same version: the server already holds the
@@ -249,12 +268,13 @@ export function trackOwnEchoes(
         // frame is applied the user's change lives only in the local copy),
         // and queue the local copy so the user's change goes out against
         // the confirmed copy.
-        const alone = !changes.slice(at + 1).some((c) => c?.id === id);
+        const alone = !(last.get(id)! > at);
         if (inFlight[id] !== undefined && !alone) continue;
-        let ghost: { version?: number; data: Note } | undefined;
-        channel.store?.eachGhost((g) => {
-          if (g.key === id) ghost = g;
-        });
+        if (!ghosts) {
+          const m = (ghosts = new Map());
+          channel.store?.eachGhost((g) => m.set(g.key, g));
+        }
+        const ghost = ghosts.get(id);
         // (#23) — the library defers an echo whose `sv` is not the
         // ghost's version (channel.js:210-218), so a seed for it would wait
         // in `sent` and `resendSentChanges` would re-send it after a
@@ -265,7 +285,7 @@ export function trackOwnEchoes(
         // names it; its local copy may not be removed yet) only confirms the
         // pre-quit send: applied, the echo would re-create the note and drop
         // the remove. Nothing is queued for it.
-        const removing = loadTombstones(dir).includes(id);
+        const removing = (tombs ??= new Set(loadTombstones(dir))).has(id);
         const keys = removing ? [] : notHeld(change, ghost?.data ?? {}, alone);
         if (keys === undefined) continue;
         const newer =

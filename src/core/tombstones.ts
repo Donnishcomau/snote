@@ -6,10 +6,13 @@ import type * as A from '@vendor/state/action-types';
 import type { EntityId } from '@vendor/types';
 import { problemText, publishProblem } from './problem-signal';
 import { secureMkdir, secureWriteFileSync } from './secure-fs';
+import { secureOpenForRead } from './secure-fs';
 import { saveState } from './persistence';
 import type { State } from './store';
 
 const TOMBSTONE_FILE = 'tombstones.json';
+
+export const MAX_TOMBSTONES_BYTES = 1024 * 1024;
 
 interface GhostVersions {
   get(id: string): Promise<{ version?: number }>;
@@ -17,13 +20,30 @@ interface GhostVersions {
 
 export function loadTombstones(dir: string): string[] {
   const filePath = path.join(dir, TOMBSTONE_FILE);
+  let fd: number | undefined;
 
-  if (!fs.existsSync(filePath)) {
-    return [];
-  }
-
+  // #1404: read regular tombstone files up to MAX_TOMBSTONES_BYTES via a single descriptor
   try {
-    const raw = fs.readFileSync(filePath, 'utf8');
+    fd = secureOpenForRead(filePath, { nonBlock: true });
+    const st = fs.fstatSync(fd);
+    if (!st.isFile() || st.size > MAX_TOMBSTONES_BYTES) {
+      return [];
+    }
+
+    const chunks: Buffer[] = [];
+    let total = 0;
+    const chunk = Buffer.alloc(64 * 1024);
+    while (true) {
+      const n = fs.readSync(fd, chunk, 0, chunk.length, null);
+      if (n === 0) break;
+      chunks.push(Buffer.from(chunk.subarray(0, n)));
+      total += n;
+      if (total > MAX_TOMBSTONES_BYTES) {
+        return [];
+      }
+    }
+
+    const raw = Buffer.concat(chunks, total).toString('utf8');
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
       return [];
@@ -36,6 +56,8 @@ export function loadTombstones(dir: string): string[] {
     return parsed as string[];
   } catch {
     return [];
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 
@@ -71,7 +93,8 @@ export async function tombstonesToResend(
 export async function resendDeletions(
   store: Store<State, A.ActionType>,
   dir: string,
-  ghosts: GhostVersions
+  ghosts: GhostVersions,
+  live: () => boolean = () => true // #1135: false once the sign-in has stopped
 ): Promise<string[]> {
   const ids = loadTombstones(dir);
 
@@ -80,6 +103,7 @@ export async function resendDeletions(
   }
 
   const keep = await tombstonesToResend(ids, ghosts);
+  if (!live()) return []; // #1135: a sign-in stopped during the wait writes and sends nothing
   saveTombstones(dir, keep);
 
   for (const id of keep) {
@@ -91,12 +115,13 @@ export async function resendDeletions(
 
 export function trackDeletions(
   store: Store<State, A.ActionType>,
-  dir: string
+  dir: string,
+  live: () => boolean = () => true // #1135
 ): void {
   const originalDispatch = store.dispatch;
 
   store.dispatch = ((action: A.ActionType): A.ActionType => {
-    if (action.type === 'DELETE_NOTE_FOREVER') {
+    if (action.type === 'DELETE_NOTE_FOREVER' && live()) {
       addTombstone(dir, (action as { noteId: string }).noteId);
     }
     return originalDispatch(action);

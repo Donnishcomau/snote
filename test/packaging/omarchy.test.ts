@@ -31,7 +31,7 @@ describe('omarchy packaging', () => {
     expect(lines).toHaveLength(9);
     expect(lines[0]).toBe('[Desktop Entry]');
     expect(lines).toContain('Name=Simplenote');
-    expect(lines).toContain('Exec=omarchy-launch-tui --app-id=TUI.float snote');
+    expect(lines).toContain('Exec=snote --focus-or-launch');
     expect(lines).toContain('Terminal=false');
     expect(lines).toContain('Type=Application');
   });

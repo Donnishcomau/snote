@@ -1,6 +1,7 @@
 import { loadBlogConfig } from './blog-config.js';
 import { isAllowed } from './endpoint-check.js';
 import { BoundedError } from './bounded-request.js';
+import { hostNotFound, hostRefused, hostSilent } from './net-messages';
 import { postBlogDraft, BlogDraftResult, BlogUserError } from './blog-client';
 import { noteToBlogDraft } from './blog-draft.js';
 import { recordBlogSend } from './blog-sent.js';
@@ -137,6 +138,8 @@ export function blogSendFailureNotice(error: unknown, origin?: string): string {
     const named = hostNamed(text);
     const allowed = configuredHost(origin ?? (error as Error & { blogOrigin?: string }).blogOrigin);
     if (named !== '' && named === allowed) return text;
+    // #1050: a failed connect is worded by its cause (src/core/net-messages.ts); shown when it names the blog's host
+    if (allowed !== '' && [hostSilent, hostNotFound, hostRefused].some((say) => say(allowed) === error.message)) return error.message;
   }
   return FAIL_NOTICE;
 }

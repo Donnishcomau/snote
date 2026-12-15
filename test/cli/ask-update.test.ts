@@ -107,11 +107,11 @@ describe('issue #30 L5b the bar update click only asks', () => {
     expect({ ask: fs.existsSync(path.join(dir, 'update-ask.request')), keep: fs.readFileSync(path.join(dir, 'keep.txt'), 'utf8') }).toEqual({ ask: false, keep: 'mine' });
   });
 
-  it('6: WHEN BarWidget.qml is read THEN `askUpdate()` runs the shim with `--ask-update` then `omarchy-launch-or-focus-tui snote` and none of `setupCommand`, `bar-update`, `omarchy plugin update`, `curl` and `git `, and the left click calls it only when snote is installed, current and announces an update', () => {
+  it('6: WHEN BarWidget.qml is read THEN `askUpdate()` runs the shim with `--ask-update` then the shim with `--focus-or-launch` and none of `setupCommand`, `bar-update`, `omarchy plugin update`, `curl` and `git `, and the left click calls it only when snote is installed, current and announces an update', () => {
     const qml = fs.readFileSync(path.resolve(__dirname, '../../BarWidget.qml'), 'utf8');
     const fn = qml.slice(qml.indexOf('function askUpdate()'), qml.indexOf('// notes-action:begin'));
     expect({
-      runs: fn.includes(`root.bar.run("'" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --ask-update; omarchy-launch-or-focus-tui snote")`),
+      runs: fn.includes(`root.bar.run("'" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --ask-update; '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch")`),
       banned: ['setupCommand', 'bar-update', 'updateScript', 'omarchy plugin update', 'curl', 'git '].filter((w) => fn.includes(w)),
       click: qml.includes('      if (root.snoteAvailable && !root.snoteStale && root.announced !== "") { root.askUpdate(); return }\n      root.launchOrHint()'),
     }).toEqual({ runs: true, banned: [], click: true });

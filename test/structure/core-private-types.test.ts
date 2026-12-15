@@ -69,6 +69,7 @@ describe("private core and cli types", () => {
   });
   it("4: WHEN requeue.ts, crash-report.ts, checklist.ts and editor-select.ts are read THEN no line exports `GhostReader`, `offlineEditIncluded`, `rebaseOfflineEdit`, `CrashRecord`, `ChecklistItem` or `EditorEnv`.", () => {
     // GhostReader stays exported: requeue-release-on-throw imports it.
+    // rebaseOfflineEdit stays exported: simperium-stale-change-fix imports it (, #1157).
     expect(
       offenders(
         [
@@ -79,7 +80,6 @@ describe("private core and cli types", () => {
         ],
         [
           "offlineEditIncluded",
-          "rebaseOfflineEdit",
           "CrashRecord",
           "ChecklistItem",
           "EditorEnv",

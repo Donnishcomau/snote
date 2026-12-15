@@ -59,7 +59,7 @@ Run `snote --check` to print the editor, data dir, terminal size and whether `wl
 
 Bind a hotkey in `~/.config/hypr/bindings.lua`:
 ```
-o.bind("SUPER + SHIFT + N", "Simplenote", "omarchy-launch-tui --app-id=TUI.float snote")
+o.bind("SUPER + SHIFT + N", "snote", "snote --focus-or-launch")
 ```
 
 ## Install on other Linux (Homebrew)
@@ -80,13 +80,13 @@ A Homebrew install updates only with `brew upgrade snote`: it does not check for
 
 ## First run and login
 
-When you first start snote you enter your email address and press Enter; a login code is emailed to you. Type the code and press Enter to complete login. If you prefer password login, press `Tab` while on the email screen to switch to the password step.
+When you first start snote, type your email address and press Enter, then type your password and press Enter. Press Esc to go back and change the email. If you have no password yet, set one at app.simplenote.com first. You can ask for an emailed login code instead: press `Ctrl+E` on the email or password step, then type the code and press Enter. Simplenote may refuse this request from a terminal app. If it does, snote says so and you log in with your password. If several logins fail in a row, snote waits a short time before it tries again, and it never retries a login by itself.
 
 ## Launcher
 
 Once installed, you can launch snote from the Omarchy app menu. Open the menu, navigate to `Install > TUI`, and select the snote entry — this invokes `<omarchy>/bin/omarchy-tui-install` to create a desktop launcher.
 
-Alternatively, a Hyprland binding is available. The configuration includes `{ tui = "snote", focus = true }`, which runs `omarchy-launch-or-focus-tui snote` to launch or focus the app.
+Alternatively, bind a key to `snote --focus-or-launch`, as above: it brings the open snote window to the front, or starts snote when none is open.
 
 Middle-click the bar button to open a new note (`snote --new`). If snote is already running, the request is sent with `snote --notify-new` and its window is focused.
 

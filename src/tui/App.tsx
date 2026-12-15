@@ -1,10 +1,9 @@
-import { Box, Text, useInput, useApp, useStdin } from 'ink';
+import { Box, Text, useInput, useApp, useStdin, useIsScreenReaderEnabled } from 'ink'; import { setInk } from './ink-host';
 import React, { useRef, useState } from 'react';
 import { Store } from 'redux';
 
 import type { State } from '../core/store';
 import { keyNameFromEvent } from '../core/keymap';
-import { Help } from './Help';
 import { selectEditor } from '../core/editor-select';
 import { BottomArea, useItemAsk, useExportAsk } from './BottomArea'; import { useBlogSendAsk } from './blog-send-ask';
 import { MainPanes } from './MainPanes';
@@ -18,6 +17,7 @@ import { useReselect } from './use-reselect'; import { useReadGate, SEVERAL_KEYS
 import { splitPastedInput } from './split-input'; import { sanitizeForTerminal } from '../core/sanitize';
 import { editSelectedNote, createNote, copyLink, forceSyncNow } from './app-actions'; import { newNoteInline, saveInlineSession, finishInlineNew } from './inline-new-note'; import { useInlineEditorState, inlineEditRefusal } from './inline-editor-state';
 import type { EntityId } from '@vendor/types';
+let HelpView: typeof import('./Help').Help | null = null; const loadHelp = (): Promise<unknown> => import('./Help').then((m) => (HelpView = m.Help)); const onHelp = (f: () => void): (() => void) => { let live = true; void loadHelp().then(() => { if (live) f(); }); return () => { live = false; }; }; setInk({ Box, Text, useInput, useIsScreenReaderEnabled }); // #819: Help is its own chunk, loaded after the first frame; its arrival re-renders App in a sync commit, so Help's keys are live with its first frame
 
 interface AppProps {
   store: Store<State>;
@@ -39,7 +39,7 @@ export function App({ store, width, height, onQuit, onLogout, runEditor, onForce
   const view = useAppState(store);
   const { noteEntries, selectedIndex, setSelectedIndex, pending, word, allTagNames, query, setQuery, tagNames, collection, inTrash, sortLabelStr } = view;
   const [rendered, setRendered] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false); const Help = React.useSyncExternalStore(onHelp, () => HelpView);
   const [tagEditorOpen, setTagEditorOpen] = useState(false);
   const [logoutAsk, setLogoutAsk] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -217,7 +217,7 @@ export function App({ store, width, height, onQuit, onLogout, runEditor, onForce
   return (
     <Box flexDirection="column" height={height}>
       {helpOpen ? (
-        <Help width={width} height={height} editor={selectEditor(process.env)} />
+        Help ? <Help width={width} height={height} editor={selectEditor(process.env)} /> : null
       ) : (
         <>
           <UpdateAsk entry={entry} quit={() => (onQuit ? onQuit() : exit())} />{starPane}<MainPanes store={store} view={view} width={width} height={height} tagsOpen={tagsOpen} tagsFocused={tagsFocused}

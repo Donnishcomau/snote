@@ -14,7 +14,7 @@
 # named v<digits>.<digits>.<digits>, and the clone is checked after the move.
 set -eu
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+here="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 src_dir="$(cd "$here/../.." && pwd)"
 setup="$here/setup"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -25,7 +25,7 @@ home_url="https://github.com/donnishcomau/snote"
 say() { printf 'snote update: %s\n' "$1"; }
 refuse() { printf 'snote update: %s Nothing was reinstalled.\n' "$1" >&2; exit 1; }
 
-valid_version() { [[ "$1" =~ ^[0-9]{1,6}(\.[0-9]{1,6}){1,3}$ ]]; }
+valid_version() { [[ "$1" =~ ^[0123456789]{1,6}(\.[0123456789]{1,6}){1,3}$ ]]; }
 
 # ver_gt A B: success when version A is strictly newer than B (numeric per part).
 ver_gt() {
@@ -70,7 +70,7 @@ gf=(-c credential.helper= -c core.hooksPath=/dev/null -c core.fsmonitor=false -c
 # with or without timeout(1). The limit is in seconds: 1 to 999, or 0.1 to 0.99.
 # proof: test/packaging/bar-update-bounds.test.ts
 net_secs="${SNOTE_UPDATE_NET_SECS:-60}"
-[[ "$net_secs" =~ ^([1-9][0-9]{0,2}|0\.[1-9][0-9]?)$ ]] || net_secs=60
+[[ "$net_secs" =~ ^([123456789][0123456789]{0,2}|0\.[123456789][0123456789]?)$ ]] || net_secs=60
 list_cap=1048576
 # #210: the release download has a byte cap too, one total for the whole download
 # (default 32 MiB; the marketplace caps a plugin at 8 MiB). SNOTE_UPDATE_FETCH_CAP
@@ -78,7 +78,7 @@ list_cap=1048576
 # is used, anything else (text, 0, too small, above the default) means the default.
 # proof: test/packaging/bar-update-fetch-cap.test.ts
 dl_cap=33554432
-if [[ "${SNOTE_UPDATE_FETCH_CAP:-}" =~ ^[1-9][0-9]{3,7}$ ]] \
+if [[ "${SNOTE_UPDATE_FETCH_CAP:-}" =~ ^[123456789][0123456789]{3,7}$ ]] \
    && [ "$SNOTE_UPDATE_FETCH_CAP" -ge 1024 ] && [ "$SNOTE_UPDATE_FETCH_CAP" -le "$dl_cap" ]; then
   dl_cap="$SNOTE_UPDATE_FETCH_CAP"
 fi
@@ -165,9 +165,9 @@ update_clone() {
   [ "${#tags}" -le "$list_cap" ] || refuse "the release list was too large."
   [ "$lsrc" -eq 0 ] || refuse "the newest release could not be looked up (offline?)."
   best=""; best_sha=""
-  re='^refs/tags/v([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?)(\^\{\})?$'
+  re='^refs/tags/v([0123456789]{1,6}\.[0123456789]{1,6}\.[0123456789]{1,6}(\.[0123456789]{1,6})?)(\^\{\})?$'
   while IFS=$'\t' read -r sha ref; do
-    [[ "$sha" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || continue
+    [[ "$sha" =~ ^[0123456789abcdef]{40}([0123456789abcdef]{24})?$ ]] || continue
     [[ "$ref" =~ $re ]] || continue
     v="${BASH_REMATCH[1]}"; peeled="${BASH_REMATCH[3]}"
     if [ -z "$best" ] || ver_gt "$v" "$best" || { [ "$v" = "$best" ] && [ -n "$peeled" ]; }; then

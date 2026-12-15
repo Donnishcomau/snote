@@ -2,6 +2,7 @@
 // No side effects when this module loads or when loginCalls() runs.
 
 import type { AuthOpts } from '../core/auth';
+import { isAllowed } from '../core/endpoint-check';
 
 // diet2 (#30): the login requests load on the first call, so a signed-in start never parses them.
 const auth = (): Promise<typeof import('../core/auth')> => import('../core/auth');
@@ -23,6 +24,16 @@ export function loginCalls(server: string | undefined, appId: string): LoginCall
   let opts: AuthOpts;
   if (server) {
     const base = server.replace(/^ws/, 'http');
+    if (!isAllowed(base)) {
+      // refused before auth() loads, so nothing is sent. The text loads with import() only on a refused call
+      // (net-messages stays out of the start set; never import it statically here). If that load fails, the call
+      // still rejects, with the load error: a refused base never falls through to auth().
+      const refuse = async (): Promise<never> => {
+        const { LOGIN_BASE_REFUSED } = await import('../core/net-messages');
+        throw new Error(LOGIN_BASE_REFUSED);
+      };
+      return { requestCode: refuse, completeLogin: refuse, passwordLogin: refuse };
+    }
     opts = { accountBase: base, authBase: base, appId };
   } else {
     opts = { appId };

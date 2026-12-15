@@ -8,6 +8,7 @@ import * as path from 'node:path';
 
 import { FakeSimperiumServer } from '../fake-simperium/server';
 import { loginCalls } from '../../src/cli/login-calls';
+import { CODE_REQUEST_REFUSED, LOGIN_BASE_REFUSED } from '../../src/core/net-messages';
 import { buildStore } from '../../src/cli/main';
 
 vi.setConfig({ testTimeout: 15000 });
@@ -55,9 +56,9 @@ describe('T73 login-calls', () => {
     ).rejects.toThrow(/invalid login/);
   });
 
-  it('3: WHEN requestCode("a@b.co") and then completeLogin("a@b.co", "ABC123") from the same object are called THEN the first resolves and the second resolves test-token; with the code WRONG1 it rejects and the message contains 401', async () => {
+  it('3: WHEN requestCode("a@b.co") and then completeLogin("a@b.co", "ABC123") from the same object are called THEN the first rejects with CODE_REQUEST_REFUSED (the fake answers as Simplenote does without a reCAPTCHA token, #1050) and the second resolves test-token; with the code WRONG1 it rejects and the message contains 401', async () => {
     const calls = loginCalls(server.url, 'test-app');
-    await expect(calls.requestCode('a@b.co')).resolves.toBeUndefined();
+    await expect(calls.requestCode('a@b.co')).rejects.toThrow(CODE_REQUEST_REFUSED);
     const token = await calls.completeLogin('a@b.co', 'ABC123');
     expect(token).toBe('test-token');
     await expect(calls.completeLogin('a@b.co', 'WRONG1')).rejects.toThrow(/401/);
@@ -131,6 +132,74 @@ describe('T73 login-calls', () => {
     } finally {
       stopSaving?.();
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('7: WHEN fetch is a vi.fn() and loginCalls("ws://example.invalid", "x").passwordLogin("a@b.co", "pw") is awaited THEN it rejects with LOGIN_BASE_REFUSED and fetch was called 0 times', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(loginCalls('ws://example.invalid', 'x').passwordLogin('a@b.co', 'pw')).rejects.toThrow(LOGIN_BASE_REFUSED);
+
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
+
+  it('8: WHEN the same with requestCode("a@b.co") and with completeLogin("a@b.co", "123456") on one fresh fetch mock THEN each rejects with LOGIN_BASE_REFUSED and fetch was called 0 times across both', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const calls = loginCalls('ws://example.invalid', 'x');
+
+    await expect(calls.requestCode('a@b.co')).rejects.toThrow(LOGIN_BASE_REFUSED);
+    await expect(calls.completeLogin('a@b.co', '123456')).rejects.toThrow(LOGIN_BASE_REFUSED);
+
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
+
+  it('9: WHEN loginCalls("ws://user:pw@127.0.0.1:9", "x").passwordLogin("a@b.co", "pw") is awaited THEN it rejects with LOGIN_BASE_REFUSED and fetch was called 0 times (userinfo refused even on loopback)', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await expect(loginCalls('ws://user:pw@127.0.0.1:9', 'x').passwordLogin('a@b.co', 'pw')).rejects.toThrow(LOGIN_BASE_REFUSED);
+
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
+
+  it('10: WHEN fetch is a vi.fn() resolving new Response("{}") and loginCalls("wss://h.example:9", "x").passwordLogin("a@b.co", "pw") is called THEN fetch was called once with a URL starting https://h.example:9/', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}'));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loginCalls('wss://h.example:9', 'x').passwordLogin('a@b.co', 'pw').catch(() => undefined);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0]).startsWith('https://h.example:9/')).toBe(true);
+  });
+
+  it('11: WHEN the net-messages chunk cannot load (import() rejects) and loginCalls("ws://example.invalid", "x") calls requestCode, completeLogin and passwordLogin THEN each still rejects, the auth chunk is never loaded and fetch was called 0 times (the refusal fails closed)', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    const authLoaded = vi.fn();
+    vi.resetModules();
+    vi.doMock('../../src/core/net-messages', () => {
+      throw new Error('chunk load failed: net-messages');
+    });
+    vi.doMock('../../src/core/auth', () => {
+      authLoaded();
+      return {};
+    });
+    try {
+      const fresh = await import('../../src/cli/login-calls');
+      const calls = fresh.loginCalls('ws://example.invalid', 'x');
+
+      await expect(calls.requestCode('a@b.co')).rejects.toBeInstanceOf(Error);
+      await expect(calls.completeLogin('a@b.co', '123456')).rejects.toBeInstanceOf(Error);
+      await expect(calls.passwordLogin('a@b.co', 'pw')).rejects.toBeInstanceOf(Error);
+
+      expect(authLoaded).toHaveBeenCalledTimes(0);
+      expect(fetchMock).toHaveBeenCalledTimes(0);
+    } finally {
+      vi.doUnmock('../../src/core/net-messages');
+      vi.doUnmock('../../src/core/auth');
+      vi.resetModules();
     }
   });
 });

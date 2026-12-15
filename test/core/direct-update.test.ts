@@ -304,4 +304,25 @@ describe('#30 L5c: the direct install update', () => {
     const viaLink = installedBuild(path.join(linked, '.local', 'share', 'snote-app', 'app', 'cli.js'), linked);
     expect({ odd, saved: fs.existsSync(path.join(home, DIRECT_CHECK_FILE)), unsaved, viaLink }).toEqual({ odd: null, saved: false, unsaved: { version: '0.2.12' }, viaLink: { appDir: fs.realpathSync(app), version: '0.2.11' } });
   });
+
+  it('11: WHEN the installed VERSION, the saved check or the signed list holds a 4-part release version `0.3.0.1` THEN installedBuild gives that build, readSavedCheck gives it and directNewest gives and saves it; a 5-part `0.3.0.1.2` still gives null in all three (#1086)', async () => {
+    fs.writeFileSync(path.join(app, 'VERSION'), '0.3.0.1\n');
+    const build = installedBuild(entry(), home);
+    const file = path.join(home, DIRECT_CHECK_FILE);
+    fs.writeFileSync(file, JSON.stringify({ checkedAt: NOW - 1000, version: '0.3.0.1' }));
+    const saved = readSavedCheck(file, NOW);
+    fs.rmSync(file);
+    const found = build === null ? null : await directNewest({ dataDir: home, build, now: () => NOW, list: async () => ({ version: '0.3.0.2' }) });
+    const cached = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, 'utf8')) as { version: string }).version : null;
+    expect({ build, saved, found, cached }).toEqual({ build: { appDir: fs.realpathSync(app), version: '0.3.0.1' }, saved: '0.3.0.1', found: { version: '0.3.0.2' }, cached: '0.3.0.2' });
+    fs.rmSync(file);
+    fs.writeFileSync(path.join(app, 'VERSION'), '0.3.0.1.2\n');
+    expect(installedBuild(entry(), home)).toBeNull();
+    fs.writeFileSync(file, JSON.stringify({ checkedAt: NOW - 1000, version: '0.3.0.1.2' }));
+    expect(readSavedCheck(file, NOW)).toBeNull();
+    fs.rmSync(file);
+    fs.writeFileSync(path.join(app, 'VERSION'), '0.2.11\n');
+    const five = await directNewest({ dataDir: home, build: installedBuild(entry(), home)!, now: () => NOW, list: async () => ({ version: '0.3.0.1.2' }) });
+    expect({ five, written: fs.existsSync(file) }).toEqual({ five: null, written: false });
+  });
 });

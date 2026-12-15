@@ -4,7 +4,8 @@
 import type { InstallKind } from './install-kind';
 import { currentBanner, type BannerSignal } from './update-banner';
 
-const VERSION_TEXT = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+// #1086: 3 or 4 parts, the release form (direct-download.ts V, release-verify.ts VERSION_RE)
+const VERSION_TEXT = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?$/;
 
 let offerKind: InstallKind | null = null;
 let requested: InstallKind | null = null;

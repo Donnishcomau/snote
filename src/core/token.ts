@@ -388,25 +388,21 @@ const LEGACY_ROOT_FILES = [
  * affected is repaired here too: a blog file found in the account folder is
  * moved back to the root, once, before the root is scanned.
  */
-export function migrateLegacyData(root: string, email: string): string[] {
-  if (!fs.existsSync(root)) {
-    return [];
-  }
-  const acctPath = accountDir(root, email);
+// #250 ( a): `folder` is the account folder the caller resolved for this
+// identity (resolveAccountDir); without it the bare accountDir name is used.
+// proof: test/core/account-folder-edges.test.ts
+export function migrateLegacyData(root: string, email: string, folder?: string): string[] {
+  if (!fs.existsSync(root)) return [];
+  const acctPath = folder ?? accountDir(root, email);
   for (const name of ['blog.json', 'blog-sent.json']) {
     const from = path.join(acctPath, name);
     const to = path.join(root, name);
-    if (fs.existsSync(from) && !fs.existsSync(to)) {
-      secureRename(from, to);
-    }
+    if (fs.existsSync(from) && !fs.existsSync(to)) secureRename(from, to);
   }
 
-  const entries = fs.readdirSync(root, { withFileTypes: true });
-  const files = entries.filter(e => e.isFile());
-  const filesToMove = files.filter(e => LEGACY_ROOT_FILES.includes(e.name));
-  if (filesToMove.length === 0) {
-    return [];
-  }
+  // #250: the same files as before (regular files named in LEGACY_ROOT_FILES), in one filter, to pay its start bytes.
+  const filesToMove = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isFile() && LEGACY_ROOT_FILES.includes(e.name));
+  if (filesToMove.length === 0) return [];
   secureMkdir(acctPath);
   const moved: string[] = [];
   for (const entry of filesToMove) {
@@ -424,10 +420,19 @@ export function migrateLegacyData(root: string, email: string): string[] {
  * If a token is present in `root`, move legacy files into the account folder
  * for that token's email.  Returns the list of moved files.
  */
-export async function prepareDataDir(root: string): Promise<string[]> {
+export async function prepareDataDir(
+  root: string,
+  folderOf?: (root: string, email: string, server?: string) => string
+): Promise<string[]> {
   const saved = await loadToken(root);
-  if (!saved) {
+  if (!saved) return [];
+  // #250 ( a): the caller passes resolveAccountDir; no folder for this identity moves nothing.
+  // proof: test/core/account-folder-edges.test.ts
+  let folder: string | undefined;
+  try {
+    folder = folderOf?.(root, saved.email, saved.server);
+  } catch {
     return [];
   }
-  return migrateLegacyData(root, saved.email);
+  return migrateLegacyData(root, saved.email, folder);
 }

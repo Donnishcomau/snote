@@ -31,24 +31,24 @@ describe('login paste sanitised', () => {
     expect(clean(f)).toBe(true);
   });
 
-  it('2: WHEN `a\\x1b[45mb@c.co‮d` is pasted and Enter is written THEN requestCode is not called, the frame contains `Error: Email or code has control or hidden characters` and neither raw sequence', async () => {
+  it('2: WHEN `a\\x1b[45mb@c.co‮d` is pasted and Ctrl+E is written (#1050: the code request) THEN requestCode is not called, the frame contains `Error: Email or code has control or hidden characters` and neither raw sequence', async () => {
     const { stdin, lastFrame, requestCode } = setup();
     await waitForInput(stdin);
     stdin.write(RAW);
     await waitForFrame(lastFrame, 'Email: ' + SAFE);
-    stdin.write('\r');
+    stdin.write('\x05');
     const f = await waitForFrame(lastFrame, (x) => x.includes('Error: Email or code has control or hidden characters') && clean(x));
     expect(f).toContain('Error: Email or code has control or hidden characters');
     expect(clean(f)).toBe(true);
     expect(requestCode).not.toHaveBeenCalled();
   });
 
-  it('3: WHEN the code `1\\x1b[45m2‮3` is pasted in the code step THEN the frame contains `Code: 123` and neither raw sequence, and Enter does not call completeLogin', async () => {
+  it('3: WHEN the code `1\\x1b[45m2‮3` is pasted in the code step (reached with Ctrl+E, #1050) THEN the frame contains `Code: 123` and neither raw sequence, and Enter does not call completeLogin', async () => {
     const { stdin, lastFrame, completeLogin } = setup();
     await waitForInput(stdin);
     stdin.write('a@b.co');
     await waitForFrame(lastFrame, 'Email: a@b.co');
-    stdin.write('\r');
+    stdin.write('\x05');
     await waitForFrame(lastFrame, 'Code sent to a@b.co');
     stdin.write('1\x1b[45m2‮3');
     const f = await waitForFrame(lastFrame, (x) => x.includes('Code: 123') && clean(x));
@@ -75,13 +75,13 @@ describe('login paste sanitised', () => {
     await vi.waitFor(() => expect(passwordLogin).toHaveBeenCalledWith('a@b.co', pw));
   });
 
-  it('5: WHEN the plain email `me@x.org` is typed THEN the frame contains `Email: me@x.org` and Enter calls requestCode with `me@x.org`', async () => {
+  it('5: WHEN the plain email `me@x.org` is typed THEN the frame contains `Email: me@x.org` and Ctrl+E calls requestCode with `me@x.org` (#1050)', async () => {
     const { stdin, lastFrame, requestCode } = setup();
     await waitForInput(stdin);
     stdin.write('me@x.org');
     const f = await waitForFrame(lastFrame, 'Email: me@x.org');
     expect(f).toContain('Email: me@x.org');
-    stdin.write('\r');
+    stdin.write('\x05');
     await vi.waitFor(() => expect(requestCode).toHaveBeenCalledWith('me@x.org'));
   });
 

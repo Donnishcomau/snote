@@ -1,4 +1,4 @@
-import { Box, Text, useInput, useIsScreenReaderEnabled } from 'ink';
+import { ink } from './ink-host'; // #819: Ink's parts from App (src/tui/ink-host.ts), so this chunk imports no Ink
 import React, { useState } from 'react';
 import { keymap, KeymapEntry } from '../core/keymap';
 import { SECTIONS } from '../core/help-sections';
@@ -7,6 +7,7 @@ import { layoutHelp } from '../core/help-layout';
 import { cutLine, helpListLines, helpListWindow } from '../core/help-list';
 import { maxFitColumns } from '../core/help-fit';
 import { theme } from './theme'; import { withVersion as shownTitle } from '../core/shown-version';
+const { Box, Text, useInput, useIsScreenReaderEnabled } = ink;
 
 interface HelpProps {
   width: number;

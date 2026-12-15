@@ -27,7 +27,9 @@ beforeEach(() => {
   bin = path.join(root, 'bin');
   log = path.join(root, 'calls.log');
   fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(path.join(bin, 'omarchy-launch-or-focus-tui'), `#!/bin/sh\necho "tui $*" >> '${log}'\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'snote'), `#!/bin/sh\necho "PATH-SNOTE $*" >> '${log}'\n`, { mode: 0o755 });
+  fs.mkdirSync(path.join(home, '.local', 'bin'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.local', 'bin', 'snote'), `#!/bin/sh\necho "snote $*" >> '${log}'\n`, { mode: 0o755 });
   const p = paths(home);
   fs.mkdirSync(path.dirname(p.barUpdate), { recursive: true });
   fs.writeFileSync(p.barUpdate, `#!/bin/sh\necho "bar-update $#" >> '${log}'\n`, { mode: 0o755 });
@@ -45,12 +47,12 @@ function runInner(waitSeconds = 1) {
 }
 
 describe('issue #30 L5a1 hand-off argv (AC7)', () => {
-  it('1: WHEN the install path holds a space, a quote, `$()` and a backtick and run.lock is a free regular file THEN the argv is exactly [launcher, inner], and the inner command runs bar-update once with no argument, then `omarchy-launch-or-focus-tui snote`, exits 0 and runs no injected command', () => {
+  it('1: WHEN the install path holds a space, a quote, `$()` and a backtick and run.lock is a free regular file THEN the argv is exactly [launcher, inner], and the inner command runs bar-update once with no argument, then the installed shim with `--focus-or-launch`, exits 0 and runs no injected command', () => {
     fs.writeFileSync(paths(home).lock, '');
     const argv = pluginHandOffArgv(home, {});
     expect(argv).toHaveLength(2);
     expect(argv[0]).toBe('omarchy-launch-floating-terminal-with-presentation');
-    expect(runInner()).toEqual({ status: 0, out: '', calls: 'bar-update 0\ntui snote\n', pwned: [] });
+    expect(runInner()).toEqual({ status: 0, out: '', calls: 'bar-update 0\nsnote --focus-or-launch\n', pwned: [] });
   });
 
   it('2: WHEN another process holds run.lock THEN the inner command waits at most its bound, prints `another snote is still running: quit it and press U again`, exits 1 and never runs bar-update', async () => {
@@ -67,7 +69,7 @@ describe('issue #30 L5a1 hand-off argv (AC7)', () => {
 
   it('3: WHEN run.lock is missing, or is a symlink to a regular file another process holds locked, THEN the inner command does not wait on it or follow it, runs bar-update once and exits 0 (setup decides about the lock)', async () => {
     const lock = paths(home).lock;
-    expect(runInner()).toEqual({ status: 0, out: '', calls: 'bar-update 0\ntui snote\n', pwned: [] });
+    expect(runInner()).toEqual({ status: 0, out: '', calls: 'bar-update 0\nsnote --focus-or-launch\n', pwned: [] });
     fs.rmSync(log);
     const target = path.join(root, 'elsewhere.lock');
     fs.writeFileSync(target, '');
@@ -75,7 +77,7 @@ describe('issue #30 L5a1 hand-off argv (AC7)', () => {
     const holder = spawn('/usr/bin/flock', ['-x', target, '-c', 'echo held; sleep 5'], { stdio: ['ignore', 'pipe', 'ignore'] });
     try {
       await new Promise<void>((resolve) => holder.stdout.once('data', () => resolve()));
-      expect(runInner(1)).toEqual({ status: 0, out: '', calls: 'bar-update 0\ntui snote\n', pwned: [] });
+      expect(runInner(1)).toEqual({ status: 0, out: '', calls: 'bar-update 0\nsnote --focus-or-launch\n', pwned: [] });
     } finally {
       holder.kill('SIGKILL');
     }
@@ -87,6 +89,6 @@ describe('issue #30 L5a1 hand-off argv (AC7)', () => {
     expect(src).toContain("{ detached: true, stdio: 'ignore', env, timeout: 10_000 }");
     expect(src).not.toMatch(/shell\s*:|execSync|exec\(|execFile/);
     const inner = pluginHandOffArgv('/H', { XDG_DATA_HOME: '/D' })[1];
-    expect(inner).toBe("if [ ! -f '/D/omarchy-snote-plugin/run.lock' ] || [ -L '/D/omarchy-snote-plugin/run.lock' ] || /usr/bin/flock -x -w 10 '/D/omarchy-snote-plugin/run.lock' true; then '/H/.config/omarchy/plugins/io.github.donnishcomau.snote-simplenote/packaging/omarchy/bar-update' && omarchy-launch-or-focus-tui snote; else echo 'another snote is still running: quit it and press U again'; false; fi");
+    expect(inner).toBe("if [ ! -f '/D/omarchy-snote-plugin/run.lock' ] || [ -L '/D/omarchy-snote-plugin/run.lock' ] || /usr/bin/flock -x -w 10 '/D/omarchy-snote-plugin/run.lock' true; then '/H/.config/omarchy/plugins/io.github.donnishcomau.snote-simplenote/packaging/omarchy/bar-update' && '/H/.local/bin/snote' --focus-or-launch; else echo 'another snote is still running: quit it and press U again'; false; fi");
   });
 });

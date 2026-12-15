@@ -221,6 +221,6 @@ describe('#109 the account id keeps colliding accounts apart', () => {
     expect(folders(root)).toHaveLength(2);
     expect(frames('a1')).toHaveLength(0);
     const main = fs.readFileSync(path.join(process.cwd(), 'src', 'cli', 'main.tsx'), 'utf8');
-    expect(main).toContain('await prepareDataDir(dataDir);\n  await recordSavedAccountId(dataDir);');
+    expect(main).toContain('await prepareDataDir(dataDir, resolveAccountDir);\n  await recordSavedAccountId(dataDir);');
   });
 });

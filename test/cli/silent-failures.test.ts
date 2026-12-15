@@ -108,10 +108,10 @@ describe('silent start-up failures show a notice', () => {
     expect(slice).not.toContain('() => {}');
   });
 
-  it('4: WHEN src/cli/main.tsx is read THEN the text from `void resendDeletions(` to `return { store` contains `could not re-send deletions` and no `() => {}`', () => {
+  it('4: WHEN src/cli/main.tsx is read THEN the text from `void resendDeletions(` to `return h as Built` (the end of buildStore, #1118) contains `could not re-send deletions` and no `() => {}`', () => {
     const src = read('src/cli/main.tsx');
     const from = src.indexOf('void resendDeletions(');
-    const to = src.indexOf('return { store');
+    const to = src.indexOf('return h as Built');
     expect(from).toBeGreaterThanOrEqual(0);
     expect(to).toBeGreaterThan(from);
     const slice = src.slice(from, to);

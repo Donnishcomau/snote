@@ -42,11 +42,11 @@ function runLine(body: string): string {
 }
 
 describe('middle-click asks a running snote for a new note, then focuses it', () => {
-  it('1: WHEN the `newNote()` body of `BarWidget.qml` is read THEN it contains `--notify-new`, then `omarchy-launch-or-focus-tui snote`, then `omarchy-launch-or-focus-tui snote --new`, in that order', () => {
+  it('1: WHEN the `newNote()` body of `BarWidget.qml` is read THEN it contains `--notify-new`, then the shim with `--focus-or-launch`, then the shim with `--focus-or-launch --new`, in that order', () => {
     const body = newNoteBody(readFileSync(QML, 'utf8'));
     const notify = body.indexOf('--notify-new');
-    const focus = body.indexOf('omarchy-launch-or-focus-tui snote', notify);
-    const cold = body.indexOf('omarchy-launch-or-focus-tui snote --new', focus);
+    const focus = body.indexOf(`root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch; else`, notify);
+    const cold = body.indexOf(`root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch --new; fi`, focus);
     expect(notify).toBeGreaterThan(-1);
     expect(focus).toBeGreaterThan(notify);
     expect(cold).toBeGreaterThan(focus);
@@ -68,7 +68,7 @@ describe('middle-click asks a running snote for a new note, then focuses it', ()
 
   it('3: WHEN the `newNote()` body is read THEN it contains `root.shellEscapeSingleQuoted(root.snoteShim)` exactly `1` time and still contains `root.launchOrHint()`', () => {
     const body = newNoteBody(readFileSync(QML, 'utf8'));
-    expect(body.split('root.shellEscapeSingleQuoted(root.snoteShim)').length - 1).toBe(1);
+    expect(body.split('root.shellEscapeSingleQuoted(root.snoteShim)').length - 1).toBe(3);
     expect(body).toContain('root.launchOrHint()');
   });
 

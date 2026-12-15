@@ -27,6 +27,7 @@ import type { Socket } from 'node:net';
 import { VERSION } from '../cli/version';
 import { publishProblem } from './problem-signal';
 import type { ConnectFailure } from './connection-word';
+import { isAllowed } from './endpoint-check';
 
 export const SNOTE_USER_AGENT = `snote/${VERSION}`;
 
@@ -117,6 +118,23 @@ export function socketScheme(url: string): boolean | null {
   if (protocol === 'wss:' || protocol === 'https:') return true;
   return protocol === 'ws:' || protocol === 'http:' ? false : null;
 }
+
+/**
+ * #1103 ( fix round): the sync socket carries the account credential (simperium's init frame), so a --server url
+ * opens it only as wss:// or https:// to a host, or ws:// or http:// to localhost, 127.0.0.1 or [::1], with no
+ * user name or password: the login base rule (isAllowed in endpoint-check.ts). Any other url ends with this text
+ * before a request is made. proof: test/core/sync-socket-base.test.ts
+ */
+export const SYNC_SOCKET_REFUSED = 'sync url refused: use wss://, or ws:// to localhost, 127.0.0.1 or [::1], with no user name or password';
+
+/** #1103: true when the http(s) form of a websocket `url` passes isAllowed. proof: test/core/sync-socket-base.test.ts */
+export function socketAllowed(url: string): boolean {
+  const tls = socketScheme(url);
+  if (tls === null) return false;
+  const u = new URL(url);
+  u.protocol = tls ? 'https:' : 'http:';
+  return isAllowed(u.href);
+}
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 /** RFC 6455 7.4 and the IANA close code registry: the codes a close frame may carry (not 0-999, 1004-1006, 1015, 1016-2999 or over 4999). */
 function closeCodeOnWire(c: number): boolean {
@@ -167,6 +185,10 @@ export class SnoteSocket {
     const tls = socketScheme(url); // --server may name an http(s) url, as the old library allowed
     if (tls === null) {
       setImmediate(() => this.finish('not a websocket url'));
+      return;
+    }
+    if (!socketAllowed(url)) {
+      setImmediate(() => this.finish(SYNC_SOCKET_REFUSED));
       return;
     }
     const u = new URL(url);
@@ -366,7 +388,12 @@ export class SnoteSocket {
           this.parts = null;
           this.partBytes = 0;
           if (!isUtf8(text)) return this.fail(1007);
-          this.emit({ type: 'message', data: text.toString('utf8') });
+          try {
+            // #1402: fail closed if the sync listener throws on a frame
+            this.emit({ type: 'message', data: text.toString('utf8') });
+          } catch {
+            return this.fail(1002);
+          }
         }
       }
     }

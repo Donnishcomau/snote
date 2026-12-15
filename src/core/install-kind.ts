@@ -109,6 +109,14 @@ export function updateStateDir(kind: InstallKind, pluginDir: string, dataDir: st
   return kind === 'plugin' ? pluginDir : dataDir;
 }
 
+/** #1349: the kinds whose installer writes the `~/.local/bin/snote` shim (packaging/omarchy/setup, packaging/direct/install). */
+const SHIM_KINDS: ReadonlyArray<InstallKind> = ['plugin', 'direct'];
+
+/** #1349: what a cold launch opens: a kind with a shim opens it by its path (the shim BarWidget.qml snoteShim and the update hand-off run), any other kind `snote` from PATH. */
+export function launchTarget(kind: InstallKind, home: string): string {
+  return SHIM_KINDS.includes(kind) ? path.join(home, '.local', 'bin', 'snote') : 'snote';
+}
+
 /** Only a plugin or a direct install may be offered an update action (#30 reads this; direct since L5c). */
 export function canOfferUpdate(kind: InstallKind): boolean {
   return kind === 'plugin' || kind === 'direct';

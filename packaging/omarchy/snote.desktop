@@ -2,7 +2,7 @@
 Version=1.0
 Name=Simplenote
 Comment=Simplenote notes in the terminal
-Exec=omarchy-launch-tui --app-id=TUI.float snote
+Exec=snote --focus-or-launch
 Terminal=false
 Type=Application
 Icon=accessories-text-editor

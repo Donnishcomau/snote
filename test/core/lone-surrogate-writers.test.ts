@@ -410,10 +410,10 @@ describe('#333 every note-text writer mends a lone surrogate at the store', () =
     expect({ saved, store: contentOf(store), imported }).toEqual({ saved: [block], store: block, imported: [block] });
   });
 
-  it("18: WHEN src/core/requeue.ts is searched for `type: 'REMOTE_NOTE_UPDATE'` THEN it is found `2` times (the #333 mend of a held copy and the #657b hand-off hook), and each site has `mendOwn(` or `mendWrite(` in the 3 lines before it", () => {
+  it("18: WHEN src/core/requeue.ts is searched for `type: 'REMOTE_NOTE_UPDATE'` THEN it is found `3` times (the #333 mend of a held copy, the #1127 hand-off gate's save and the #657b hand-off hook), and each site has `mendOwn(` or `mendWrite(` in the 3 lines before it", () => {
     const lines = readFileSync(join(SRC, 'core', 'requeue.ts'), 'utf8').split('\n');
     const sites = lines.map((line, i) => (line.includes("type: 'REMOTE_NOTE_UPDATE'") ? i : -1)).filter((i) => i >= 0);
     const mended = sites.map((i) => lines.slice(Math.max(0, i - 3), i).some((l) => /mendOwn\(|mendWrite\(/.test(l)));
-    expect({ sites: sites.length, mended }).toEqual({ sites: 2, mended: [true, true] });
+    expect({ sites: sites.length, mended }).toEqual({ sites: 3, mended: [true, true, true] });
   });
 });

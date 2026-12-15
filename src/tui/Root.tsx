@@ -9,13 +9,19 @@ import { HeaderBar } from './HeaderBar';
 import { loadToken, saveToken, logoutShown, signOutByServer, keptChangesNotice } from '../core/token';
 import { clearProblem, publishProblem } from '../core/problem-signal';
 import { setActiveAccount } from '../core/data-root';
-import { resolveAccountDir } from '../core/account-id';
+import { identityOf, resolveAccountDir } from '../core/account-id';
 import type { Store } from 'redux';
-import type { State } from '../core/store';
+import { endSyncClient, type State } from '../core/store';
 import { theme } from './theme';
 import { sanitizeForTerminal } from '../core/sanitize';
 
 export type Auth = { email: string; token: string; server?: string };
+
+// #1049: auth.json keeps the server without a URL's user name and password, and the saved
+// token's server is compared in that form, so an auth.json an older build wrote still matches.
+// proof: test/tui/root-server-userinfo.test.tsx
+const keptServer = (server?: string): string | undefined =>
+  server === undefined || server === '' ? server : identityOf('', server).server;
 
 interface RootProps {
   dataDir: string;
@@ -47,17 +53,6 @@ function smallLines(cols: number, rows: number): string[] {
     out.push(TOO_SMALL.slice(i, i + w));
   }
   return out;
-}
-
-// #79: a server-forced sign-out must end the old sync client, as the user's own
-// logout does (REALLY_LOG_OUT -> client.end()), or its socket keeps running.
-// Not store.stopSync(): LOGOUT can stall behind LOGOUT-CONFIRMATION.
-function endSyncClient(s: Store<State> | null): void {
-  try {
-    (s as { client?: { end?: () => void } } | null)?.client?.end?.();
-  } catch {
-    /* already ended */
-  }
 }
 
 export function Root(props: RootProps): React.JSX.Element {
@@ -109,14 +104,15 @@ export function Root(props: RootProps): React.JSX.Element {
     loadToken(props.dataDir)
       .then((auth) => {
         if (cancelled) return;
-        if (auth === null || auth.server !== props.server) {
+        if (auth !== null && auth.server !== keptServer(auth.server)) void saveToken(props.dataDir, { ...auth, server: keptServer(auth.server) }).catch(() => undefined);
+        if (auth === null || keptServer(auth.server) !== keptServer(props.server)) {
           // No saved token, or it was issued for a different server than the
           // effective one — never send it to the mismatched host.
           setPhase('login');
         } else {
           let made: Store<State> | null = null;
           const onLogout = () => {
-            if (!userLogoutRef.current) endSyncClient(made);
+            endSyncClient(made); // #79, #1116: also after the user's own logout, whose end() leaves a connecting socket open
             if (userLogoutRef.current) logoutShown(props.dataDir, setError); else setForced(signOutByServer(props.dataDir, resolveAccountDir(props.dataDir, auth.email, props.server)));
             setStore(null);
             // The middleware also calls this after the user's own logout;
@@ -157,14 +153,14 @@ export function Root(props: RootProps): React.JSX.Element {
   const onLoggedIn = useCallback(
     async (auth: Auth) => {
       try {
-        await saveToken(props.dataDir, { ...auth, server: props.server });
+        await saveToken(props.dataDir, { ...auth, server: keptServer(props.server) });
         userLogoutRef.current = false;
         setError('');
         setForced(null);
         clearProblem(); // #655: no notice of the account that signed out
         let made: Store<State> | null = null;
         const onLogout = () => {
-          if (!userLogoutRef.current) endSyncClient(made);
+          endSyncClient(made); // #1116: the fresh sign-in's session too
           if (userLogoutRef.current) logoutShown(props.dataDir, setError); else setForced(signOutByServer(props.dataDir, resolveAccountDir(props.dataDir, auth.email, props.server)));
           setStore(null);
           // Same rule as the saved-token path above: a forced sign-out

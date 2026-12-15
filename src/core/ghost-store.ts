@@ -52,6 +52,8 @@ export class FileGhostStore<U> implements GhostStore<U> {
   private timer: NodeJS.Timeout | null = null;
   private _dirExists = false; // OMARCHY: boundary cast
   private readonly sweepsAtStart = logoutSweeps;
+  // #1127: set while the start-up hand-off holds notes (src/core/requeue.ts); see gate()
+  private before: (() => void) | null = null;
 
   constructor(dir: string, bucketName: string) {
     this.dir = dir;
@@ -102,8 +104,44 @@ export class FileGhostStore<U> implements GhostStore<U> {
         data: g.data,
       })),
     };
+    this.before?.(); // #1127: state.json first (#657b); a throw here leaves this file as it was
     secureWriteFileSync(this.filePath, JSON.stringify(file));
     this._dirExists = true;
+  }
+
+  /**
+   * #1127: while `before` is set, it runs ahead of every write of this file, and a change version
+   * set within 100 ms of the last write shares one delayed write with the puts, as a put does. A chain of
+   * catch-up changes to a held note then costs one state.json and one ghost write per 100 ms, not one each
+   * per change. The pair on disk only moves forward together (state first, then ghosts with their cv in one
+   * file), so a stop inside the window restarts from the last pair and the catch-up brings the rest again.
+   * proof: test/integration/change-frame-cost-saves.test.ts
+   */
+  gate(before: (() => void) | null): void {
+    this.before = before;
+  }
+
+  // a lone write goes at once; writes within 100 ms of the last write on disk share ONE delayed write.
+  private soon(): void {
+    if (this.timer !== null) return;
+    if (Date.now() - this.lastWrite >= COALESCE_WINDOW_MS) {
+      this.writeNow();
+      return;
+    }
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      try {
+        // a wiped data dir (logout) must never be
+        // resurrected by a delayed write, and must never throw.
+        if (existsSync(this.filePath)) {
+          this.persist();
+          this.lastWrite = Date.now();
+        }
+      } catch {
+        // ignore: the dir is gone
+      }
+    }, COALESCE_WINDOW_MS);
+    this.timer.unref();
   }
 
   // write everything now, cancelling any delayed write.
@@ -131,7 +169,9 @@ export class FileGhostStore<U> implements GhostStore<U> {
     this.cv = version;
     // cv always writes at once: a ghost lost while the saved
     // change version is older is harmless, but a stale cv is not.
-    this.writeNow();
+    // #1127: except while the hand-off gate is set (gate()): then it goes with the next write, within 100 ms.
+    if (this.before) this.soon();
+    else this.writeNow();
     return Promise.resolve();
   }
 
@@ -149,26 +189,7 @@ export class FileGhostStore<U> implements GhostStore<U> {
     // a lone put writes at once; puts within 100 ms of the
     // last write on disk share ONE delayed write (the sync library calls
     // put once per note while indexing).
-    if (this.timer === null) {
-      if (Date.now() - this.lastWrite >= COALESCE_WINDOW_MS) {
-        this.writeNow();
-      } else {
-        this.timer = setTimeout(() => {
-          this.timer = null;
-          try {
-            // a wiped data dir (logout) must never be
-            // resurrected by a delayed write, and must never throw.
-            if (existsSync(this.filePath)) {
-              this.persist();
-              this.lastWrite = Date.now();
-            }
-          } catch {
-            // ignore: the dir is gone
-          }
-        }, COALESCE_WINDOW_MS);
-        this.timer.unref();
-      }
-    }
+    this.soon();
     return Promise.resolve(ghost);
   }
 

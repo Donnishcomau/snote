@@ -245,8 +245,8 @@ BarWidget {
   // the inner shell, and the whole inner command quoted again for the
   // outer one, or a space, quote or $(...) in the path breaks the
   // install or runs as a command.
-  function setupCommand(path) {
-    var inner = q(path) + " && omarchy-launch-or-focus-tui snote"
+  function setupCommand(path, shim) {
+    var inner = q(path) + " && " + q(shim) + " --focus-or-launch"
     return "omarchy-launch-floating-terminal-with-presentation " + q(inner)
   }
   // setup-command:end
@@ -270,12 +270,12 @@ BarWidget {
 
   function launchOrHint() {
     if (root.snoteAvailable && !root.snoteStale) {
-      if (root.bar) root.bar.run("omarchy-launch-or-focus-tui snote")
+      if (root.bar) root.bar.run("'" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch")
       return
     }
     if (root.bar) {
-      if (root.snoteStatus === "missing") root.bar.run(root.setupCommand(root.setupScript))
-      else root.bar.run(root.setupCommand(root.updateScript))
+      if (root.snoteStatus === "missing") root.bar.run(root.setupCommand(root.setupScript, root.snoteShim))
+      else root.bar.run(root.setupCommand(root.updateScript, root.snoteShim))
       root.reprobeLeft = 15
     }
   }
@@ -289,7 +289,7 @@ BarWidget {
   // snote with `--new`, as before.
   function newNote() {
     if (root.snoteAvailable && !root.snoteStale) {
-      if (root.bar) root.bar.run("if '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --notify-new; then omarchy-launch-or-focus-tui snote; else omarchy-launch-or-focus-tui snote --new; fi")
+      if (root.bar) root.bar.run("if '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --notify-new; then '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch; else '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch --new; fi")
       return
     }
     root.launchOrHint()
@@ -299,7 +299,7 @@ BarWidget {
   // check runs), a left click only ASKS: `--ask-update` hands the request to that snote, which shows its own y/n
   // question, and the launcher focuses it. This widget runs no setup, no download and no install for it.
   function askUpdate() {
-    if (root.bar) root.bar.run("'" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --ask-update; omarchy-launch-or-focus-tui snote")
+    if (root.bar) root.bar.run("'" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --ask-update; '" + root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch")
   }
 
   // notes-action:begin

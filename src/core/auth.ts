@@ -7,7 +7,8 @@
  */
 
 import { AUTH_BASE, ACCOUNT_BASE, APP_ID, API_KEY } from './config';
-import { boundedRequest, type BoundedReply } from './bounded-request';
+import { boundedRequest, BoundedError, type BoundedReply } from './bounded-request';
+import { CODE_REQUEST_REFUSED, loginHostSilent, tooManyFailures, unexpectedReply } from './net-messages';
 
 /**
  * Options object for auth functions.
@@ -19,6 +20,10 @@ export interface AuthOpts {
   apiKey?: string;
   /** Milliseconds before a call gives up (default 15000). */
   timeoutMs?: number;
+  /** #1050: when the last three refused logins (4xx) through this object happened (filled here; one loginCalls() trio shares one object). */
+  failedAt?: number[];
+  /** #1050: the last password or code login through this object (answered or not), so the next one starts only after it is answered (filled here). */
+  sending?: Promise<unknown>;
 }
 
 /** Fallback give-up time for a single auth request (ms). */
@@ -33,6 +38,17 @@ function summarizeErrorText(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, 200);
 }
 
+/** #1050: an HTML page (by its content type or a tag in the text) is replaced by C5, so no markup reaches the screen. */
+function isHtml(res: BoundedReply, text: string): boolean {
+  return /html/i.test(res.headers.get('content-type') ?? '') || /<[a-z!/]/i.test(text);
+}
+
+/** #1050: the message for an error reply: C5 for HTML, else `<status> <one line of the server's text>`. */
+function replyError(res: BoundedReply, url: string, text: string): Error {
+  if (isHtml(res, text)) return new Error(unexpectedReply(new URL(url).host, res.status));
+  return new Error(`${res.status} ${summarizeErrorText(text)}`);
+}
+
 /**
  * POST through the shared bounded request (src/core/bounded-request.ts): one
  * deadline of `timeoutMs` covers connect, headers AND the whole body, the body
@@ -41,8 +57,52 @@ function summarizeErrorText(text: string): string {
  * larger than <N> bytes`. HTTP error replies keep the caller's formatting.
  * proof: test/core/auth-bounded-response.test.ts
  */
-function fetchBounded(url: string, init: RequestInit, timeoutMs: number): Promise<BoundedReply> {
-  return boundedRequest(url, init, { timeoutMs });
+async function fetchBounded(url: string, init: RequestInit, timeoutMs: number): Promise<BoundedReply> {
+  try {
+    return await boundedRequest(url, init, { timeoutMs });
+  } catch (e) {
+    // #1050: a login call whose connect timed out gets C6 (the host may be pausing this connection)
+    if (e instanceof BoundedError && e.reason === 'connect-timeout') throw new Error(loginHostSilent(new URL(url).host));
+    throw e;
+  }
+}
+
+/**
+ * #1050: one loginCalls() trio (src/cli/login-calls.ts) passes one options object to every call, so it is one
+ * login session. When three password or code logins through it were refused with a 4xx reply within a minute, the
+ * next call is refused with C9 and sends nothing until that minute is over. A refused code request, a failed connect
+ * and a 5xx reply do not count, and a login that succeeds clears the count. A password or code login waits for the
+ * one before it to be answered (at most as long as that call takes), so the count is known before the next is sent.
+ * Calls without an options object are not paced. No call is repeated here.
+ */
+const PAUSE_MS = 60000;
+
+/** #1050: the pause runs on the monotonic clock, so a wall clock set back does not stretch it past 60 s. */
+const sinceStart = (): number => performance.now();
+
+/** #1050: a 4xx reply to a password or code login, the only failure that counts toward the pause. */
+class LoginRejected extends Error {}
+
+function paced<T>(opts: AuthOpts | undefined, call: () => Promise<T>, signIn = false): Promise<T> {
+  if (opts === undefined) return call();
+  const log = (opts.failedAt ??= []);
+  const run = (): Promise<T> => {
+    const left = (log.length === 3 ? log[0] : -PAUSE_MS) + PAUSE_MS - sinceStart();
+    if (left > 0) return Promise.reject(new Error(tooManyFailures(Math.ceil(left / 1000))));
+    return call().then((v) => {
+      if (signIn) log.length = 0;
+      return v;
+    }, (e: unknown) => {
+      if (e instanceof LoginRejected && log.push(sinceStart()) > 3) log.shift();
+      throw e;
+    });
+  };
+  if (!signIn) return run();
+  // #1050: a password or code login starts only after the one before it was answered, so a refused reply is in the
+  // count before the next call is checked (ten quick Enters send at most three).
+  const turn = (opts.sending ?? Promise.resolve()).then(run);
+  opts.sending = turn.catch(() => undefined);
+  return turn;
 }
 
 /** #627: the token a 2xx reply carries, a non-empty string; any other reply throws, so nothing is saved. */
@@ -63,7 +123,14 @@ function tokenIn(json: unknown, field: string, url: string): string {
  * @param opts    - Optional overrides (tests use fake server).
  * @throws Error on non-2xx response.
  */
-export async function requestLoginCode(
+export function requestLoginCode(
+  email: string,
+  opts?: AuthOpts,
+): Promise<void> {
+  return paced(opts, () => requestLoginCodeOnce(email, opts));
+}
+
+async function requestLoginCodeOnce(
   email: string,
   opts?: AuthOpts,
 ): Promise<void> {
@@ -85,7 +152,18 @@ export async function requestLoginCode(
   );
 
   if (!res.ok) {
-    throw new Error(`${res.status} ${summarizeErrorText(res.text)}`);
+    // #1050: a 400, or a 4xx body that is not JSON, is Simplenote refusing the request (reCAPTCHA): C4, not the page. A 5xx is the service or a proxy failing, not a refusal: it keeps replyError (C5 for a page, `<status> <text>` otherwise)
+    if (res.status === 400 || (res.status < 500 && !isJsonText(res.text))) throw new Error(CODE_REQUEST_REFUSED);
+    throw replyError(res, url, res.text);
+  }
+}
+
+function isJsonText(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -100,7 +178,15 @@ export async function requestLoginCode(
  * @param opts    - Optional overrides (tests use fake server).
  * @throws Error on non-2xx response.
  */
-export async function completeLogin(
+export function completeLogin(
+  email: string,
+  code: string,
+  opts?: AuthOpts,
+): Promise<string> {
+  return paced(opts, () => completeLoginOnce(email, code, opts), true);
+}
+
+async function completeLoginOnce(
   email: string,
   code: string,
   opts?: AuthOpts,
@@ -128,7 +214,8 @@ export async function completeLogin(
       const errBody = res.json() as Record<string, unknown>;
       if (errBody.message) message = String(errBody.message);
     } catch { /* ignore */ }
-    throw new Error(`${res.status} ${summarizeErrorText(message)}`);
+    const err = replyError(res, url, message);
+    throw res.status < 500 ? new LoginRejected(err.message) : err;
   }
 
   const json = res.json() as { sync_token?: string };
@@ -146,7 +233,15 @@ export async function completeLogin(
  * @param opts      - Optional overrides (tests use fake server).
  * @throws Error on non-2xx response.
  */
-export async function loginWithPassword(
+export function loginWithPassword(
+  email: string,
+  password: string,
+  opts?: AuthOpts,
+): Promise<string> {
+  return paced(opts, () => loginWithPasswordOnce(email, password, opts), true);
+}
+
+async function loginWithPasswordOnce(
   email: string,
   password: string,
   opts?: AuthOpts,
@@ -174,8 +269,8 @@ export async function loginWithPassword(
   );
 
   if (!res.ok) {
-    const text = res.text;
-    throw new Error(`${res.status} ${summarizeErrorText(text)}`);
+    const err = replyError(res, url, res.text);
+    throw res.status < 500 ? new LoginRejected(err.message) : err;
   }
 
   const json = res.json() as { access_token?: string; userid?: string };

@@ -2,7 +2,7 @@
 Version=1.0
 Name=snote
 Comment=Simplenote notes in the terminal
-Exec=xdg-terminal-exec --app-id=TUI.float -e snote
+Exec=snote --focus-or-launch
 Terminal=false
 Type=Application
 Icon=snote

@@ -194,13 +194,13 @@ describe('one data folder per account', () => {
     expect(fs.readdirSync(root)).toHaveLength(0);
   });
 
-  it("6: WHEN `src/cli/main.tsx` is read as text THEN `await prepareDataDir(dataDir)` stands after the last `o.logout` and before `loginCalls(`, `accountStore(` occurs at least 2 times, and `buildStore(` exactly 2 times (its definition and the call inside `accountStore`)", () => {
+  it("6: WHEN `src/cli/main.tsx` is read as text THEN `await prepareDataDir(dataDir, resolveAccountDir)` stands after the last `o.logout` and before `loginCalls(`, `accountStore(` occurs at least 2 times, and `buildStore(` exactly 2 times (its definition and the call inside `accountStore`)", () => {
     const src = fs.readFileSync(
       path.join(process.cwd(), 'src', 'cli', 'main.tsx'),
       'utf8'
     );
     const lastLogout = src.lastIndexOf('o.logout');
-    const prepare = src.indexOf('await prepareDataDir(dataDir)');
+    const prepare = src.indexOf('await prepareDataDir(dataDir, resolveAccountDir)');
     const login = src.indexOf('loginCalls(');
 
     expect(lastLogout).toBeGreaterThanOrEqual(0);

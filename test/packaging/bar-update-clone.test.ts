@@ -288,8 +288,8 @@ describe('issue #135 the bar update action brings the plugin clone to the releas
     const start = text.indexOf('function launchOrHint()');
     const body = text.slice(start, text.indexOf('\n\n', start));
     expect(text).toContain('readonly property string updateScript: root.localPath("packaging/omarchy/bar-update")');
-    expect(body).toContain('if (root.snoteStatus === "missing") root.bar.run(root.setupCommand(root.setupScript))');
-    expect(body).toContain('else root.bar.run(root.setupCommand(root.updateScript))');
+    expect(body).toContain('if (root.snoteStatus === "missing") root.bar.run(root.setupCommand(root.setupScript, root.snoteShim))');
+    expect(body).toContain('else root.bar.run(root.setupCommand(root.updateScript, root.snoteShim))');
     const probe = text.slice(text.indexOf('id: checkVersionProc'));
     expect(probe.slice(0, probe.indexOf('onExited'))).toContain('command: [root.updateScript, "--check"]');
     expect(/\bgit\b/.test(text)).toBe(false);

@@ -74,6 +74,7 @@ export const CHILD_PROCESS_ALLOWED = [
   { path: 'src/core/instance-lock.ts', reason: 'runs flockBin() (a fixed absolute path per platform: /usr/bin/flock, macOS /opt/homebrew/opt/flock/bin/flock, Intel macOS /usr/local/opt/flock/bin/flock, #446): flock once at start and darwin /bin/ps for a live foreign lock pid (#953, processStartMs()), env LC_ALL=C and TZ=UTC, with a timeout and an output cap', issue: 316 },
   { path: 'src/core/release-verify.ts', reason: 'runs git and /usr/bin/ssh-keygen to verify a fetched release, with a timeout and an output cap', issue: 68 },
   { path: 'src/core/update-handoff.ts', reason: 'starts the update terminal once after a confirmed y, detached, with a timeout and no output', issue: 30 },
+  { path: 'src/core/focus-or-launch.ts', reason: 'runs hyprctl (constant argv, no shell) to find and focus the window whose class is exactly org.omarchy.snote, else starts the terminal launcher detached, each with a timeout and an output cap or no output', issue: 1022 },
   { path: 'src/core/star-prompt.ts', reason: 'runs the user\'s own gh (a fixed absolute path, constant argv, no shell) to star the repo after two keys, and opens the repo page, each with a timeout and no output', issue: 971 },
 ];
 /** #615: empty. The Apache-2.0 websocket package is not shipped, and ws is a test-only dependency (the fake server). */

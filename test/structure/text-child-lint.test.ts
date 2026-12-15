@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ESLint } from 'eslint';
 import escapeRegExp from 'lodash/escapeRegExp';
+import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 type Entry = { file: string; expr: string; source: string; proof: string };
@@ -15,6 +16,32 @@ const srcFiles = () => (globSync('src/**/*.{ts,tsx}') as string[]).sort();
 async function count(code: string, file = 'src/tui/zz-scratch.tsx'): Promise<number> {
   const [res] = await eslint.lintText(code, { filePath: join(process.cwd(), file) });
   return res.messages.filter((m) => m.ruleId === RULE).length;
+}
+async function emptyHits(code: string, file: string): Promise<string[]> {
+  const [res] = await emptyAllowlist.lintText(code, { filePath: join(process.cwd(), file) });
+  expect(res.messages.filter((m) => m.fatal), code).toEqual([]);
+  return res.messages.filter((m) => m.ruleId === RULE).map((m) => m.message);
+}
+/** Call sites of `setInk` under src. The declaration `export function setInk` is not a call. */
+function setInkCallers(): string[] {
+  const hits: string[] = [];
+  for (const f of srcFiles()) {
+    const text = readFileSync(f, 'utf8');
+    const kind = f.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const sf = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, kind);
+    let n = 0;
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node)) {
+        const e = node.expression;
+        const name = ts.isIdentifier(e) ? e.text : ts.isPropertyAccessExpression(e) ? e.name.text : '';
+        if (name === 'setInk') n += 1;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+    if (n > 0) hits.push(f);
+  }
+  return hits;
 }
 const HEAD = "import { Text } from 'ink';\nimport { sanitizeForTerminal } from '../core/sanitize';\nimport { standInText } from './standin';\n";
 const wrap = (jsx: string) => `${HEAD}export const A = (x: string, c: boolean) => ${jsx};\n`;
@@ -118,5 +145,53 @@ describe('#419 Text children: fails on any raw expression child of <Text> under 
   }, 60000);
   it('10: WHEN namesOperand is asked whether `x c y` names `[c]`, `x a1 y` names `a\\d`, `x a\\d y` names `a\\d` and `x $c y` names `$c` THEN it answers `false`, `false`, `true` and `true`', () => {
     expect([namesOperand('x c y', '[c]'), namesOperand('x a1 y', 'a\\d'), namesOperand('x a\\d y', 'a\\d'), namesOperand('x $c y', '$c')]).toEqual([false, false, true, true]);
+  });
+
+  it('11: WHEN a raw `{p.raw}` child is linted with an empty allowlist through the ink-host holder THEN forms A to F are each reported, and Help\'s object destructure with a literal child is not', async () => {
+    const help = 'src/tui/Help.tsx';
+    const other = 'src/other/Foo.tsx';
+    const forms: Array<[string, string, string]> = [
+      ['A', "import { ink } from './ink-host'; const { Text } = ink; export const X = (p: { raw: string }) => <Text>{p.raw}</Text>;\n", help],
+      ['B', "import { ink } from './ink-host'; const { Text: T } = ink; export const X = (p: { raw: string }) => <T>{p.raw}</T>;\n", help],
+      ['C', "import { ink } from './ink-host'; const T = ink.Text; export const X = (p: { raw: string }) => <T>{p.raw}</T>;\n", help],
+      ['D', "import { ink } from './ink-host'; export const X = (p: { raw: string }) => <ink.Text>{p.raw}</ink.Text>;\n", help],
+      ['E', "import { ink } from './ink-host'; const { Text } = ink; const Y = Text; export const X = (p: { raw: string }) => <Y>{p.raw}</Y>;\n", help],
+      ['F', "import { ink } from '../tui/ink-host'; const { Text } = ink; export const X = (p: { raw: string }) => <Text>{p.raw}</Text>;\n", other],
+    ];
+    for (const [name, code, file] of forms) {
+      const hits = await emptyHits(code, file);
+      expect(hits.length, name).toBeGreaterThan(0);
+      if (name === 'E') expect(hits.some((m) => m.includes('Y = Text')), hits.join('\n')).toBe(true);
+    }
+    const quiet = "import { ink } from './ink-host';\nconst { Box, Text, useInput, useIsScreenReaderEnabled } = ink;\nexport const A = () => <Text>{'ok'}</Text>;\n";
+    expect(await emptyHits(quiet, help)).toEqual([]);
+  }, 60000);
+
+  it('12: WHEN the ink-host `ink` binding is imported by default or as a namespace, re-exported, copied, passed, assigned, or loaded by dynamic import or require THEN each form is reported, including a specifier that resolves to src/tui/ink-host from another directory', async () => {
+    const help = 'src/tui/Help.tsx';
+    const other = 'src/other/Foo.tsx';
+    const forms: Array<[string, string, string]> = [
+      ['default import', "import ink from './ink-host';\nexport const A = ink;\n", help],
+      ['namespace import', "import * as ink from './ink-host';\nexport const A = ink;\n", help],
+      ['re-export named', "export { ink } from './ink-host';\n", help],
+      ['re-export all', "export * from './ink-host';\n", help],
+      ['export binding', "import { ink } from './ink-host';\nexport { ink };\n", help],
+      ['export default binding', "import { ink } from './ink-host';\nexport default ink;\n", help],
+      ['call argument', "import { ink } from './ink-host';\nexport const A = (f: (x: unknown) => void) => f(ink);\n", help],
+      ['assignment', "import { ink } from './ink-host';\nlet x: unknown;\nx = ink;\nexport const A = x;\n", help],
+      ['value copy', "import { ink } from './ink-host';\nconst T = ink;\nexport const A = T;\n", help],
+      ['dynamic import', "export const A = import('./ink-host');\n", help],
+      ['dynamic import from another directory', "export const A = import('../tui/ink-host');\n", other],
+      ['require', "export const A = require('./ink-host');\n", help],
+      ['require from another directory', "export const A = require('../tui/ink-host');\n", other],
+      ['require with extension', "export const A = require('./ink-host.ts');\n", help],
+    ];
+    for (const [name, code, file] of forms) expect((await emptyHits(code, file)).length, name).toBeGreaterThan(0);
+  }, 60000);
+
+  it('13: WHEN every .ts and .tsx file under `src` is read THEN the only file that calls `setInk` is `src/tui/App.tsx`, and `src/tui/ink-host.ts` declares `setInk` without calling it', () => {
+    expect(srcFiles()).toContain('src/tui/ink-host.ts');
+    expect(setInkCallers()).toEqual(['src/tui/App.tsx']);
+    expect(readFileSync('src/tui/ink-host.ts', 'utf8')).toContain('export function setInk');
   });
 });

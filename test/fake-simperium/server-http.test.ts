@@ -18,7 +18,7 @@ describe('fake-simperium server HTTP routes', () => {
     server.stop();
   });
 
-  it('1: request-login JSON body returns 200 and records body.username', async () => {
+  it('1: request-login JSON body with a recaptcha_response returns 200 and records body.username (#1050)', async () => {
     server = new FakeSimperiumServer();
     const { url } = await server.start();
     const base = url.replace(/^ws/, 'http');
@@ -26,7 +26,7 @@ describe('fake-simperium server HTTP routes', () => {
     const res = await fetch(`${base}/account/request-login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'a@b.co', request_source: 'electron' }),
+      body: JSON.stringify({ username: 'a@b.co', request_source: 'electron', recaptcha_response: 'tok' }),
     });
 
     expect(res.status).toBe(200);

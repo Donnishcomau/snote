@@ -5,12 +5,13 @@
 // own mkdtemp sandbox (HOME, XDG_DATA_HOME, clone); nothing touches the real
 // HOME.
 import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type Held,
   type Sandbox,
   cleanup,
+  env,
   fillDataFolder,
   looseModes,
   makeSandbox,
@@ -20,6 +21,7 @@ import {
   startHold,
   treeFingerprint,
 } from '../helpers/omarchy-sandbox';
+import { exclusiveFree, fdsOn, launchedChild, ownFds, probeCli, stop, swapProbe } from '../helpers/launcher-lock';
 
 let sb: Sandbox | undefined;
 let held: Held | undefined;
@@ -138,5 +140,30 @@ describe('packaging/omarchy/setup: safe, reversible swap of the build (#67 part 
       cleanup(sb);
       sb = undefined;
     }
+  });
+
+  it('7: WHEN the shim runs `--focus-or-launch` and the build starts a detached child and exits THEN the exclusive flock a swap needs fails while the build runs, the build held no fd on run.lock, the child holds none and an exclusive flock on run.lock succeeds while the child runs; with any other first word the build holds run.lock', async () => {
+    sb = makeSandbox('1.0.0');
+    expect(runSetup(sb).status).toBe(0);
+    const pidFile = join(sb.root, 'child.pid');
+    const lock = realpathSync(join(sb.pluginDir, 'run.lock'));
+    writeFileSync(join(sb.pluginDir, 'app', 'cli.js'), probeCli('1.0.0', pidFile, lock));
+
+    const launcher = await launchedChild(sb.shim, ['--focus-or-launch'], env(sb), pidFile);
+    try {
+      expect({ status: launcher.status, started: launcher.pid > 0 }).toEqual({ status: 0, started: true });
+      expect(swapProbe(pidFile)).toBe('1');
+      expect(ownFds(pidFile)).not.toContain(lock);
+      expect(fdsOn(launcher.pid, lock)).toEqual([]);
+      expect(exclusiveFree(lock)).toBe(0);
+    } finally {
+      stop(launcher.pid);
+    }
+    rmSync(pidFile, { force: true });
+
+    const other = await launchedChild(sb.shim, ['--not-the-launcher'], env(sb), pidFile);
+    stop(other.pid);
+    expect(other.status).toBe(0);
+    expect(ownFds(pidFile)).toContain(lock);
   });
 });

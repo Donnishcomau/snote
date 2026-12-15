@@ -19,6 +19,21 @@ import {
 import { dirname } from 'node:path';
 
 /**
+ * #1083: the open flags every guard in this file relies on. On a runtime that lacks O_NOFOLLOW, O_EXCL, O_DIRECTORY,
+ * O_CREAT or O_NONBLOCK (or gives 0 for one), a guard would silently turn off (O_EXCL without O_CREAT overwrites an
+ * existing file; reads without O_NONBLOCK hang on a named pipe), so this fails closed: it throws one plain sentence,
+ * and because the five are read when this file loads (main.tsx imports it before anything runs), snote stops instead of
+ * running without them. No flag falls back to 0. O_RDONLY (0 is its value) and O_WRONLY (missing, the write fails) stay
+ * on constants.
+ * proof: test/core/secure-fs-flags.test.ts
+ */
+export const openFlag = (n: number | undefined): number => {
+  if (!((n as number) > 0)) throw new Error('snote cannot start: this runtime lacks O_NOFOLLOW, O_EXCL, O_DIRECTORY, O_CREAT or O_NONBLOCK.');
+  return n as number;
+};
+const [NOFOLLOW, EXCL, DIRECTORY, CREAT, NONBLOCK] = [constants.O_NOFOLLOW, constants.O_EXCL, constants.O_DIRECTORY, constants.O_CREAT, constants.O_NONBLOCK].map(openFlag);
+
+/**
  * True when `dir` is a symlink (a missing path, or one under a file, is not: mkdir then fails as before).
  * proof: test/core/secure-mkdir-symlink.test.ts
  */
@@ -57,7 +72,7 @@ export function ensureDir(dir: string, mode?: number): void {
  */
 export function secureMkdir(dir: string): void {
   ensureDir(dir, 0o700);
-  const fd = openSync(dir, constants.O_DIRECTORY | (constants.O_NOFOLLOW ?? 0));
+  const fd = openSync(dir, DIRECTORY | NOFOLLOW);
   try {
     fchmodSync(fd, 0o700);
   } finally {
@@ -88,7 +103,7 @@ export function secureWriteFileSync(path: string, data: string, opts: { durable?
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw folderCode(e, tmpPath);
   }
   const flags =
-    constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0);
+    constants.O_WRONLY | CREAT | EXCL | NOFOLLOW;
   const fd = openSync(tmpPath, flags, 0o600);
   try {
     writeFileSync(fd, data);
@@ -131,7 +146,7 @@ export const fileId = (st: { dev: bigint; ino: bigint; ctimeNs: bigint }): strin
 
 export function secureExclusiveCreate(path: string, data: string, mode: number = 0o600): string {
   const buf = Buffer.from(data, 'utf8');
-  const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), mode);
+  const fd = openSync(path, constants.O_WRONLY | CREAT | EXCL | NOFOLLOW, mode);
   let complete = false;
   try {
     let off = 0;
@@ -170,7 +185,7 @@ function sameInode(fd: number, st: { dev: number; ino: number }): boolean {
 export function secureOpenForRead(path: string, opts: { nonBlock?: boolean } = {}): number {
   return openSync(
     path,
-    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (opts.nonBlock === true ? constants.O_NONBLOCK : 0)
+    constants.O_RDONLY | NOFOLLOW | (opts.nonBlock === true ? NONBLOCK : 0)
   );
 }
 

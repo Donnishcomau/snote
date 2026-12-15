@@ -219,7 +219,7 @@ export function watchStatus(
   },
   dir: string,
   opts?: { delayMs?: number; now?: () => number; heartbeatMs?: number }
-): () => void {
+): (drop?: boolean) => void {
   const delayMs = opts?.delayMs ?? 1000;
   const now = opts?.now ?? Date.now;
   const heartbeatMs = opts?.heartbeatMs ?? 30_000;
@@ -292,14 +292,16 @@ export function watchStatus(
   }, heartbeatMs);
   heartbeat.unref();
 
-  return () => {
+  // #1135: `drop` (a failed start) clears a pending write instead of flushing it. proof: test/cli/start-scope-stops.test.ts
+  return (drop) => {
     clearInterval(heartbeat);
     unsubscribe();
     unsubscribeUpdate();
     unsubscribeBanner();
     // Flush only a write that is still pending; never write on its own.
     if (timer !== null) {
-      flush();
+      if (drop) clearTimeout(timer);
+      else flush();
     }
   };
 }

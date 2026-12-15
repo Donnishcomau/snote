@@ -3,6 +3,57 @@
 All notable changes to snote are documented here. Versions follow [Semantic
 Versioning](https://semver.org/).
 
+## 0.2.14
+
+This is a login fix release. Login now asks for your password first,
+and the emailed login code is behind `Ctrl+E`. A failed login shows a
+short message from snote, not the server's error page, and a connection
+that times out no longer reads as "could not reach". Your notes, in the
+app and on the server, are not changed by the upgrade.
+
+### Login
+
+- Login starts with your password. Type your email and press Enter,
+  then your password and press Enter. Esc goes back to the email step.
+  The emailed code is behind `Ctrl+E`, on the email step and the
+  password step. Simplenote's own login now asks for a reCAPTCHA check
+  that a terminal app cannot answer, so Simplenote may refuse the code
+  request. snote then says `Simplenote refused the login code request.
+  Press Tab to log in with your password. No password yet? Set one at
+  app.simplenote.com.` `Tab` opens the password step.
+- Any other error reply that is a web page reads `unexpected reply from
+  <host> (<status>)`. The page is never shown.
+- A connection that times out, a host name that cannot be found and a
+  refused connection each have their own message, naming the host only.
+  Any other cause still reads `could not reach <host>`. A blog send that
+  fails to connect shows the same wording for your blog's host.
+- After three refused logins within a minute, snote pauses further
+  attempts for up to a minute and shows how many seconds are left. A
+  refused code request, a failed connection and a server error do not
+  count. snote never retries a login by itself.
+- While snote waits for the server to answer a login, the login screen
+  ignores keys, so a double Enter sends one login.
+
+### Other changes
+
+- On Omarchy, the snote window opens tiled when started from the bar
+  button, the desktop entry or the README hotkey, and starting snote
+  again brings the open window to the front. snote finds that window by
+  its window class only, never by its title. A launcher made with
+  Install > TUI still opens snote floating.
+- The README hotkey now runs `snote --focus-or-launch`. A hotkey copied
+  from an older README (`omarchy-launch-tui --app-id=TUI.float snote`)
+  still starts snote floating; change its command to
+  `snote --focus-or-launch`.
+- A `--server` address must start with `wss://`, or `ws://` for
+  localhost, 127.0.0.1 or [::1], and must not hold a user name or
+  password. Any other address is refused before anything is sent.
+- Two blog-send tests turned off certificate checking, and CodeQL on
+  the public repository flagged them. They now trust only their own
+  stand-in certificate, and a new test fails if any tracked file turns
+  certificate checks off. This changes tests only. Nothing in the snote
+  you install changes.
+
 ## 0.2.13
 
 This is a security fix release. Four prompts now act only on the note

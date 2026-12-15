@@ -8,13 +8,15 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  chmodSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync,
+  chmodSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync,
 } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { exclusiveFree, fdsOn, launchedChild, ownFds, probeCli, stop, swapProbe } from '../helpers/launcher-lock';
 
 const root = process.cwd();
 const installer = join(root, 'packaging', 'direct', 'install');
@@ -229,6 +231,20 @@ describe('issues #339 and #340 (lane L1): the direct installer', () => {
     await refused({ tarballFault: 'truncate' }, 'download failed');
     await refused({ sums: 'x'.repeat(5000) + '\n' }, 'download failed'); // over the 4 KiB cap
     await refused({ tarball: Buffer.alloc(9 * 1024 * 1024) }, 'download failed'); // over the 8 MiB cap
+    // #1085: a curl that ignores --max-filesize (before 8.4.0, for a body of unannounced size) and exits 0 with an
+    // over-cap file: a stand-in first on PATH drops that option and runs the real curl, so the installer's own size check must refuse
+    const realCurl = sh('bash', ['-c', 'command -v curl']).stdout.trim();
+    const oldCurl = join(work, 'old-curl');
+    mkdirSync(oldCurl);
+    put(join(oldCurl, 'curl'), `#!/bin/bash\na=()\nwhile [ $# -gt 0 ]; do\n  if [ "$1" = --max-filesize ]; then shift 2; continue; fi\n  a+=("$1"); shift\ndone\nexec ${realCurl} "\${a[@]}"\n`, 0o755);
+    const oldCurlPath = `${oldCurl}:${process.env.PATH ?? '/usr/bin:/bin'}`;
+    for (const m of [{ sums: 'x'.repeat(5000) + '\n' }, { tarball: Buffer.alloc(9 * 1024 * 1024) }] as Mode[]) {
+      mode = m;
+      const r = await install(h, { PATH: oldCurlPath });
+      expect({ status: r.status === 0 ? 0 : 'non-zero', said: r.stderr.includes('download failed') }).toEqual({ status: 'non-zero', said: true });
+      expect(snapshot(h.home)).toEqual(before);
+      noScratch(h);
+    }
     // interrupted: the server holds the connection open after half the tarball; SIGINT to the installer
     mode = { tarballFault: 'stall' };
     const waiting = new Promise<void>((ok) => (stalled = ok));
@@ -698,5 +714,31 @@ describe('issues #339 and #340 (lane L1): the direct installer', () => {
     }
     expect((await install(h)).status).toBe(0);
     noScratch(h);
+  }, 60000);
+
+  it('17: WHEN the shim runs `--focus-or-launch` and the build starts a detached child and exits THEN the exclusive flock a swap needs fails while the build runs, the build held no fd on run.lock, the child holds none and an exclusive flock on run.lock succeeds while the child runs; with any other first word the build holds run.lock', async () => {
+    mode = {};
+    const h = makeHome();
+    expect((await install(h)).status).toBe(0);
+    const pidFile = join(h.tmp, 'child.pid');
+    const lock = realpathSync(join(h.appRoot, 'run.lock'));
+    writeFileSync(join(h.appRoot, 'app', 'cli.js'), probeCli(VER, pidFile, lock));
+
+    const launcher = await launchedChild(h.shim, ['--focus-or-launch'], envFor(h), pidFile);
+    try {
+      expect({ status: launcher.status, started: launcher.pid > 0 }).toEqual({ status: 0, started: true });
+      expect(swapProbe(pidFile)).toBe('1');
+      expect(ownFds(pidFile)).not.toContain(lock);
+      expect(fdsOn(launcher.pid, lock)).toEqual([]);
+      expect(exclusiveFree(lock)).toBe(0);
+    } finally {
+      stop(launcher.pid);
+    }
+    rmSync(pidFile, { force: true });
+
+    const other = await launchedChild(h.shim, ['--not-the-launcher'], envFor(h), pidFile);
+    stop(other.pid);
+    expect(other.status).toBe(0);
+    expect(ownFds(pidFile)).toContain(lock);
   }, 60000);
 });

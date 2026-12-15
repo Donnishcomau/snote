@@ -39,7 +39,7 @@ describe('#615 one licence id: GPL-2.0-only', () => {
     }).toEqual({ holder: true, readme: true, notice: true });
   });
 
-  it("4: WHEN NOTICE and the 24 vendored notices are read THEN NOTICE says a notice's date is the day it was added and a later change is dated by the first release that ships it, and each notice carries the day it was added to its file", () => {
+  it("4: WHEN NOTICE and the 25 vendored notices are read THEN NOTICE says a notice's date is the day it was added and a later change is dated by the first release that ships it, and each notice carries the day it was added to its file", () => {
     const flat = read('NOTICE').replace(/\s+/g, ' ');
     const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
     const dated = walk('vendor/simplenote').flatMap((f) => {
@@ -53,12 +53,13 @@ describe('#615 one licence id: GPL-2.0-only', () => {
       later: Object.fromEntries(dated.filter(([, d]) => d !== '2026-09-23')),
     }).toEqual({
       rule: true,
-      notices: 24,
+      notices: 25,
       later: {
         'search/index.ts': '2026-10-23',
         'state/action-types.ts': '2026-11-07',
         'state/selectors.ts': '2026-11-07',
         'state/simperium/functions/bucket-queue.test.ts': '2026-11-07',
+        'state/simperium/functions/bucket-queue.ts': '2026-12-13',
         'state/simperium/functions/connection-monitor.ts': '2026-10-21',
         'state/simperium/functions/unconfirmed-changes.ts': '2026-11-07',
         'utils/tag-hash.ts': '2026-10-28',

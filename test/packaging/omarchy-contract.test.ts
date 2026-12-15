@@ -3,11 +3,12 @@
 // friends), which record their argv; a missing pin or jq throws from the helper, nothing here skips on absence.
 // Linux only (bash, GNU find, the pinned scripts).
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PIN, pinDir, sha256, sharedTier, type OmarchyTier } from '../helpers/omarchy-pin';
+import { focusOrLaunch } from '../../src/core/focus-or-launch';
 
 const SPAWN_MS = Number(process.env.SNOTE_TEST_SPAWN_MS ?? 2500);
 const ID = 'io.github.donnishcomau.snote-simplenote';
@@ -234,5 +235,43 @@ describe.skipIf(process.platform !== 'linux')('#461 the Omarchy plugin contract,
     expect(basename(home).startsWith('snote-test-home-'), home).toBe(true);
     expect(dirname(home)).toBe(tmpdir());
     expect(dirname(tier.root)).toBe(home);
+  });
+});
+
+// #1022 review round 4: its own block, so it needs only the one pinned script (no tier, no jq) and runs in the lane's test slot.
+describe.skipIf(process.platform !== 'linux')('#1022 the launcher against the pinned omarchy-launch-tui', () => {
+  afterAll(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('10: WHEN snote --focus-or-launch, with and without --new, finds no snote window and starts the PINNED omarchy-launch-tui THEN that script asks the terminal for class org.omarchy.snote running snote with the same words', async () => {
+    // #1022 review round 4: the real script decides the class from its arguments, so no stand-in models its contract.
+    const bin = join(scratch(), 'bin');
+    const log = join(bin, 'calls.log');
+    mkdirSync(bin);
+    const pinned = join(pinDir(), 'bin', 'omarchy-launch-tui');
+    expect(existsSync(pinned), `omarchy pin missing at ${pinDir()}: fetch it as check.yml does (tag ${PIN.tag})`).toBe(true);
+    expect(sha256(pinned)).toBe(PIN.scripts['omarchy-launch-tui']);
+    copyFileSync(pinned, join(bin, 'omarchy-launch-tui'));
+    chmodSync(join(bin, 'omarchy-launch-tui'), 0o755);
+    const realBasename = spawnSync('sh', ['-c', 'command -v basename'], { encoding: 'utf8' }).stdout.trim();
+    expect(realBasename).not.toBe('');
+    symlinkSync(realBasename, join(bin, 'basename'));
+    const stub = (name: string, body: string) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    stub('hyprctl', 'echo "[]"');
+    stub('setsid', 'exec "$@"');
+    stub('uwsm-app', '[ "$1" = -- ] && shift\nexec "$@"');
+    stub('xdg-terminal-exec', `echo "xdg-terminal-exec $*" >> '${log}'`);
+    const savedPath = process.env.PATH;
+    process.env.PATH = bin;
+    try {
+      for (const [extra, want] of [[[], 'xdg-terminal-exec --app-id=org.omarchy.snote -e snote'], [['--new'], 'xdg-terminal-exec --app-id=org.omarchy.snote -e snote --new']] as const) {
+        rmSync(log, { force: true });
+        expect(await focusOrLaunch({ extra: [...extra] })).toBe(0);
+        await vi.waitFor(() => expect(existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []).toEqual([want]), { timeout: 2500 });
+      }
+    } finally {
+      process.env.PATH = savedPath;
+    }
   });
 });

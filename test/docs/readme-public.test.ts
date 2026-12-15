@@ -12,9 +12,9 @@ function extractSection(readme: string, heading: string): string {
 }
 
 describe('README — public-facing sections', () => {
-  it('1: ## First run and login exists and contains Tab and password', () => {
+  it('1: ## First run and login exists and contains Ctrl+E and password (#1050: password first, the code behind Ctrl+E)', () => {
     const section = extractSection(readme, 'First run and login');
-    expect(section).toContain('Tab');
+    expect(section).toContain('Ctrl+E');
     expect(section).toContain('password');
   });
 
@@ -22,8 +22,8 @@ describe('README — public-facing sections', () => {
     const section = extractSection(readme, 'Launcher');
     expect(section).toContain('omarchy-tui-install');
     expect(section).toContain('Install > TUI');
-    expect(section).toContain('{ tui = "snote", focus = true }');
-    expect(section).toContain('omarchy-launch-or-focus-tui snote');
+    expect(section).toContain('snote --focus-or-launch');
+    expect(section).not.toContain('omarchy-launch-or-focus');
   });
 
   it('3: ## Editor exists and contains Omawrite and SNOTE_EDITOR', () => {

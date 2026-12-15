@@ -31,7 +31,7 @@ describe('README — Install on Omarchy and Keys', () => {
     expect(readme).toContain('sh packaging/omarchy/install.sh');
     expect(readme).toContain('npm run build');
     expect(readme).toContain(
-      'o.bind("SUPER + SHIFT + N", "Simplenote", "omarchy-launch-tui --app-id=TUI.float snote")'
+      'o.bind("SUPER + SHIFT + N", "snote", "snote --focus-or-launch")'
     );
     expect(readme).toContain('~/.config/hypr/bindings.lua');
   });

@@ -5,7 +5,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -216,5 +216,74 @@ describe('issue #68: release tooling', () => {
     const one = join(work, 'one-key');
     writeFileSync(one, GOOD[0] + '\n');
     expect(check(one, '--min', '2').status).toBe(1);
+  }, 20000);
+  it('10: WHEN a link named `SHA256SUMS` that points at a file outside the tree is planted after the link check (from a `sha256sum` on PATH, during hashing) THEN release-manifest.sh exits `1`, says `SHA256SUMS is a symlink`, the outside file is unchanged and no `SHA256SUMS.*` temp file is left; and WHEN nothing is planted under umask 022 THEN `SHA256SUMS` is a plain file of mode 644 and no temp file is left (#1126)', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const real = spawnSync('sh', ['-c', 'command -v sha256sum'], { encoding: 'utf8' }).stdout.trim();
+    const outside = join(work, 'outside10.txt');
+    put(outside, 'maintainer file\n');
+    const bin = join(work, 'bin10');
+    put(join(bin, 'sha256sum'), `#!/bin/sh\n[ -L SHA256SUMS ] || ln -s '${outside}' SHA256SUMS\nexec '${real}' "$@"\n`);
+    chmodSync(join(bin, 'sha256sum'), 0o755);
+    const tree = join(work, 'tree10');
+    put(join(tree, 'ok.txt'), 'ok\n');
+    const ran = spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
+      encoding: 'utf8',
+      timeout: 10000,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
+    });
+    const temps = (dir: string): string[] => readdirSync(dir).filter((n) => n.startsWith('SHA256SUMS.') && n !== 'SHA256SUMS.sig');
+    expect({ status: ran.status, said: ran.stderr.includes('SHA256SUMS is a symlink'), outside: readFileSync(outside, 'utf8'), link: lstatSync(join(tree, 'SHA256SUMS')).isSymbolicLink(), temps: temps(tree) }).toEqual({
+      status: 1,
+      said: true,
+      outside: 'maintainer file\n',
+      link: true,
+      temps: [],
+    });
+    const plain = join(work, 'tree10-plain');
+    put(join(plain, 'ok.txt'), 'ok\n');
+    const wrote = spawnSync('bash', ['-c', 'umask 022; exec bash "$0" "$@"', join(root, 'scripts', 'release-manifest.sh'), plain, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
+    expect({ status: wrote.status, mode: statSync(join(plain, 'SHA256SUMS')).mode & 0o777, temps: temps(plain) }).toEqual({ status: 0, mode: 0o644, temps: [] });
+  }, 20000);
+  it('11: WHEN a stand-in `mv` on PATH puts a link to an outside 0600 file at the temp name just before the rename THEN release-manifest.sh exits `1`, says `SHA256SUMS is not a plain file after the rename`, the outside file keeps its bytes and mode 0600 and no `SHA256SUMS.*` temp file is left; WHEN a stand-in `mktemp` or `chmod` would put that link at a `SHA256SUMS.*` temp name THEN it is never asked to (the temp file comes from one exclusive open, with no chmod): exit `0`, `SHA256SUMS` is a plain file and the outside file keeps its bytes and mode 0600 (#1126)', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const which = (tool: string): string => spawnSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+    const stand = {
+      // replace the temp-name argument with the link, then run the real tool
+      mv: (o: string) => `#!/bin/sh\nfor a; do case "$a" in SHA256SUMS.*) rm -f -- "$a"; ln -s '${o}' "$a";; esac; done\nexec '${which('mv')}' "$@"\n`,
+      chmod: (o: string) => `#!/bin/sh\nfor a; do case "$a" in SHA256SUMS.*) rm -f -- "$a"; ln -s '${o}' "$a";; esac; done\nexec '${which('chmod')}' "$@"\n`,
+      // run the real mktemp, then replace a SHA256SUMS.* file it made with the link
+      mktemp: (o: string) => `#!/bin/sh\nn=$('${which('mktemp')}' "$@") || exit 1\ncase "$n" in SHA256SUMS.*) rm -f -- "$n"; ln -s '${o}' "$n";; esac\nprintf '%s\\n' "$n"\n`,
+    };
+    const got = (Object.keys(stand) as (keyof typeof stand)[]).map((tool) => {
+      const outside = join(work, `outside11-${tool}.txt`);
+      put(outside, 'maintainer file\n');
+      chmodSync(outside, 0o600);
+      const bin = join(work, `bin11-${tool}`);
+      put(join(bin, tool), stand[tool](outside));
+      chmodSync(join(bin, tool), 0o755);
+      const tree = join(work, `tree11-${tool}`);
+      put(join(tree, 'ok.txt'), 'ok\n');
+      const ran = spawnSync('bash', ['-c', 'umask 022; exec bash "$0" "$@"', join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
+        encoding: 'utf8',
+        timeout: 10000,
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
+      });
+      return {
+        tool,
+        status: ran.status,
+        notPlain: ran.stderr.includes('SHA256SUMS is not a plain file after the rename'),
+        outside: readFileSync(outside, 'utf8'),
+        outsideMode: statSync(outside).mode & 0o777,
+        sumsPlain: !lstatSync(join(tree, 'SHA256SUMS')).isSymbolicLink() && lstatSync(join(tree, 'SHA256SUMS')).isFile(),
+        temps: readdirSync(tree).filter((n) => n.startsWith('SHA256SUMS.') && n !== 'SHA256SUMS.sig'),
+      };
+    });
+    const kept = { outside: 'maintainer file\n', outsideMode: 0o600, temps: [] };
+    expect(got).toEqual([
+      { tool: 'mv', status: 1, notPlain: true, sumsPlain: false, ...kept },
+      { tool: 'chmod', status: 0, notPlain: false, sumsPlain: true, ...kept },
+      { tool: 'mktemp', status: 0, notPlain: false, sumsPlain: true, ...kept },
+    ]);
   }, 20000);
 });

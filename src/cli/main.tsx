@@ -21,10 +21,10 @@ import { sessionSnapshot } from '../core/crash-ring';
 import type { SessionSnapshot } from '../core/crash-ring';
 // the last key presses before the crash.
 import { getKeyLog } from '../tui/app-keys';
-import { makeStore } from '../core/store';
+import { endSyncClient, makeStore } from '../core/store';
 // loadState for the live `--report` bundle.
 import { loadState, persistOnChange, saveState, SET_ASIDE_NOTICE } from '../core/persistence';
-import { FileGhostStore } from '../core/ghost-store';
+import { endGhostWrites, FileGhostStore } from '../core/ghost-store';
 // #689: SIGHUP/SIGTERM write state.json before the signal ends snote.
 import { flushOnSignal } from '../core/signal-flush';
 // a note the server holds but state.json lost (killed inside the
@@ -106,11 +106,16 @@ interface BuildStoreOptions {
   newRequestPollMs?: number;
 }
 
+type Built = { store: ReturnType<typeof makeStore>; stopSaving: (failed?: boolean) => boolean };
+
 export function buildStore(
   opts: BuildStoreOptions,
   auth: { email: string; token: string },
-  onLogout: () => void
-): { store: ReturnType<typeof makeStore>; stopSaving: () => boolean } {
+  onLogout: () => void,
+  // #1118: the caller's object, filled as the start-up goes (the lock's stop, then the store, then the full stop), so a
+  // start-up step that throws leaves the caller what to stop; one letter, as the 0.3.0 start budget is spent
+  h: Partial<Built> = {}
+): Built {
   // claim the dir before anything reads or writes it. A live
   // process's lock throws synchronously, naming its pid; a stale one
   // (crash, kill -9) is reclaimed. Released by `stopSaving` below, and on
@@ -124,11 +129,38 @@ export function buildStore(
     publishInfo([startNotices.aside, startNotices.drafts, startNotices.lock].filter((t) => t !== '').join('. ').replaceAll('.. ', '. '));
   };
   const instanceLock = acquireInstanceLock(opts.dataDir);
-  if (instanceLock.unlocked) startNotice('lock', UNLOCKED_NOTICE[instanceLock.unlocked]); // #385
-  sweepStaleTemps(opts.dataDir);
+  // #1118: one stop for the whole start, set before any step that can throw. Each part it stops is
+  // assigned below as that step starts; a part not started yet is skipped. So a start that fails at any step stops
+  // every part already running (saver, trackers, request watchers) before the lock is released, and the drafts timer
+  // then reads no draft, so nothing of it races the next start that takes the lock. proof: test/cli/build-store-throw.test.ts
+  let saving = true; // #657b: the start-up hand-off writes state.json only until a quit or logout
+  let ownEchoes: ReturnType<typeof trackOwnEchoes> | undefined, startSaving: (() => boolean) | undefined, stopUnsynced: (() => void) | undefined, stopStatus: ((drop?: boolean) => void) | undefined, stopNewRequests: (() => void) | undefined, stopUpdateAsks: (() => void) | undefined, stopDrafts: (() => void) | undefined;
   // T73 — stop the saver before onLogout wipes the data dir,
   // so no debounced timer can rewrite state.json after a logout.
-  let stopSaving = (): boolean => { instanceLock.release(); return true; };
+  // #1135 (, F621a/b, F626b/c): a failed start (`failed`) leaves the bar status dir as it was: its pending status
+  // write is dropped and no status.json is marked. Every stop clears the drafts folder it set. proof: test/cli/start-scope-stops.test.ts
+  h.stopSaving = (failed) => {
+    saving = false;
+    const saved = startSaving?.(); // #30 L5a1: the update hand-off reads it
+    stopUnsynced?.();
+    // quit and logout both stop the owed-ack tracker here: the
+    // library keeps sending until client.end(), and a late write would
+    // re-create sent-changes.json (and the account folder) after a stop.
+    ownEchoes?.stop();
+    stopStatus?.(failed);
+    // quit clears the notice: status.json loses its `update` key.
+    // the same write sets `alive` to the epoch so the bar
+    // says "snote is not running" at once; it runs after stopStatus, so
+    // no later heartbeat can overwrite the mark.
+    if (opts.statusDir && !failed) clearUpdateStatusFile(opts.statusDir);
+    stopDrafts?.();
+    stopNewRequests?.();
+    stopUpdateAsks?.();
+    instanceLock.release();
+    return saved as boolean; // undefined only for a start that failed before the saver started; its catch reads nothing
+  };
+  if (instanceLock.unlocked) startNotice('lock', UNLOCKED_NOTICE[instanceLock.unlocked]); // #385
+  sweepStaleTemps(opts.dataDir);
   // T85 — keep the note bucket's ghost store so start-up can
   // re-queue notes whose local copy is newer than the last sync.
   let noteGhosts: FileGhostStore<unknown> | undefined;
@@ -141,7 +173,7 @@ export function buildStore(
   // #545: no loadable state.json but saved pending notes: lay them over an empty notes Map (the reducers fill the rest of the data slice)
   const basisState = loadedState ?? (Object.keys(savedNotes).length > 0 ? { data: { notes: new Map() } } : undefined);
   const preloadedState = dropTombstonedNotes(opts.dataDir, overlayUnsyncedNotes(basisState as typeof loadedState, unsynced, savedNotes));
-  const store = makeStore({
+  const store = h.store = makeStore({
     preloadedState,
     sync: {
       appId: opts.appId,
@@ -158,7 +190,7 @@ export function buildStore(
       noteEditDelayMs: opts.noteEditDelayMs,
       authWatchdogMs: opts.authWatchdogMs,
       onLogout: () => {
-        stopSaving();
+        h.stopSaving!();
         if (opts.statusDir) {
           removeStatusFile(opts.statusDir);
         }
@@ -173,18 +205,21 @@ export function buildStore(
   // the first start-up save can run.
   // it also reads each note as loaded from state.json, to tell a
   // change made in this session from the echo of one sent before the quit.
-  const ownEchoes = trackOwnEchoes(store.client, opts.dataDir, preloadedState?.data?.notes);
-  const startSaving = persistOnChange(store, opts.dataDir);
+  ownEchoes = trackOwnEchoes(store.client, opts.dataDir, preloadedState?.data?.notes);
+  startSaving = persistOnChange(store, opts.dataDir);
   // #65: editor drafts live in this account's folder, under its instance
   // lock. A draft no note holds (the editor failed, or snote died before
   // the note was saved) comes back as a new note; queued after the ghost
   // restore above, so a note the ghost holds is not added twice.
   setDraftsDir(path.join(opts.dataDir, 'drafts'));
+  stopDrafts = () => setDraftsDir(null);
   setTimeout(() => {
     const tooLarge: TooLargeDraft[] = [];
     const report = { changed: 0 };
-    const notice = recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
-    if (notice !== null) startNotice('drafts', notice); // #89: not a failure, so not the error style
+    // #1118 (F626a): a start that failed before this timer runs has stopped saving; its drafts stay on disk, unread.
+    // proof: test/cli/build-store-throw.test.ts
+    const notice = saving && recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
+    if (notice) startNotice('drafts', notice); // #89: not a failure, so not the error style
   }, 0);
   // keep the unsynced record fresh: written at once whenever the
   // pending set changes, never by the debounced state.json save.
@@ -196,40 +231,15 @@ export function buildStore(
       startNotice('aside', SET_ASIDE_NOTICE); // #563: said on screen; the slot holds it until the notice line reads it
     } catch { /* missing: nothing to keep */ }
   }
-  const stopUnsynced = unsyncedTracker.stop;
-  // with a status dir (the bar plugin's), keep status.json fresh;
-  // stopStatus flushes any pending write at shutdown.
-  const stopStatus = opts.statusDir
-    ? watchStatus(store, opts.statusDir, { delayMs: opts.statusDelayMs })
-    : () => {};
+  stopUnsynced = unsyncedTracker.stop;
   // the running instance listens for `new-note.request` dropped by
   // `snote --notify-new`; each request becomes an emitNewRequest().
-  const stopNewRequests = watchNewRequests(opts.dataDir, emitNewRequest, {
+  stopNewRequests = watchNewRequests(opts.dataDir, emitNewRequest, {
     pollMs: opts.newRequestPollMs,
   });
-  const stopUpdateAsks = watchNewRequests(opts.dataDir, openUpdateAskFromBar, { pollMs: opts.newRequestPollMs, file: UPDATE_ASK_FILE }); // #30 L5b
+  stopUpdateAsks = watchNewRequests(opts.dataDir, openUpdateAskFromBar, { pollMs: opts.newRequestPollMs, file: UPDATE_ASK_FILE }); // #30 L5b
   // the returned stopSaving also releases the instance lock. The
   // marker line below is the OMARCHY: boundary cast one structure.test counts.
-  let saving = true; // #657b: the start-up hand-off writes state.json only until a quit or logout
-  stopSaving = () => {
-    saving = false;
-    const saved = startSaving(); // #30 L5a1: the update hand-off reads it
-    stopUnsynced();
-    // quit and logout both stop the owed-ack tracker here: the
-    // library keeps sending until client.end(), and a late write would
-    // re-create sent-changes.json (and the account folder) after a stop.
-    ownEchoes.stop();
-    stopStatus();
-    // quit clears the notice: status.json loses its `update` key.
-    // the same write sets `alive` to the epoch so the bar
-    // says "snote is not running" at once; it runs after stopStatus, so
-    // no later heartbeat can overwrite the mark.
-    if (opts.statusDir) clearUpdateStatusFile(opts.statusDir);
-    stopNewRequests();
-    stopUpdateAsks();
-    instanceLock.release();
-    return saved;
-  };
   // T85 — re-queue notes newer than their ghost on start-up (FR-5).
   // OMARCHY: boundary cast — FileGhostStore structurally satisfies GhostReader.
   if (noteGhosts)
@@ -273,22 +283,30 @@ export function buildStore(
   if (noteGhosts) restoreNotesFromGhosts(store, noteGhosts, unsynced);
   // record every "delete forever" in the tombstone file and
   // resend the removal for each tombstone the server still holds (FR-5).
-  trackDeletions(store, opts.dataDir);
+  trackDeletions(store, opts.dataDir, () => saving);
   // (#125) — an index page never re-creates a note deleted forever here.
   installTombstoneIndexFix(store.client, opts.dataDir);
   // #543 — a remote change applies only on its own source version.
   installStaleChangeFix(store.client);
+  // with a status dir (the bar plugin's), keep status.json fresh;
+  // stopStatus flushes any pending write at shutdown. #1118 (, F621a): started after every buildStore step
+  // that can throw, so a start that fails inside buildStore starts no status watcher and writes no status.json into an empty
+  // bar status dir (its stop marks an existing one not running, as every quit does). proof: test/cli/build-store-throw.test.ts
+  stopStatus = opts.statusDir
+    ? watchStatus(store, opts.statusDir, { delayMs: opts.statusDelayMs })
+    : () => {};
   if (noteGhosts) {
     // OMARCHY: boundary cast — FileGhostStore structurally satisfies GhostVersions.
     void resendDeletions(
       store,
       opts.dataDir,
-      noteGhosts as unknown as Parameters<typeof resendDeletions>[2]
+      noteGhosts as unknown as Parameters<typeof resendDeletions>[2],
+      () => saving
     ).catch((err) => {
       publishProblem(problemText('could not re-send deletions', err));
     });
   }
-  return { store, stopSaving };
+  return h as Built;
 }
 
 // one data folder per account: the store lives under
@@ -306,25 +324,25 @@ export function accountStore(
   },
   auth: { email: string; token: string },
   onLogout: () => void
-): { store: ReturnType<typeof makeStore>; stopSaving: () => boolean } {
+): Built {
   // the account folder must exist before the ghost store and
   // persistence write into it; create it (root migration is done by the
   // caller's prepareDataDir, which only moves files when a token is present).
   const dir = resolveAccountDir(opts.dataDir, auth.email, opts.server);
   secureMkdir(dir);
-  const built = buildStore({ ...opts, dataDir: dir }, auth, onLogout);
-  try { recordAccountId(dir, auth.email, opts.server); } catch (e) { built.stopSaving(); throw e; }
-  return built;
+  const built: Partial<Built> = {};
+  // #1114, #1118: a refused sign-in, or a start-up step that throws, also releases the lock and ends the sync
+  // client buildStore started and closes its socket, so nothing more is written into the folder; the step's own error is
+  // the one reported. proof: test/core/account-id-over-cap.test.ts, test/cli/build-store-throw.test.ts
+  try { buildStore({ ...opts, dataDir: dir }, auth, onLogout, built); recordAccountId(dir, auth.email, opts.server); } catch (e) { built.stopSaving?.(true); endSyncClient(built.store); throw e; }
+  return built as Built;
 }
 
 // the crash state dir: `<XDG_STATE_HOME or ~/.local/state>/snote`.
 // Deliberately NOT the data dir, so a logout never removes a crash report.
 function stateDir(): string {
   const xdg = process.env.XDG_STATE_HOME;
-  if (xdg && xdg !== '') {
-    return path.join(xdg, 'snote');
-  }
-  return path.join(os.homedir(), '.local', 'state', 'snote');
+  return xdg ? path.join(xdg, 'snote') : path.join(os.homedir(), '.local', 'state', 'snote');
 }
 
 // `snote --report`: write the same kind of bundle a crash would,
@@ -503,7 +521,7 @@ export async function main(
   // move an old single-folder install into the saved
   // account's folder before the store is built (after the --check/--logout
   // branches, so those never touch the dir).
-  await prepareDataDir(dataDir);
+  await prepareDataDir(dataDir, resolveAccountDir);
   await recordSavedAccountId(dataDir);
 
   // T73 — three login calls (code, complete, password) for the root screen.
@@ -794,6 +812,10 @@ export async function main(
     } catch { /* quit as before */ }
     try { (await import('../core/editor-write-watch')).settleDraftWrites(); } catch { /* quit as before */ } // also a write made during the send wait
   }
+  // #1134: the quit ends the sync client and its ghost writes before stopSaving releases the lock, so an update
+  // hand-off (up to 120 s) leaves no client syncing into the account folder without the lock. proof: test/integration/quit-ends-client.test.ts
+  endSyncClient(quitStore);
+  endGhostWrites();
   stopSignalFlush();
   stopSaving();
   if (locked) return 1;

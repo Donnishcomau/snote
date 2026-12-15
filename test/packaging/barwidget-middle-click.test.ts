@@ -19,7 +19,7 @@ const README = join(process.cwd(), 'README.md');
 
 // The launcher command with its new-note argument, exactly as it
 // appears inside root.bar.run(...) in the .qml.
-const NEW_CMD = 'omarchy-launch-or-focus-tui snote --new';
+const NEW_CMD = `root.shellEscapeSingleQuoted(root.snoteShim) + "' --focus-or-launch --new; fi`;
 
 // The two lines of the onPressed handler that mention a mouse button,
 // in source order, so position checks stay independent of surrounding
@@ -31,7 +31,7 @@ function buttonLines(text: string): string[] {
 }
 
 describe('BarWidget.qml + README: middle-click starts a new note', () => {
-  it('1: WHEN BarWidget.qml is read THEN it contains `omarchy-launch-or-focus-tui snote --new` exactly `1` time and `Qt.MiddleButton` exactly `1` time', () => {
+  it('1: WHEN BarWidget.qml is read THEN it contains the shim with `--focus-or-launch --new` exactly `1` time and `Qt.MiddleButton` exactly `1` time', () => {
     const text = readFileSync(QML, 'utf8');
     expect(text.split(NEW_CMD).length - 1).toBe(1);
     expect(text.split('Qt.MiddleButton').length - 1).toBe(1);
@@ -63,7 +63,7 @@ describe('BarWidget.qml + README: middle-click starts a new note', () => {
     const slice = body.slice(0, Math.min(...stops));
     expect(slice).toContain('root.snoteAvailable');
     expect(slice).toContain('!root.snoteStale');
-    expect(slice).toContain('snote --new');
+    expect(slice).toContain(NEW_CMD);
     expect(slice).toContain('root.launchOrHint()');
   });
 

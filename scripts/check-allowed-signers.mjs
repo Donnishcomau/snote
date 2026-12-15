@@ -7,7 +7,7 @@
  *   node scripts/check-allowed-signers.mjs <file> [--min N] [--types a,b]
  *     exit 0 when the file is valid (prints one line), exit 1 with one reason per line on stderr.
  *     --min N: at least N keys. --types: the allowed key types (default: the two hardware-key types); tests only.
- * proof: test/packaging/release-manifest.test.ts (tests 3 and 9)
+ * proof: test/packaging/release-manifest.test.ts (tests 3 and 9), test/packaging/allowed-signers-blob.test.ts
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +16,20 @@ import { pathToFileURL } from 'node:url';
 /** The hardware-key types a release key may have (FIDO2 on a YubiKey). */
 export const SK_TYPES = ['sk-ssh-ed25519' + '@openssh.com', 'sk-ecdsa-sha2-nistp256' + '@openssh.com'];
 const MAX_BYTES = 4096;
+
+/**
+ * the key type inside a base64 key blob, its first length-prefixed string (4-byte big-endian length, then that
+ * many bytes); null when the blob is shorter than 4 bytes or the length points past its end. The label in front of the
+ * blob is only a claim: this is the type ssh-keygen reads. The same rule as keyBlobType in src/core/allowed-signers.ts.
+ * @param {string} b64
+ * @returns {string | null}
+ */
+export function blobType(b64) {
+  const blob = Buffer.from(b64, 'base64');
+  if (blob.length < 4) return null;
+  const n = blob.readUInt32BE(0);
+  return n > blob.length - 4 ? null : blob.subarray(4, 4 + n).toString('latin1');
+}
 
 /**
  * @param {string} text the allowed_signers file
@@ -38,7 +52,11 @@ export function checkAllowedSigners(text, opts = {}) {
     if (!m) { errors.push(`line ${n}: not exactly: snote-release namespaces="snote-release" <type> <base64> [comment]`); return; }
     const type = /** @type {string} */ (m[1]);
     const key = /** @type {string} */ (m[2]);
-    if (!types.includes(type)) { errors.push(`line ${n}: key type ${type} is not allowed`); return; }
+    // the label is file text and `\S+` lets control and format characters through (C0, DEL, C1, bidi, zero-width),
+    // so a reason shows each of them as `?`.
+    const shown = type.replace(/[\p{Cc}\p{Cf}]/gu, '?');
+    if (!types.includes(type)) { errors.push(`line ${n}: key type ${shown} is not allowed`); return; }
+    if (blobType(key) !== type) { errors.push(`line ${n}: key type ${shown} does not match the type inside the key`); return; }
     if (seen.has(key)) { errors.push(`line ${n}: duplicate key`); return; }
     seen.add(key);
     keys.push({ type, key });

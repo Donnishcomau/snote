@@ -114,7 +114,7 @@ describe('content not muted', () => {
     }
   });
 
-  it('5: WHEN Login renders its first screen with chalk forced THEN the frame contains Tab: log in with a password and does not contain \\u001b[90mTab: log in with a password', async () => {
+  it('5: WHEN Login renders its first screen with chalk forced THEN the frame contains Enter: log in with a password  Ctrl+E: email code and does not contain \\u001b[90m before it (#1050)', async () => {
     const { restore } = await forceInkChalk();
     try {
       const { lastFrame, unmount } = render(
@@ -129,9 +129,9 @@ describe('content not muted', () => {
       );
       await delay(50);
       const frame = lastFrame() ?? '';
-      expect(frame).toContain('Tab: log in with a password');
-      expect(frame).not.toContain('\u001b[90mTab: log in with a password');
-      expect(mutedBefore(frame, 'Tab: log in with a password')).toBe(false);
+      expect(frame).toContain('Enter: log in with a password  Ctrl+E: email code');
+      expect(frame).not.toContain('\u001b[90mEnter: log in with a password  Ctrl+E: email code');
+      expect(mutedBefore(frame, 'Enter: log in with a password  Ctrl+E: email code')).toBe(false);
       unmount();
     } finally {
       restore();

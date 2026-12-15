@@ -64,13 +64,13 @@ describe('#600 the sign-up link (OSC 8)', () => {
     pipe.unmount();
   });
 
-  it('6: WHEN an email is typed and Enter goes to the code step on a terminal THEN no OSC 8 is drawn', async () => {
+  it('6: WHEN an email is typed and Ctrl+E goes to the code step on a terminal THEN no OSC 8 is drawn (#1050)', async () => {
     process.stdout.isTTY = true;
     const r = login();
     await waitForInput(r.stdin);
     r.stdin.write('a@b.co');
     await waitForFrame(r.lastFrame, 'a@b.co');
-    r.stdin.write('\r');
+    r.stdin.write('\x05');
     const frame = await waitForFrame(r.lastFrame, 'Code sent to');
     expect(frame).not.toContain('\x1b]8');
     r.unmount();

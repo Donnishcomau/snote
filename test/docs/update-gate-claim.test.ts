@@ -23,6 +23,6 @@ describe('#30 the update question in SECURITY.md', () => {
     expect(bar).toMatch(/case "\$answer" in\n\s*y\|Y\|yes\|YES\) ;;\n\s*\*\) say "Nothing was changed\."; exit 1 ;;/);
     expect(ask).toBeLessThan(bar.indexOf('ls-remote --tags'));
     expect(ask).toBeLessThan(bar.indexOf('fetch --quiet'));
-    expect(read('src/core/update-handoff.ts')).toContain('then ${bar} && omarchy-launch-or-focus-tui snote;');
+    expect(read('src/core/update-handoff.ts')).toContain('then ${bar} && ${shim} --focus-or-launch;');
   });
 });

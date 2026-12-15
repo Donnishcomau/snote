@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+unset CDPATH   # #1245: no cd in this script searches the caller's CDPATH (a relative cd must stay relative to the current folder)
 # Write the signed-release manifest for a release tree (issue #68, interface I2).
 #   bash scripts/release-manifest.sh <tree> <version> <source-commit>            writes <tree>/SHA256SUMS
 #   bash scripts/release-manifest.sh --check <tree> <version> <source-commit>    exit 0 only when <tree>/SHA256SUMS is exactly that
@@ -6,8 +7,9 @@
 # SHA256SUMS.sig and the .git folder, sorted by path (byte order). Symlinks, special files and paths with a control character
 # (newline included, and the C1 controls U+0080-U+009F), a bidi character (U+202A-U+202E, U+2066-U+2069), a backslash or a leading
 # slash are refused, and nothing is written. A file that cannot be hashed (sha256sum fails or prints no 64-hex hash) is refused the same way.
+# SHA256SUMS is written to a new file in the tree (one exclusive open) and renamed into place right after a link check (#1126).
 # Writing deletes SHA256SUMS.sig FIRST, before anything can fail: ssh-keygen -Y sign leaves an existing .sig in place and exits 0.
-# proof: test/packaging/release-manifest.test.ts (tests 2, 6, 7 and 8)
+# proof: test/packaging/release-manifest.test.ts (tests 2, 6, 7, 8 and 10)
 set -euo pipefail
 export LC_ALL=C
 die() { echo "release-manifest: $*" >&2; exit 1; }
@@ -36,5 +38,14 @@ find . -path ./.git -prune -o -type f ! -path ./SHA256SUMS ! -path ./SHA256SUMS.
     printf '%s  %s\n' "$h" "$rel"
   done >> "$out"
 if [[ $mode == check ]]; then cmp -s "$out" SHA256SUMS; exit $?; fi
-cat "$out" > SHA256SUMS
+# SHA256SUMS: a new file in the tree made by one exclusive open (noclobber: an existing name, a link included, is refused,
+# and the mode comes from the umask as a plain redirect gives it, with no chmod), renamed into place with the link check on
+# the line just before it, and checked to be a plain file after it (#1126). The rename replaces a link rather than following
+# it. No -T option (GNU only; this script also runs on a macOS host): a folder planted at the name would only receive the
+# temp file.
+new=SHA256SUMS.$$.$RANDOM$RANDOM; trap 'rm -f "$out"; [[ -L $new ]] || rm -f "$new"' EXIT
+( set -C; cat "$out" > "$new" ) || die "cannot create $new; nothing written"
+[[ ! -L SHA256SUMS ]] || die "SHA256SUMS is a symlink; nothing written"
+mv -f -- "$new" SHA256SUMS
+[[ -f SHA256SUMS && ! -L SHA256SUMS ]] || die "SHA256SUMS is not a plain file after the rename; do not sign it"
 echo "release-manifest: wrote $tree/SHA256SUMS ($(wc -l < SHA256SUMS) lines); sign it next"

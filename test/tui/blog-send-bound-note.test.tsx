@@ -3,7 +3,6 @@
  * or a moved selection sends nothing and shows the fixed notice. The upload
  * captures that note's content before the blog-send module loads.
  */
-import { execFileSync } from 'node:child_process';
 import { createServer as createHttp } from 'node:http';
 import { createServer as createHttps } from 'node:https';
 import type { Server } from 'node:http';
@@ -20,6 +19,7 @@ import { makeStore } from '../../src/core/store';
 import { App } from '../../src/tui/App';
 import { FakeSimperiumServer } from '../fake-simperium/server';
 import { waitForFrame, waitForInput } from '../helpers/ink-waits';
+import { installPinnedFetch, makePinnedCert } from '../helpers/pinned-tls';
 import type { EntityId } from '@vendor/types';
 
 const hold = vi.hoisted(() => ({
@@ -72,6 +72,8 @@ const SEEDED = [
 
 interface Blog {
   origin: string;
+  /** The stand-in's own certificate (https only): the case's fetch trusts this one and no other. */
+  cert?: Buffer;
   bodies: () => string[];
   close: () => void;
 }
@@ -87,17 +89,10 @@ function startBlog(secure: boolean): Promise<Blog> {
       res.end(JSON.stringify({ id: 'p1', url: 'https://blog.example/write/p1' }));
     });
   };
-  let certDir: string | undefined;
+  const pinned = secure ? makePinnedCert() : undefined;
   let server: Server;
-  if (secure) {
-    certDir = mkdtempSync(join(tmpdir(), 'blog-bound-cert-'));
-    const keyPath = join(certDir, 'key.pem');
-    const certPath = join(certDir, 'cert.pem');
-    execFileSync('openssl', [
-      'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-      '-keyout', keyPath, '-out', certPath, '-days', '1', '-nodes', '-subj', '/CN=127.0.0.1',
-    ], { stdio: 'ignore' });
-    server = createHttps({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, onReq);
+  if (pinned) {
+    server = createHttps({ key: pinned.key, cert: pinned.cert }, onReq);
   } else {
     server = createHttp(onReq);
   }
@@ -106,11 +101,11 @@ function startBlog(secure: boolean): Promise<Blog> {
       const port = (server.address() as AddressInfo).port;
       ok({
         origin: `${secure ? 'https' : 'http'}://127.0.0.1:${port}`,
+        cert: pinned?.cert,
         bodies: () => bodies,
         close: () => {
           server.closeAllConnections();
           server.close();
-          if (certDir) rmSync(certDir, { recursive: true, force: true });
         },
       });
     });
@@ -135,9 +130,8 @@ async function withWorld(opts: { https?: boolean; blogJson?: boolean }, run: (w:
   const dir = join(base, 'snote');
   mkdirSync(dir, { recursive: true });
   const prevData = process.env.XDG_DATA_HOME;
-  const prevTls = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
   process.env.XDG_DATA_HOME = base;
-  if (opts.https) process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+  const unpin = blog.cert ? installPinnedFetch(blog.cert) : (): void => {};
   const store = makeStore({
     sync: {
       appId: 'test-app',
@@ -164,10 +158,6 @@ async function withWorld(opts: { https?: boolean; blogJson?: boolean }, run: (w:
     store.stopSync?.();
     if (prevData === undefined) delete process.env.XDG_DATA_HOME;
     else process.env.XDG_DATA_HOME = prevData;
-    if (opts.https) {
-      if (prevTls === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-      else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prevTls;
-    }
     // A wrong send can still be in flight when the assertion returns. Wait until that
     // write lands, then remove the dir, so it cannot reappear for the temp-dir guard.
     try {
@@ -178,6 +168,7 @@ async function withWorld(opts: { https?: boolean; blogJson?: boolean }, run: (w:
     } catch {
       // a send that failed writes no record
     }
+    unpin();
     blog.close();
     sync.stop();
     rmSync(base, { recursive: true, force: true });

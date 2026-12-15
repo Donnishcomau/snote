@@ -30,6 +30,7 @@ Keypress → Ink component → `dispatch(action)` (upstream action types) → up
 Only ANSI colours 0–15 plus bold/dim/inverse. No 256-colour or truecolor values anywhere in `src/tui`. This is what makes every Omarchy theme "just work".
 
 ## Auth
-1. `snote` with no token → login screen: email → request-login → user pastes emailed code → complete-login → `sync_token`.
-2. Alternative: `snote login --password` → Simperium `Auth.authorize(email, password)`.
-3. Token to `auth.json` (0600). Client `unauthorized` event → wipe token, show login.
+1. `snote` with no token → login screen: email → password → `POST /1/<APP_ID>/authorize/` on auth.simperium.com with the API key → `access_token`.
+2. Secondary, behind `Ctrl+E`: request-login → user types the emailed code → complete-login → `sync_token`. Simplenote's web login now sends a reCAPTCHA token with the request, which a terminal client cannot supply and snote does not try to, so Simplenote may answer 400 with an HTML page. snote shows a plain message for that, never the server's text.
+3. snote never retries a login call by itself. Three failures within a minute pause further attempts for a short time. A connect timeout, a DNS failure and a refused connection each have their own message, naming the host only.
+4. Token to `auth.json` (0600). Client `unauthorized` event → wipe token, show login.

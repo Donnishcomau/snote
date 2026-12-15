@@ -19,6 +19,7 @@ import { installSimperiumAuthWatchdog } from './simperium-auth-watchdog';
 import { installStaleReconnect } from './stale-reconnect';
 import { installSimperiumRevisionCacheFix } from './simperium-revision-cache-fix';
 import { installSimperiumLocalQueueFix } from './simperium-local-queue-fix';
+import { installListDiffFix } from './simperium-list-diff-fix';
 // #85 — the sync socket sends a User-Agent and closes refused connections.
 import { snoteSocketOptions, startConnectSession } from './websocket-provider';
 // a force-sync step that fails shows on the notice line instead of vanishing.
@@ -166,6 +167,20 @@ const mendMiddleware: Middleware<object, State> = (api) => (next) => (action0) =
   }
   return next(action);
 };
+
+// #79, #1114: every stop of a sync client ends it and closes its socket. The library's end() closes only an open
+// socket, so one still connecting is closed here; left open it would connect and sync into the folder after the stop.
+// Any throw here is swallowed, so a caller's own error is the one reported.
+// proof: test/core/account-id-over-cap.test.ts, test/tui/signout-connecting.test.tsx
+export function endSyncClient(s: unknown): void {
+  try {
+    const c = (s as { client?: { end(): void; socket?: { close(): void } } } | null)?.client;
+    c?.end();
+    c?.socket?.close();
+  } catch {
+    /* already ended */
+  }
+}
 
 /**
  * Creates a headless Redux store for the snote CLI.
@@ -337,6 +352,8 @@ export function makeStore(
     installSimperiumRemovedNoteFix(client);
     installSimperiumRevisionCacheFix(client);
     installSimperiumLocalQueueFix(client);
+    // #1145: a server list diff is applied in linear time, in numeric index order
+    installListDiffFix();
     // #625: a status stuck at stale, or a resume from sleep, closes the socket once so the client reconnects
     store.reconnectIfStale = installStaleReconnect(client, store, opts.sync.staleReconnectMs);
 

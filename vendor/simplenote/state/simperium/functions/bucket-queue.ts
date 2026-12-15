@@ -1,3 +1,4 @@
+// OMARCHY: modified for snote from Automattic's simplenote-electron (GPLv2); see NOTICE (2026-12-13).
 import debugFactory from 'debug';
 import type { Bucket, EntityId } from 'simperium';
 
@@ -6,6 +7,7 @@ export class BucketQueue<BucketName, EntityType> {
   bucket: Bucket<BucketName, EntityType>;
   queue: Map<EntityId, number>;
   runTimer: ReturnType<typeof setTimeout> | null = null;
+  private min: number | null = null; // OMARCHY: #1146 a lower bound on the earliest due time, so add() does not walk the queue; null: walk once
 
   constructor(bucket: Bucket<BucketName, EntityType>) {
     this.bucket = bucket;
@@ -25,6 +27,7 @@ export class BucketQueue<BucketName, EntityType> {
     this.log(`added "${entityId}" with deadline ${new Date(nextDeadline)}`);
 
     this.queue.set(entityId, nextDeadline);
+    this.min = this.min === null ? null : Math.min(this.min, nextDeadline); // OMARCHY: #1146
     this.schedule();
   }
 
@@ -39,10 +42,12 @@ export class BucketQueue<BucketName, EntityType> {
   }
 
   private nextDeadline(): number | null {
+    if (this.min !== null) return this.min === Infinity ? null : this.min; // OMARCHY: #1146
     let next = Infinity;
     for (const deadline of this.queue.values()) {
       next = Math.min(next, deadline);
     }
+    this.min = next; // OMARCHY: #1146
     return next === Infinity ? null : next;
   }
 
@@ -79,6 +84,7 @@ export class BucketQueue<BucketName, EntityType> {
 
     const entityId = this.getNextNote();
     if (null === entityId) {
+      this.min = null; // OMARCHY: #1146 nothing was due, so the bound was stale: walk once at the next schedule
       return;
     }
 

@@ -13,6 +13,7 @@ import {
   completeLogin,
   loginWithPassword,
 } from '../../src/core/auth';
+import { unexpectedReply } from '../../src/core/net-messages';
 
 describe('auth error messages are bounded', () => {
   let server: Server;
@@ -45,7 +46,7 @@ describe('auth error messages are bounded', () => {
    * `x` repeated 5000 times THEN it rejects with a message that starts with
    * `500 <html> <body>x`, has length `204` and contains no `\n`.
    */
-  it('1: WHEN loginWithPassword gets status 500 with html body plus 5000 x THEN message starts with 500 <html> <body>x, has length 204 and contains no \\n', async () => {
+  it('1: WHEN loginWithPassword gets status 500 with html body plus 5000 x THEN message is exactly unexpectedReply(host, 500) (#1050: no page text)', async () => {
     status = 500;
     contentType = 'text/html';
     body = `<html>\n<body>${'x'.repeat(5000)}`;
@@ -56,16 +57,14 @@ describe('auth error messages are bounded', () => {
       apiKey: 'k1',
     }).catch((e: unknown) => e as Error);
 
-    expect((err as Error).message.startsWith('500 <html> <body>x')).toBe(true);
-    expect((err as Error).message.length).toBe(204);
-    expect((err as Error).message).not.toContain('\n');
+    expect((err as Error).message).toBe(unexpectedReply(new URL(base).host, 500));
   });
 
   /**
    * 2: WHEN requestLoginCode gets the same reply THEN its message also starts
    * with `500 <html> <body>x` and has length `204`.
    */
-  it('2: WHEN requestLoginCode gets the same reply THEN message starts with 500 <html> <body>x and has length 204', async () => {
+  it('2: WHEN requestLoginCode gets the same reply THEN message is exactly unexpectedReply(host, 500) (#1050: a 5xx page is the service failing, no page text)', async () => {
     status = 500;
     contentType = 'text/html';
     body = `<html>\n<body>${'x'.repeat(5000)}`;
@@ -74,8 +73,7 @@ describe('auth error messages are bounded', () => {
       accountBase: base,
     }).catch((e: unknown) => e as Error);
 
-    expect((err as Error).message.startsWith('500 <html> <body>x')).toBe(true);
-    expect((err as Error).message.length).toBe(204);
+    expect((err as Error).message).toBe(unexpectedReply(new URL(base).host, 500));
   });
 
   /**
@@ -83,7 +81,7 @@ describe('auth error messages are bounded', () => {
    * `{ "message": "<p>\n" + "y" repeated 5000 times }` THEN its message starts
    * with `400 <p> y` and has length `204`.
    */
-  it('3: WHEN completeLogin gets status 400 with json message <p> newline plus 5000 y THEN message starts with 400 <p> y and has length 204', async () => {
+  it('3: WHEN completeLogin gets status 400 with json message <p> newline plus 5000 y THEN message is exactly unexpectedReply(host, 400) (#1050: markup in the text)', async () => {
     status = 400;
     contentType = 'application/json';
     body = JSON.stringify({ message: `<p>\n${'y'.repeat(5000)}` });
@@ -92,8 +90,7 @@ describe('auth error messages are bounded', () => {
       accountBase: base,
     }).catch((e: unknown) => e as Error);
 
-    expect((err as Error).message.startsWith('400 <p> y')).toBe(true);
-    expect((err as Error).message.length).toBe(204);
+    expect((err as Error).message).toBe(unexpectedReply(new URL(base).host, 400));
   });
 
   /**

@@ -2,6 +2,28 @@
 import { createRequire as __cr } from 'node:module';
 const require = __cr(import.meta.url);
 import {
+  guardOutputStream,
+  setPlainOutput,
+  signupLink
+} from "./chunks/chunk-YVM5L75F.js";
+import {
+  copyToClipboard,
+  editorFinishHint,
+  envReport,
+  findOnPath,
+  headingStyle,
+  headingTheme,
+  installLines,
+  isTerminalEditor,
+  keyNameFromEvent,
+  require_jsx_runtime,
+  selectEditor,
+  setInk,
+  setShownVersion,
+  statusTag,
+  theme
+} from "./chunks/chunk-UFZVR2US.js";
+import {
   currentUpdate,
   onUpdate
 } from "./chunks/chunk-YEBQPWOH.js";
@@ -20,7 +42,8 @@ import {
 } from "./chunks/chunk-S4I2QST2.js";
 import {
   checkEndpoints,
-  idRecord
+  idRecord,
+  isAllowed
 } from "./chunks/chunk-2ZBJ7SS7.js";
 import {
   sanitizeForTerminal
@@ -46,16 +69,19 @@ import {
   use_paste_default,
   use_stdin_default,
   use_stdout_default
-} from "./chunks/chunk-JBKD533A.js";
+} from "./chunks/chunk-5EGW2XOQ.js";
+import "./chunks/chunk-NOMMW5CJ.js";
 import {
   require_react
-} from "./chunks/chunk-CT7MGM3M.js";
+} from "./chunks/chunk-MB2YZ7IC.js";
 import "./chunks/chunk-GGREWLKO.js";
 import {
   require_change,
   require_channel,
+  require_jsondiff,
+  require_jsondiff2,
   simperium_default
-} from "./chunks/chunk-OGF6W6QE.js";
+} from "./chunks/chunk-WJLSI67I.js";
 import {
   ensureDir,
   fileId,
@@ -70,7 +96,7 @@ import {
   secureRmdir,
   secureUnlink,
   secureWriteFileSync
-} from "./chunks/chunk-BQ6AXYOB.js";
+} from "./chunks/chunk-MUBGD3J2.js";
 import {
   __commonJS,
   __export,
@@ -857,8 +883,8 @@ var require_common = __commonJS({
         }
         return debug2;
       }
-      function extend(namespace, delimiter2) {
-        const newDebug = createDebug(this.namespace + (typeof delimiter2 === "undefined" ? ":" : delimiter2) + namespace);
+      function extend(namespace, delimiter) {
+        const newDebug = createDebug(this.namespace + (typeof delimiter === "undefined" ? ":" : delimiter) + namespace);
         newDebug.log = this.log;
         return newDebug;
       }
@@ -1115,48 +1141,6 @@ var require_node = __commonJS({
   }
 });
 
-// node_modules/react/cjs/react-jsx-runtime.production.js
-var require_react_jsx_runtime_production = __commonJS({
-  "node_modules/react/cjs/react-jsx-runtime.production.js"(exports) {
-    "use strict";
-    var REACT_ELEMENT_TYPE = /* @__PURE__ */ Symbol.for("react.transitional.element");
-    var REACT_FRAGMENT_TYPE = /* @__PURE__ */ Symbol.for("react.fragment");
-    function jsxProd(type, config, maybeKey) {
-      var key = null;
-      void 0 !== maybeKey && (key = "" + maybeKey);
-      void 0 !== config.key && (key = "" + config.key);
-      if ("key" in config) {
-        maybeKey = {};
-        for (var propName in config)
-          "key" !== propName && (maybeKey[propName] = config[propName]);
-      } else maybeKey = config;
-      config = maybeKey.ref;
-      return {
-        $$typeof: REACT_ELEMENT_TYPE,
-        type,
-        key,
-        ref: void 0 !== config ? config : null,
-        props: maybeKey
-      };
-    }
-    exports.Fragment = REACT_FRAGMENT_TYPE;
-    exports.jsx = jsxProd;
-    exports.jsxs = jsxProd;
-  }
-});
-
-// node_modules/react/jsx-runtime.js
-var require_jsx_runtime = __commonJS({
-  "node_modules/react/jsx-runtime.js"(exports, module) {
-    "use strict";
-    if (true) {
-      module.exports = require_react_jsx_runtime_production();
-    } else {
-      module.exports = null;
-    }
-  }
-});
-
 // src/cli/quiet-warnings.ts
 process.noDeprecation = true;
 process.removeAllListeners("warning");
@@ -1168,8 +1152,8 @@ if (process.stdout.isTTY === true) {
 }
 
 // src/cli/main.tsx
-var import_react25 = __toESM(require_react(), 1);
-import fs9 from "node:fs";
+var import_react24 = __toESM(require_react(), 1);
+import fs8 from "node:fs";
 import os2 from "node:os";
 import path8 from "node:path";
 
@@ -1936,146 +1920,20 @@ function onNewRequest(l) {
 }
 
 // src/tui/app-actions.ts
-import { basename as basename3, join as join7 } from "node:path";
+import { basename as basename2, join as join5 } from "node:path";
 
 // src/core/editor.ts
 import { spawn } from "node:child_process";
-import { readFileSync as readFileSync3 } from "node:fs";
-import { join as join6, basename as basename2 } from "node:path";
-
-// src/cli/env-check.ts
-import { delimiter, join as join2 } from "node:path";
-import fs from "node:fs";
-
-// src/core/clipboard.ts
-import { spawnSync } from "node:child_process";
-var COPY_TIMEOUT_MS = 1e3;
-var COPY_COMMAND = { darwin: ["/usr/bin/pbcopy"] };
-var copyCommand = (platform = process.platform) => [...COPY_COMMAND[platform] ?? ["wl-copy"]];
-function copyToClipboard(text, command = copyCommand()) {
-  if (!text || command.length === 0) {
-    return false;
-  }
-  const result = spawnSync(command[0], command.slice(1), {
-    input: text,
-    stdio: ["pipe", "ignore", "ignore"],
-    timeout: COPY_TIMEOUT_MS,
-    killSignal: "SIGKILL",
-    // #219, see the docstring
-    maxBuffer: 1048576
-  });
-  return result.error === void 0 && result.status === 0;
-}
-
-// src/cli/env-check.ts
-function findOnPath(command, pathVar, exists = fs.existsSync) {
-  if (command.includes("/")) {
-    return exists(command) ? command : null;
-  }
-  if (!pathVar) return null;
-  const dirs = pathVar.split(delimiter);
-  for (const dir of dirs) {
-    if (dir === "") continue;
-    const candidate = join2(dir, command);
-    if (exists(candidate)) return candidate;
-  }
-  return null;
-}
-var PLATFORM_COMMANDS = [
-  { cmd: "wl-copy", purpose: "copies a note to the clipboard on Wayland" },
-  { cmd: "omarchy-launch-tui", purpose: "opens snote from the Omarchy launcher" }
-];
-var PLATFORM_ROWS = {
-  darwin: [{ cmd: "pbcopy", at: copyCommand("darwin")[0], purpose: "copies a note to the clipboard" }]
-};
-function envReport(env, exists = fs.existsSync, platform = process.platform) {
-  const editorRaw = env.EDITOR?.trim() ?? "";
-  const editorCommand = editorRaw ? editorRaw.split(/\s+/)[0] : "nvim";
-  const onOmarchy = (env.PATH ?? "").split(delimiter).some((dir) => dir.replace(/\/+$/, "").endsWith("/omarchy/bin"));
-  const commands = [{ cmd: editorCommand, purpose: "" }, ...PLATFORM_ROWS[platform] ?? PLATFORM_COMMANDS];
-  const lines = [];
-  for (const { cmd, at, purpose } of commands) {
-    const found = findOnPath(at ?? cmd, env.PATH, exists);
-    if (found) {
-      lines.push(`ok       ${cmd}: ${found}`);
-    } else if (purpose === "" || onOmarchy) {
-      lines.push(`missing  ${cmd}`);
-    } else {
-      lines.push(`optional ${cmd}: not found (${purpose})`);
-    }
-  }
-  return lines.join("\n");
-}
-async function installLines() {
-  return (await import("./chunks/install-kind-GXULZLGT.js")).runningInstallReport();
-}
-
-// src/core/editor-select.ts
-import { existsSync, readFileSync } from "node:fs";
-import { basename, join as join3 } from "node:path";
-var TERMINAL_EDITORS = /* @__PURE__ */ new Set(["nvim", "vim", "vi", "nano", "micro", "hx", "helix", "fresh"]);
-function isTerminalEditor(cmd) {
-  const first = cmd.trim().split(/\s+/)[0] ?? "";
-  return TERMINAL_EDITORS.has(basename(first));
-}
-function defaultReadFirstLine(file) {
-  try {
-    const content = readFileSync(file, "utf-8");
-    const first = content.split("\n")[0]?.trim();
-    return first ? first : null;
-  } catch {
-    return null;
-  }
-}
-function selectEditor(env, exists = existsSync, readFirstLine = defaultReadFirstLine) {
-  const snoteEditor = env.SNOTE_EDITOR?.trim();
-  if (snoteEditor) {
-    return snoteEditor;
-  }
-  const stateDir2 = env.XDG_STATE_HOME ?? (env.HOME ? join3(env.HOME, ".local/state") : null);
-  if (stateDir2) {
-    const defaultsFile = join3(stateDir2, "omarchy/defaults/editor");
-    if (exists(defaultsFile)) {
-      const line = readFirstLine(defaultsFile)?.trim();
-      if (line) {
-        const firstToken = line.split(/\s+/)[0];
-        if (findOnPath(firstToken, env.PATH, exists)) {
-          return line;
-        }
-      }
-    }
-  }
-  if (findOnPath("nvim", env.PATH, exists)) {
-    return "nvim";
-  }
-  const editor = env.EDITOR?.trim();
-  if (editor && !editor.startsWith("omarchy-launch-editor")) {
-    return editor;
-  }
-  if (findOnPath("omawrite", env.PATH, exists)) {
-    return "omawrite";
-  }
-  return "vi";
-}
-function editorFinishHint(editorCmd) {
-  const cmd = editorCmd.split(/\s+/)[0];
-  const name = basename(cmd);
-  if (name === "omawrite") {
-    return "save with Ctrl+S and close the window to return";
-  }
-  if (name === "nvim" || name === "vim") {
-    return "Esc then :wq to save and return";
-  }
-  return "save and close the editor to return";
-}
+import { readFileSync as readFileSync2 } from "node:fs";
+import { join as join4, basename } from "node:path";
 
 // src/core/editor-drafts.ts
 import { createHash } from "node:crypto";
 import { closeSync, fstatSync, lstatSync as lstatSync2, lutimesSync, readdirSync, readSync } from "node:fs";
-import { join as join5 } from "node:path";
+import { join as join3 } from "node:path";
 
 // src/core/persistence.ts
-import * as fs2 from "node:fs";
+import * as fs from "node:fs";
 import * as path from "node:path";
 
 // src/core/problem-signal.ts
@@ -2175,12 +2033,12 @@ function saveState(state, dir) {
 var SET_ASIDE_NOTICE = "Could not read saved data: kept it as state.json.corrupt. Offline notes kept.";
 function loadState(dir) {
   const filePath = path.join(dir, "state.json");
-  if (!fs2.existsSync(filePath)) {
+  if (!fs.existsSync(filePath)) {
     return void 0;
   }
   let raw;
   try {
-    raw = fs2.readFileSync(filePath, "utf8");
+    raw = fs.readFileSync(filePath, "utf8");
   } catch {
     return void 0;
   }
@@ -2282,20 +2140,20 @@ var SHA256_SHAPE = /^[0-9a-f]{64}$/;
 var sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 function writeSource(folder, noteId, text, draft) {
   try {
-    secureWriteFileSync(join5(folder, SOURCE_FILE), JSON.stringify({ v: 1, noteId, sha256: sha256(text) }));
-    if (draft) lutimesSync(join5(folder, SOURCE_FILE), Date.now() / 1e3, lstatSync2(draft).mtimeMs / 1e3 - 1.5);
+    secureWriteFileSync(join3(folder, SOURCE_FILE), JSON.stringify({ v: 1, noteId, sha256: sha256(text) }));
+    if (draft) lutimesSync(join3(folder, SOURCE_FILE), Date.now() / 1e3, lstatSync2(draft).mtimeMs / 1e3 - 1.5);
   } catch {
   }
 }
 function readSource(folder) {
-  const read = readDraft(join5(folder, SOURCE_FILE), SOURCE_MAX_BYTES);
+  const read = readDraft(join3(folder, SOURCE_FILE), SOURCE_MAX_BYTES);
   if (read === null || !("text" in read)) return null;
   try {
     const j = JSON.parse(read.text);
     if (typeof j !== "object" || j === null) return null;
     const { v, noteId, sha256: hash } = j;
     if (v !== 1 || typeof noteId !== "string" || typeof hash !== "string") return null;
-    return NOTE_ID_SHAPE.test(noteId) && SHA256_SHAPE.test(hash) ? { noteId, sha256: hash, at: lstatSync2(join5(folder, SOURCE_FILE)).mtimeMs } : null;
+    return NOTE_ID_SHAPE.test(noteId) && SHA256_SHAPE.test(hash) ? { noteId, sha256: hash, at: lstatSync2(join3(folder, SOURCE_FILE)).mtimeMs } : null;
   } catch {
     return null;
   }
@@ -2306,8 +2164,8 @@ function setDraftsDir(dir) {
 }
 function draftsDir(env = process.env) {
   if (accountDrafts !== null) return accountDrafts;
-  const state = env.XDG_STATE_HOME ? env.XDG_STATE_HOME : join5(env.HOME ?? "", ".local", "state");
-  return join5(state, "snote", "drafts");
+  const state = env.XDG_STATE_HOME ? env.XDG_STATE_HOME : join3(env.HOME ?? "", ".local", "state");
+  return join3(state, "snote", "drafts");
 }
 function isRealDir(p) {
   try {
@@ -2366,9 +2224,9 @@ function removeDrafts(folders) {
 function readFolder(folder) {
   const r = { texts: [], kept: 0, at: 0, sig: "", big: [] };
   for (const f of readdirSync(folder).filter((n) => n.endsWith(".md"))) {
-    const draft = readDraft(join5(folder, f));
+    const draft = readDraft(join3(folder, f));
     if (draft === null) continue;
-    r.at = lstatSync2(join5(folder, f)).mtimeMs;
+    r.at = lstatSync2(join3(folder, f)).mtimeMs;
     if ("text" in draft) {
       r.texts.push(draft.text);
       r.sig += JSON.stringify([f, r.at, draft.text]);
@@ -2398,7 +2256,7 @@ function recoverDrafts(store, dir = draftsDir(), tooLarge, report) {
   const restored = [];
   let count = 0;
   for (const name of folders) {
-    const folder = join5(dir, name);
+    const folder = join3(dir, name);
     let read;
     try {
       if (!isRealDir(folder)) continue;
@@ -2437,8 +2295,8 @@ function recoverDrafts(store, dir = draftsDir(), tooLarge, report) {
 }
 function recoveryNotice(restored, tooLarge, changed = 0) {
   const parts = [];
-  const plain2 = restored - changed;
-  if (plain2 > 0) parts.push(`Restored ${plain2} ${plain2 === 1 ? "note" : "notes"} from an unfinished editor session`);
+  const plain = restored - changed;
+  if (plain > 0) parts.push(`Restored ${plain} ${plain === 1 ? "note" : "notes"} from an unfinished editor session`);
   if (changed > 0) parts.push(`Restored ${changed} ${changed === 1 ? "note as a new note" : "notes as new notes"}: the original changed meanwhile`);
   if (tooLarge.length === 1) {
     parts.push(`Draft too large to restore (${Math.ceil(tooLarge[0].bytes / 1024)} KB), kept on disk: ${tooLarge[0].folder}`);
@@ -2528,9 +2386,9 @@ async function editInEditor(initial, opts) {
   const parts = editor.split(/\s+/);
   const cmd = parts[0];
   const args = parts.slice(1);
-  const tmpDir = secureMkdtemp(join6(ensureDraftsDir(), "snote-"));
+  const tmpDir = secureMkdtemp(join4(ensureDraftsDir(), "snote-"));
   const stem = exportFileName(initial);
-  const tmpFile = join6(tmpDir, `${stem}.md`);
+  const tmpFile = join4(tmpDir, `${stem}.md`);
   secureWriteFileSync(tmpFile, initial);
   if (noteId !== null) writeSource(tmpDir, noteId, initial);
   let stopWatch;
@@ -2567,7 +2425,7 @@ async function editInEditor(initial, opts) {
   }
   const direct = process.env.SNOTE_EDITOR_DIRECT === "1";
   const uwsm = direct ? null : findOnPath("uwsm", process.env.PATH);
-  const hint = basename2(cmd) === "nvim" ? nvimHintArgs() : [];
+  const hint = basename(cmd) === "nvim" ? nvimHintArgs() : [];
   const stdin = opts?.stdin ?? process.stdin;
   const ignored = ["ignore", "ignore", "ignore"];
   const terminal = isTerminalEditor(cmd);
@@ -2584,7 +2442,7 @@ async function editInEditor(initial, opts) {
   if (result.status !== 0) {
     throw new Error("editor failed: exit " + result.status + kept);
   }
-  const edited = readFileSync3(tmpFile, "utf-8");
+  const edited = readFileSync2(tmpFile, "utf-8");
   if (edited === initial && last === initial) {
     removeDrafts([tmpDir]);
     const raw = process.env.SNOTE_EDITOR_QUICK_MS;
@@ -3127,15 +2985,15 @@ function announceEditorIfGui() {
   const cmd = selectEditor(process.env);
   if (isTerminalEditor(cmd) || !process.stdout.isTTY) return;
   const first = cmd.trim().split(/\s+/)[0] ?? "";
-  const displayName = sanitizeForTerminal(basename3(first)).replace(/^./, (c) => c.toUpperCase());
+  const displayName = sanitizeForTerminal(basename2(first)).replace(/^./, (c) => c.toUpperCase());
   process.stdout.write(`Editing in ${displayName} \u2014 ${editorFinishHint(cmd)}
 `);
 }
 function exportSelectedNote(ctx) {
   const { selectedEntry, value, setNotice, setNoticeError } = ctx;
   if (!selectedEntry) return;
-  const target = value.trim() !== "" ? value : join7(documentsDir(), `${exportFileName(selectedEntry.note.content ?? "")}.md`);
-  import("./chunks/export-note-IDBYDDUR.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path9) => setNotice(`exported: ${path9}`)).catch(
+  const target = value.trim() !== "" ? value : join5(documentsDir(), `${exportFileName(selectedEntry.note.content ?? "")}.md`);
+  import("./chunks/export-note-DJUOHAHA.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path9) => setNotice(`exported: ${path9}`)).catch(
     (err) => setNoticeError(`export failed: ${err instanceof Error ? err.message : String(err)}`)
   );
 }
@@ -4338,7 +4196,7 @@ var spellCheckEnabled = (state = true, action) => {
       return state;
   }
 };
-var theme = (state = "system", action) => {
+var theme2 = (state = "system", action) => {
   switch (action.type) {
     case "setTheme":
       return action.theme;
@@ -4359,7 +4217,7 @@ var reducer_default3 = (0, import_redux3.combineReducers)({
   sortTagsAlpha,
   sortType,
   spellCheckEnabled,
-  theme
+  theme: theme2
 });
 
 // src/core/simperium-reducer.ts
@@ -4792,6 +4650,8 @@ var BucketQueue = class {
   bucket;
   queue;
   runTimer = null;
+  min = null;
+  // OMARCHY: #1146 a lower bound on the earliest due time, so add() does not walk the queue; null: walk once
   constructor(bucket) {
     this.bucket = bucket;
     this.log = (0, import_debug.default)(`bucket-queue:${bucket.name}`);
@@ -4804,6 +4664,7 @@ var BucketQueue = class {
     const nextDeadline = Math.min(deadline, existingDeadline);
     this.log(`added "${entityId}" with deadline ${new Date(nextDeadline)}`);
     this.queue.set(entityId, nextDeadline);
+    this.min = this.min === null ? null : Math.min(this.min, nextDeadline);
     this.schedule();
   }
   has(entityId) {
@@ -4815,10 +4676,12 @@ var BucketQueue = class {
     this.schedule();
   }
   nextDeadline() {
+    if (this.min !== null) return this.min === Infinity ? null : this.min;
     let next = Infinity;
     for (const deadline of this.queue.values()) {
       next = Math.min(next, deadline);
     }
+    this.min = next;
     return next === Infinity ? null : next;
   }
   schedule() {
@@ -4846,6 +4709,7 @@ var BucketQueue = class {
     }
     const entityId = this.getNextNote();
     if (null === entityId) {
+      this.min = null;
       return;
     }
     this.log(`telling bucket to sync ${entityId}`);
@@ -5125,7 +4989,8 @@ var start = (client, { dispatch, getState }) => {
       dispatch({ type: "CHANGE_CONNECTION_STATUS", status: "green" });
     }
   });
-  setInterval(() => {
+  const monitor = setInterval(() => {
+    if (client.reconnect === false) return clearInterval(monitor);
     const timeSinceLastMessage = Date.now() - lastMessageAt;
     const currentStatus = getState().simperium.connectionStatus;
     if (timeSinceLastMessage > 8e3 && currentStatus === "green") {
@@ -5928,7 +5793,7 @@ import { createHash as createHash2, randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "snote",
-  version: "0.2.13",
+  version: "0.2.14",
   description: "Simplenote client for Omarchy: keyboard-driven TUI on the official Simperium sync engine",
   license: "GPL-2.0-only",
   type: "module",
@@ -6057,6 +5922,14 @@ function socketScheme(url) {
   if (protocol === "wss:" || protocol === "https:") return true;
   return protocol === "ws:" || protocol === "http:" ? false : null;
 }
+var SYNC_SOCKET_REFUSED = "sync url refused: use wss://, or ws:// to localhost, 127.0.0.1 or [::1], with no user name or password";
+function socketAllowed(url) {
+  const tls = socketScheme(url);
+  if (tls === null) return false;
+  const u = new URL(url);
+  u.protocol = tls ? "https:" : "http:";
+  return isAllowed(u.href);
+}
 var GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 function closeCodeOnWire(c) {
   return c >= 1e3 && c <= 1003 || c >= 1007 && c <= 1014 || c >= 3e3 && c <= 4999;
@@ -6099,6 +5972,10 @@ var SnoteSocket = class {
     const tls = socketScheme(url);
     if (tls === null) {
       setImmediate(() => this.finish("not a websocket url"));
+      return;
+    }
+    if (!socketAllowed(url)) {
+      setImmediate(() => this.finish(SYNC_SOCKET_REFUSED));
       return;
     }
     const u = new URL(url);
@@ -6294,7 +6171,11 @@ var SnoteSocket = class {
           this.parts = null;
           this.partBytes = 0;
           if (!isUtf8(text)) return this.fail(1007);
-          this.emit({ type: "message", data: text.toString("utf8") });
+          try {
+            this.emit({ type: "message", data: text.toString("utf8") });
+          } catch {
+            return this.fail(1002);
+          }
         }
       }
     }
@@ -6399,6 +6280,102 @@ function installSimperiumLocalQueueFix(client) {
   }
 }
 
+// src/core/simperium-list-diff-fix.ts
+var jd = __toESM(require_jsondiff2(), 1);
+var import_jsondiff = __toESM(require_jsondiff(), 1);
+function instance() {
+  const ns = jd;
+  for (const c of [ns.default, ns.default?.default]) {
+    if (c && typeof c.apply_list_diff === "function" && Object.hasOwn(c, "apply_list_diff")) return c;
+  }
+  return void 0;
+}
+function applyDelta(dmp2, cur, delta) {
+  return dmp2.diff_text2(dmp2.diff_fromDelta(cur, delta));
+}
+function applyListDiff(library, s, diffs) {
+  const copy = this.deepCopy(s);
+  if (!Array.isArray(copy)) return library(s, diffs);
+  const cap = copy.length + Object.keys(diffs).length;
+  const indexes = Object.keys(diffs).filter((k) => /^(0|[1-9][0-9]{0,15})$/.test(k) && Number(k) <= cap).sort((a, b) => Number(a) - Number(b));
+  const left = [];
+  const right = copy.reverse();
+  const dmp2 = import_jsondiff.JSONDiff.dmp;
+  let deleted = 0;
+  for (const index of indexes) {
+    const op = diffs[index];
+    const i = Number(index) - deleted;
+    while (left.length < i && right.length) left.push(right.pop());
+    while (left.length > i) right.push(left.pop());
+    if (op["o"] === "+") {
+      left.push(op["v"]);
+      continue;
+    }
+    if (op["o"] === "-") {
+      if (right.length) right.pop();
+      deleted++;
+      continue;
+    }
+    const cur = right.length ? right[right.length - 1] : left[i];
+    let next;
+    switch (op["o"]) {
+      case "r":
+        next = op["v"];
+        break;
+      case "I":
+        next = cur + op["v"];
+        break;
+      case "L":
+        next = this.apply_list_diff(cur, op["v"]);
+        break;
+      case "O":
+        next = this.apply_object_diff(cur, op["v"]);
+        break;
+      case "d":
+        next = applyDelta(dmp2, cur, op["v"]);
+        break;
+      default:
+        continue;
+    }
+    if (right.length) right[right.length - 1] = next;
+    else left[i] = next;
+  }
+  while (right.length) left.push(right.pop());
+  return left;
+}
+function installListDiffFix() {
+  const inst = instance();
+  if (inst && inst.apply_list_diff && !inst.apply_list_diff.__listDiffFix) {
+    const fixed = applyListDiff.bind(inst, inst.apply_list_diff);
+    fixed.__listDiffFix = true;
+    inst.apply_list_diff = fixed;
+  }
+  const dmp2 = import_jsondiff.JSONDiff.dmp;
+  if (dmp2 && !dmp2.__snoteDeltaFix && typeof dmp2.patch_make === "function" && typeof dmp2.patch_apply === "function" && typeof dmp2.diff_text2 === "function") {
+    const origMake = dmp2.patch_make;
+    const origApply = dmp2.patch_apply;
+    dmp2.patch_make = function(a, b, c) {
+      if (c === void 0 && typeof a === "string" && Array.isArray(b) && b.length > 0) {
+        const fast = [];
+        fast.__snoteDelta = { base: a, diffs: b };
+        return fast;
+      }
+      return origMake.call(dmp2, a, b, c);
+    };
+    dmp2.patch_apply = function(patches, text) {
+      const meta = patches?.__snoteDelta;
+      if (meta) {
+        if (text === meta.base) {
+          return [dmp2.diff_text2(meta.diffs), [true]];
+        }
+        return origApply.call(dmp2, origMake.call(dmp2, meta.base, meta.diffs), text);
+      }
+      return origApply.call(dmp2, patches, text);
+    };
+    dmp2.__snoteDeltaFix = true;
+  }
+}
+
 // src/core/store.ts
 var baseReducer = (0, import_redux4.combineReducers)({
   data: reducer_default,
@@ -6447,6 +6424,14 @@ var mendMiddleware = (api) => (next) => (action0) => {
   }
   return next(action);
 };
+function endSyncClient(s) {
+  try {
+    const c = s?.client;
+    c?.end();
+    c?.socket?.close();
+  } catch {
+  }
+}
 function makeStore(opts = {}) {
   let middleware = (0, import_redux4.applyMiddleware)(mendMiddleware);
   let stopSync;
@@ -6531,6 +6516,7 @@ function makeStore(opts = {}) {
     installSimperiumRemovedNoteFix(client);
     installSimperiumRevisionCacheFix(client);
     installSimperiumLocalQueueFix(client);
+    installListDiffFix();
     store.reconnectIfStale = installStaleReconnect(client, store, opts.sync.staleReconnectMs);
     store.client = client;
   }
@@ -6538,8 +6524,8 @@ function makeStore(opts = {}) {
 }
 
 // src/core/ghost-store.ts
-import { readFileSync as readFileSync4, existsSync as existsSync3 } from "node:fs";
-import { join as join8 } from "node:path";
+import { readFileSync as readFileSync3, existsSync as existsSync2 } from "node:fs";
+import { join as join6 } from "node:path";
 var COALESCE_WINDOW_MS = 100;
 var logoutSweeps = 0;
 function endGhostWrites() {
@@ -6556,15 +6542,17 @@ var FileGhostStore = class {
   _dirExists = false;
   // OMARCHY: boundary cast
   sweepsAtStart = logoutSweeps;
+  // #1127: set while the start-up hand-off holds notes (src/core/requeue.ts); see gate()
+  before = null;
   constructor(dir, bucketName) {
     this.dir = dir;
-    this.filePath = join8(dir, `ghosts-${bucketName}.json`);
+    this.filePath = join6(dir, `ghosts-${bucketName}.json`);
     this.cv = "";
     this.ghosts = /* @__PURE__ */ new Map();
-    this._dirExists = existsSync3(this.dir);
-    if (existsSync3(this.filePath)) {
+    this._dirExists = existsSync2(this.dir);
+    if (existsSync2(this.filePath)) {
       try {
-        const raw = readFileSync4(this.filePath, "utf8");
+        const raw = readFileSync3(this.filePath, "utf8");
         const file = JSON.parse(raw);
         if (file.version !== 1) {
           return;
@@ -6583,7 +6571,7 @@ var FileGhostStore = class {
   }
   persist() {
     if (this.sweepsAtStart !== logoutSweeps) return;
-    if (!existsSync3(this.dir)) {
+    if (!existsSync2(this.dir)) {
       if (this._dirExists) {
         return;
       }
@@ -6599,8 +6587,39 @@ var FileGhostStore = class {
         data: g.data
       }))
     };
+    this.before?.();
     secureWriteFileSync(this.filePath, JSON.stringify(file));
     this._dirExists = true;
+  }
+  /**
+   * #1127: while `before` is set, it runs ahead of every write of this file, and a change version
+   * set within 100 ms of the last write shares one delayed write with the puts, as a put does. A chain of
+   * catch-up changes to a held note then costs one state.json and one ghost write per 100 ms, not one each
+   * per change. The pair on disk only moves forward together (state first, then ghosts with their cv in one
+   * file), so a stop inside the window restarts from the last pair and the catch-up brings the rest again.
+   * proof: test/integration/change-frame-cost-saves.test.ts
+   */
+  gate(before) {
+    this.before = before;
+  }
+  // a lone write goes at once; writes within 100 ms of the last write on disk share ONE delayed write.
+  soon() {
+    if (this.timer !== null) return;
+    if (Date.now() - this.lastWrite >= COALESCE_WINDOW_MS) {
+      this.writeNow();
+      return;
+    }
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      try {
+        if (existsSync2(this.filePath)) {
+          this.persist();
+          this.lastWrite = Date.now();
+        }
+      } catch {
+      }
+    }, COALESCE_WINDOW_MS);
+    this.timer.unref();
   }
   // write everything now, cancelling any delayed write.
   writeNow() {
@@ -6620,7 +6639,8 @@ var FileGhostStore = class {
   }
   setChangeVersion(version) {
     this.cv = version;
-    this.writeNow();
+    if (this.before) this.soon();
+    else this.writeNow();
     return Promise.resolve();
   }
   get(entityId) {
@@ -6633,23 +6653,7 @@ var FileGhostStore = class {
   put(entityId, version, data) {
     const ghost = { key: entityId, version, data };
     this.ghosts.set(entityId, ghost);
-    if (this.timer === null) {
-      if (Date.now() - this.lastWrite >= COALESCE_WINDOW_MS) {
-        this.writeNow();
-      } else {
-        this.timer = setTimeout(() => {
-          this.timer = null;
-          try {
-            if (existsSync3(this.filePath)) {
-              this.persist();
-              this.lastWrite = Date.now();
-            }
-          } catch {
-          }
-        }, COALESCE_WINDOW_MS);
-        this.timer.unref();
-      }
-    }
+    this.soon();
     return Promise.resolve(ghost);
   }
   remove(entityId) {
@@ -6693,17 +6697,17 @@ function flushOnSignal(proc, unmount, flush) {
 }
 
 // src/core/unsynced.ts
-import * as fs3 from "node:fs";
+import * as fs2 from "node:fs";
 import * as path2 from "node:path";
 var UNSYNCED_FILE = "unsynced.json";
 var UNSYNCED_NOTES_FILE = "unsynced-notes.json";
 function loadUnsynced(dir) {
   const filePath = path2.join(dir, UNSYNCED_FILE);
-  if (!fs3.existsSync(filePath)) {
+  if (!fs2.existsSync(filePath)) {
     return idRecord();
   }
   try {
-    const parsed = JSON.parse(fs3.readFileSync(filePath, "utf8"));
+    const parsed = JSON.parse(fs2.readFileSync(filePath, "utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return idRecord();
     }
@@ -6721,7 +6725,7 @@ function loadUnsynced(dir) {
 }
 function loadUnsyncedNotes(dir) {
   try {
-    const parsed = JSON.parse(fs3.readFileSync(path2.join(dir, UNSYNCED_NOTES_FILE), "utf8"));
+    const parsed = JSON.parse(fs2.readFileSync(path2.join(dir, UNSYNCED_NOTES_FILE), "utf8"));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.assign(idRecord(), Object.fromEntries(Object.entries(parsed).filter(([, v]) => typeof v?.content === "string" && Number.isFinite(Number(v.modificationDate)) && v.modificationDate !== "" && v.modificationDate !== null))) : idRecord();
   } catch {
     return idRecord();
@@ -6816,7 +6820,7 @@ function trackUnsynced(store, dir, stateBroken = false) {
     }
     savedNotes = keep;
     const back = Object.keys(written).some((id) => Number(notesNow.get(id)?.modificationDate) < Number(prevNotes.get(id)?.modificationDate));
-    if (!stateGood || back || !fs3.existsSync(path2.join(dir, "state.json"))) {
+    if (!stateGood || back || !fs2.existsSync(path2.join(dir, "state.json"))) {
       try {
         saveState(store.getState(), dir);
         stateGood = true;
@@ -6917,37 +6921,37 @@ var hashable = (item) => {
 };
 var tagList = (value) => Array.isArray(value) ? value.filter((item) => typeof item === "string" && hashable(item)) : [];
 function mergeSet(into, from, to) {
-  const a = tagList(from).map(tagKey);
-  const b = tagList(to).map(tagKey);
-  const seen2 = [];
+  const a = new Set(tagList(from).map(tagKey));
+  const b = new Set(tagList(to).map(tagKey));
+  const seen2 = /* @__PURE__ */ new Set();
   const out = [];
   for (const item of tagList(into)) {
     const key = tagKey(item);
-    if (a.includes(key) && !b.includes(key) || seen2.includes(key)) continue;
-    seen2.push(key);
+    if (a.has(key) && !b.has(key) || seen2.has(key)) continue;
+    seen2.add(key);
     out.push(item);
   }
   for (const item of tagList(to)) {
     const key = tagKey(item);
-    if (a.includes(key) || seen2.includes(key)) continue;
-    seen2.push(key);
+    if (a.has(key) || seen2.has(key)) continue;
+    seen2.add(key);
     out.push(item);
   }
   return out;
 }
 function sessionSet(into, held2, server, now) {
-  const h = tagList(held2).map(tagKey);
-  const s = tagList(server).map(tagKey);
-  const n = tagList(now).map(tagKey);
+  const h = new Set(tagList(held2).map(tagKey));
+  const s = new Set(tagList(server).map(tagKey));
+  const n = new Set(tagList(now).map(tagKey));
   const out = tagList(into).filter((item) => {
     const key = tagKey(item);
-    return n.includes(key) || !h.includes(key) || !s.includes(key);
+    return n.has(key) || !h.has(key) || !s.has(key);
   });
-  const seen2 = out.map(tagKey);
+  const seen2 = new Set(out.map(tagKey));
   for (const item of tagList(now)) {
     const key = tagKey(item);
-    if (h.includes(key) || s.includes(key) || seen2.includes(key)) continue;
-    seen2.push(key);
+    if (h.has(key) || s.has(key) || seen2.has(key)) continue;
+    seen2.add(key);
     out.push(item);
   }
   return out;
@@ -6965,7 +6969,11 @@ function withSessionChanges(note, held2, current2, now) {
   return merged;
 }
 function noteFieldsEqual(a, b) {
-  return a.content === b.content && !!a.deleted === !!b.deleted && asSet(a.tags).size === asSet(b.tags ?? []).size && [...a.tags].every((tag) => asSet(b.tags ?? []).has(tag)) && asSet(a.systemTags).size === asSet(b.systemTags ?? []).size && [...a.systemTags].every((tag) => asSet(b.systemTags ?? []).has(tag));
+  const aTags = asSet(a.tags);
+  const bTags = asSet(b.tags ?? []);
+  const aSys = asSet(a.systemTags);
+  const bSys = asSet(b.systemTags ?? []);
+  return a.content === b.content && !!a.deleted === !!b.deleted && aTags.size === bTags.size && [...aTags].every((tag) => bTags.has(tag)) && aSys.size === bSys.size && [...aSys].every((tag) => bSys.has(tag));
 }
 function rebaseOfflineEdit(base, local, current2, notify = true) {
   const merged = { ...current2 };
@@ -7002,6 +7010,7 @@ function handOff(h, current2, now, offlineCopy, pending, notify = true) {
   return note;
 }
 async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loadedNotes, saveNow) {
+  const gated = saveNow && ghosts.gate ? ghosts : void 0;
   ghosts = mendGhost(ghosts);
   const notes2 = store.getState().data.notes;
   const ids = await unsyncedNoteIds2(notes2, ghosts, unsynced);
@@ -7034,16 +7043,44 @@ async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loade
   if (held2.length > 0 && whenCaughtUp) {
     const client = store.client;
     const holdBucket = client?.buckets?.find((b) => b?.name === "note");
+    const saveHeld = () => {
+      const due = held2.filter((h) => h.pending);
+      if (due.length === 0 || !saveNow) return;
+      const state = store.getState();
+      const notes3 = new Map(state.data.notes);
+      for (const h of due) {
+        const { merged, server, at } = h.pending;
+        const note = merged && { ...merged, content: mendWrite(String(server.content ?? ""), String(merged.content ?? "")), modificationDate: h.local.modificationDate };
+        if (notes3.get(h.id) === at) notes3.set(h.id, note ?? server);
+      }
+      saveNow({ ...state, data: { ...state.data, notes: notes3 } });
+      for (const h of due) {
+        const { merged, server, at } = h.pending;
+        h.pending = void 0;
+        const note = merged && { ...merged, content: mendWrite(String(server.content ?? ""), String(merged.content ?? "")), modificationDate: h.local.modificationDate };
+        if (!note) h.mine = void 0;
+        else if (store.getState().data.notes.get(h.id) === at) {
+          store.dispatch({ type: "REMOTE_NOTE_UPDATE", noteId: h.id, note });
+          h.mine = store.getState().data.notes.get(h.id);
+        }
+      }
+    };
+    gated?.gate?.(saveHeld);
     holdBucket?.beforeNetworkChange?.((id, data, base) => {
       const h = held2.find((x) => x.id === id);
       const cur = store.getState().data.notes.get(id);
       if (!h || !(same(cur, h.local) || h.mine && same(cur, h.mine))) return null;
-      h.mine = void 0;
+      if (!gated) h.mine = void 0;
       if (saveNow && data && typeof data === "object") {
         try {
           const state = store.getState();
           const server = mendTags(data);
           const merged = handOff(h, server, h.local, loadedNotes?.get(h.id), false, false);
+          if (gated) {
+            h.pending = { merged, server, at: cur };
+            if (merged) markHandedOff(store.getState, h.id, String(server.content ?? ""));
+            return base;
+          }
           const note = merged && { ...merged, content: mendWrite(String(server.content ?? ""), String(merged.content ?? "")), modificationDate: h.local.modificationDate };
           saveNow({ ...state, data: { ...state.data, notes: new Map(state.data.notes).set(h.id, note ?? server) } });
           if (note) {
@@ -7059,6 +7096,11 @@ async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loade
     await whenCaughtUp();
     let done = 0;
     try {
+      await gated?.flush?.();
+      try {
+        saveHeld();
+      } catch {
+      }
       for (const h of held2) {
         const current2 = (await ghosts.get(h.id)).data ?? h.base;
         const inStore = store.getState().data.notes.get(h.id);
@@ -7071,6 +7113,7 @@ async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loade
       keepUnsent(store, held2.slice(done).map((h) => h.id));
       releaseAll(store);
       holdBucket?.beforeNetworkChange?.(null);
+      gated?.gate?.(null);
       store.dispatch({ type: "HELD_RELEASED" });
     }
   }
@@ -7081,16 +7124,16 @@ async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loade
 var import_change2 = __toESM(require_change(), 1);
 
 // src/core/sent-changes.ts
-import * as fs4 from "node:fs";
+import * as fs3 from "node:fs";
 import * as path3 from "node:path";
 var SENT_CHANGES_FILE = "sent-changes.json";
 function loadSentChanges(dir) {
   const filePath = path3.join(dir, SENT_CHANGES_FILE);
-  if (!fs4.existsSync(filePath)) {
+  if (!fs3.existsSync(filePath)) {
     return idRecord();
   }
   try {
-    const parsed = JSON.parse(fs4.readFileSync(filePath, "utf8"));
+    const parsed = JSON.parse(fs3.readFileSync(filePath, "utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return idRecord();
     }
@@ -7179,16 +7222,32 @@ function createSentChanges(dir) {
 }
 
 // src/core/tombstones.ts
-import * as fs5 from "node:fs";
+import * as fs4 from "node:fs";
 import * as path4 from "node:path";
 var TOMBSTONE_FILE = "tombstones.json";
+var MAX_TOMBSTONES_BYTES = 1024 * 1024;
 function loadTombstones(dir) {
   const filePath = path4.join(dir, TOMBSTONE_FILE);
-  if (!fs5.existsSync(filePath)) {
-    return [];
-  }
+  let fd;
   try {
-    const raw = fs5.readFileSync(filePath, "utf8");
+    fd = secureOpenForRead(filePath, { nonBlock: true });
+    const st = fs4.fstatSync(fd);
+    if (!st.isFile() || st.size > MAX_TOMBSTONES_BYTES) {
+      return [];
+    }
+    const chunks = [];
+    let total = 0;
+    const chunk = Buffer.alloc(64 * 1024);
+    while (true) {
+      const n = fs4.readSync(fd, chunk, 0, chunk.length, null);
+      if (n === 0) break;
+      chunks.push(Buffer.from(chunk.subarray(0, n)));
+      total += n;
+      if (total > MAX_TOMBSTONES_BYTES) {
+        return [];
+      }
+    }
+    const raw = Buffer.concat(chunks, total).toString("utf8");
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
       return [];
@@ -7201,6 +7260,8 @@ function loadTombstones(dir) {
     return parsed;
   } catch {
     return [];
+  } finally {
+    if (fd !== void 0) fs4.closeSync(fd);
   }
 }
 function saveTombstones(dir, ids) {
@@ -7225,22 +7286,23 @@ async function tombstonesToResend(ids, ghosts) {
   }
   return result;
 }
-async function resendDeletions(store, dir, ghosts) {
+async function resendDeletions(store, dir, ghosts, live = () => true) {
   const ids = loadTombstones(dir);
   if (ids.length === 0) {
     return [];
   }
   const keep = await tombstonesToResend(ids, ghosts);
+  if (!live()) return [];
   saveTombstones(dir, keep);
   for (const id of keep) {
     store.dispatch({ type: "DELETE_NOTE_FOREVER", noteId: id });
   }
   return keep;
 }
-function trackDeletions(store, dir) {
+function trackDeletions(store, dir, live = () => true) {
   const originalDispatch = store.dispatch;
   store.dispatch = ((action) => {
-    if (action.type === "DELETE_NOTE_FOREVER") {
+    if (action.type === "DELETE_NOTE_FOREVER" && live()) {
       addTombstone(dir, action.noteId);
     }
     return originalDispatch(action);
@@ -7343,19 +7405,37 @@ function trackOwnEchoes(client, dir, loadedNotes) {
   if (channel?.message && channel.localQueue && channel.on) {
     seedEcho = (data) => {
       const inFlight = channel.localQueue.sent;
-      for (const { id, ccid } of record.echoes(data, inFlight)) {
-        const changes = JSON.parse(data);
-        const at = changes.findIndex((c) => c?.id === id && Array.isArray(c.ccids) && c.ccids.includes(ccid));
+      const found = record.echoes(data, inFlight);
+      if (!found.length) return;
+      const changes = JSON.parse(data);
+      const first = /* @__PURE__ */ new Map();
+      const last = /* @__PURE__ */ new Map();
+      changes.forEach((c, i) => {
+        last.set(c?.id, i);
+        if (!Array.isArray(c?.ccids)) return;
+        for (const x of c.ccids) {
+          const k = JSON.stringify([c.id, x]);
+          if (!first.has(k)) first.set(k, i);
+        }
+      });
+      let tombs;
+      let ghosts;
+      for (const { id, ccid } of found) {
+        const key = JSON.stringify([id, ccid]);
+        if (!first.has(key)) continue;
+        const at = first.get(key);
+        first.delete(key);
         const change = changes[at];
-        const alone = !changes.slice(at + 1).some((c) => c?.id === id);
+        const alone = !(last.get(id) > at);
         if (inFlight[id] !== void 0 && !alone) continue;
-        let ghost;
-        channel.store?.eachGhost((g) => {
-          if (g.key === id) ghost = g;
-        });
+        if (!ghosts) {
+          const m = ghosts = /* @__PURE__ */ new Map();
+          channel.store?.eachGhost((g) => m.set(g.key, g));
+        }
+        const ghost = ghosts.get(id);
         const version = ghost?.version;
         if (!change || version !== void 0 && change.sv !== version) continue;
-        const removing = loadTombstones(dir).includes(id);
+        const removing = (tombs ??= new Set(loadTombstones(dir))).has(id);
         const keys = removing ? [] : notHeld(change, ghost?.data ?? {}, alone);
         if (keys === void 0) continue;
         const newer = keys.length > 0 && (setThisSession(id, keys, ghost?.data ?? {}) || savedOnTop(change, keys, ghost?.data ?? {}));
@@ -7423,25 +7503,45 @@ function installTombstoneIndexFix(client, dir) {
 
 // src/core/simperium-stale-change-fix.ts
 var import_change3 = __toESM(require_change(), 1);
+var import_jsondiff2 = __toESM(require_jsondiff(), 1);
 var same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 var empty = (d) => !d || Object.keys(d).length === 0;
 function installStaleChangeFix(client) {
   for (const b of client?.buckets ?? []) {
     const ch = b?.channel;
-    if (ch?.message && ch.store && !ch.staleFix) install(ch, b.store);
+    if (ch?.message && ch.store && !ch.staleFix) install(ch, b.store, b.name === "note");
   }
 }
-function install(ch, live) {
-  ch.staleFix = true;
+function install(ch, live, isNote) {
   const records = /* @__PURE__ */ new Map();
+  const h = ch.staleFix = { n: 0, b: 0 };
+  let swept = 0;
+  const take = (k) => {
+    const l = records.get(k);
+    const r = l.shift();
+    h.n--;
+    h.b -= r.b;
+    if (!l.length) records.delete(k);
+    return r;
+  };
   ch.message.prependListener("c", (frame) => {
     const now = Date.now();
-    for (const [k, l] of records) if (now - l[0].at > 6e4) records.delete(k);
+    if (now - swept > 1e3) {
+      swept = now;
+      for (const [k, l] of records) if (now - l[0].at > 6e4) while (records.has(k)) take(k);
+    }
     try {
       for (const c of JSON.parse(frame)) {
         if (c?.o !== "M" || c.error || typeof c.sv !== "number" || typeof c.ev !== "number") continue;
         const k = c.id + "." + c.sv;
-        records.set(k, [...records.get(k) ?? [], { c, at: now }]);
+        const l = records.get(k) ?? [];
+        if (l.length > 63) continue;
+        const b = JSON.stringify(c).length;
+        if (!l.length) records.set(k, l);
+        l.push({ c, at: now, b });
+        h.n++;
+        h.b += b;
+        while (h.n > 1e4 || h.b > 4194304) take(records.keys().next().value);
       }
     } catch {
     }
@@ -7480,8 +7580,7 @@ function install(ch, live) {
     const l = records.get(k);
     const fns = m ? ch.rawListeners("version." + k) : [];
     if (!l || !fns.length) return send(d);
-    const { c } = l.shift();
-    if (!l.length) records.delete(k);
+    const { c } = take(k);
     const fn = fns[fns.length - 1];
     ch.removeListener("version." + k, fn);
     const ask = () => (ch.once("version." + k, fn), send(d));
@@ -7496,7 +7595,7 @@ function install(ch, live) {
     return void 0;
   };
   const before = ch.onBeforeNetworkChange.bind(ch);
-  ch.onBeforeNetworkChange = async (id, data, base, patch) => {
+  const rebased = async (id, data, base, patch) => {
     const local = await before(id, data, base, patch);
     const g = (await ch.store.get(id).catch(() => void 0))?.data;
     if (!local || !base || !g || same2(g, base) || same2(local, base)) return local;
@@ -7512,6 +7611,26 @@ function install(ch, live) {
       }
     }
   };
+  if (isNote) {
+    const keptNotes = /* @__PURE__ */ new WeakMap();
+    ch.onBeforeNetworkChange = async (id, data, base, patch) => {
+      const local = await rebased(id, data, base, patch);
+      keptNotes.delete(base);
+      if (local && base && data && !same2(local, base) && libraryLoses(base, local, data, patch)) keptNotes.set(base, rebaseOfflineEdit(base, local, data));
+      return local;
+    };
+    const emit2 = ch.emit.bind(ch);
+    ch.emit = (e, ...a) => {
+      const id = a[0];
+      const note = e === "update" && a[2] && typeof a[2] === "object" ? keptNotes.get(a[2]) : void 0;
+      if (note === void 0) return emit2(e, ...a);
+      keptNotes.delete(a[2]);
+      ch.localQueue.queue({ type: "modify", id, object: note });
+      return emit2(e, id, note, ...a.slice(2));
+    };
+  } else {
+    ch.onBeforeNetworkChange = rebased;
+  }
 }
 var LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 var wf = (o) => JSON.parse(JSON.stringify(o), (_k, v) => typeof v === "string" ? v.replace(LONE, "\uFFFD") : v);
@@ -7521,6 +7640,29 @@ var fix = (g, l, b) => {
   const gap = (0, import_change3.diff)(g, b);
   return (0, import_change3.apply)(empty(gap) ? edits : (0, import_change3.transform)(edits, gap, g), b);
 };
+var libraryLoses = (base, local, data, patch) => {
+  let out;
+  try {
+    const t = (0, import_change3.transform)((0, import_change3.diff)(base, local), patch, base);
+    out = t ? (0, import_change3.apply)(t, data) : data;
+  } catch {
+    return false;
+  }
+  for (const k of Object.keys(local)) {
+    if (!same2(local[k], base[k]) && same2(data[k], base[k]) && !same2(out[k], local[k])) return true;
+  }
+  const [b, l, r, m] = [base.content, local.content, data.content, out.content];
+  if (typeof b !== "string" || typeof l !== "string" || typeof r !== "string" || l === b) return false;
+  if (typeof m !== "string") return true;
+  try {
+    const diffs = dmp.diff_main(b, l);
+    if (diffs.length > 2) dmp.diff_cleanupEfficiency(diffs);
+    return dmp.patch_apply(dmp.patch_make(b, diffs), r)[1].some((placed) => !placed);
+  } catch {
+    return false;
+  }
+};
+var dmp = import_jsondiff2.JSONDiff.dmp;
 
 // src/cli/args.ts
 import { parseArgs } from "node:util";
@@ -7605,7 +7747,7 @@ function screenReaderMode(argv, env) {
 }
 
 // src/core/status-file.ts
-import * as fs6 from "node:fs";
+import * as fs5 from "node:fs";
 import * as path5 from "node:path";
 var MAX_TITLE_CHARS = 40;
 var RELEASE_VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
@@ -7674,7 +7816,7 @@ function clearUpdateStatusFile(dir) {
   let fd;
   try {
     fd = secureOpenForRead(path5.join(dir, "status.json"), { nonBlock: true });
-    const r = JSON.parse(fs6.readFileSync(fd, "utf8"));
+    const r = JSON.parse(fs5.readFileSync(fd, "utf8"));
     if (r === null || typeof r !== "object" || Array.isArray(r)) {
       return;
     }
@@ -7690,7 +7832,7 @@ function clearUpdateStatusFile(dir) {
     writeStatusFile(dir, clean);
   } catch {
   } finally {
-    if (fd !== void 0) fs6.closeSync(fd);
+    if (fd !== void 0) fs5.closeSync(fd);
   }
 }
 function watchStatus(store, dir, opts) {
@@ -7751,31 +7893,20 @@ function watchStatus(store, dir, opts) {
     flush();
   }, heartbeatMs);
   heartbeat.unref();
-  return () => {
+  return (drop) => {
     clearInterval(heartbeat);
     unsubscribe();
     unsubscribeUpdate();
     unsubscribeBanner();
     if (timer !== null) {
-      flush();
+      if (drop) clearTimeout(timer);
+      else flush();
     }
   };
 }
 
-// src/core/shown-version.ts
-var shown;
-function setShownVersion(version) {
-  shown = version;
-}
-function withVersion(title) {
-  return shown === void 0 ? title : `${title}  snote ${shown}`;
-}
-function statusTag() {
-  return shown === void 0 ? "" : `v${shown}`;
-}
-
 // src/core/token.ts
-import * as fs7 from "node:fs";
+import * as fs6 from "node:fs";
 import * as os from "node:os";
 import * as path6 from "node:path";
 function defaultDataDir() {
@@ -7796,7 +7927,7 @@ async function loadToken(dir) {
   const filePath = path6.join(dir, "auth.json");
   let raw;
   try {
-    raw = fs7.readFileSync(filePath, "utf8");
+    raw = fs6.readFileSync(filePath, "utf8");
   } catch {
     return null;
   }
@@ -7863,11 +7994,11 @@ function logoutShown(dir, show) {
 }
 function logoutNow(dir) {
   endGhostWrites();
-  if (fs7.existsSync(dir)) {
+  if (fs6.existsSync(dir)) {
     for (const name of ["auth.json", "auth.json.tmp", "blog.json", "blog.json.tmp", "blog-sent.json", "blog-sent.json.tmp"]) {
       removeIfFile(path6.join(dir, name));
     }
-    const entries = fs7.readdirSync(dir, { withFileTypes: true });
+    const entries = fs6.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.isFile() && isSnoteFile(entry.name)) {
         removeIfFile(path6.join(dir, entry.name));
@@ -7880,22 +8011,22 @@ function logoutNow(dir) {
       const sub = path6.join(dir, entry.name);
       let removedAny = false;
       const drafts = path6.join(sub, "drafts");
-      if (fs7.lstatSync(drafts, { throwIfNoEntry: false })?.isDirectory()) {
-        for (const d of fs7.readdirSync(drafts, { withFileTypes: true })) {
+      if (fs6.lstatSync(drafts, { throwIfNoEntry: false })?.isDirectory()) {
+        for (const d of fs6.readdirSync(drafts, { withFileTypes: true })) {
           if (d.isDirectory() && /^snote-[A-Za-z0-9]{6}$/.test(d.name)) {
             secureRemoveTree(path6.join(drafts, d.name));
             removedAny = true;
           }
         }
-        if (fs7.readdirSync(drafts).length === 0) secureRmdir(drafts);
+        if (fs6.readdirSync(drafts).length === 0) secureRmdir(drafts);
       }
-      for (const child of fs7.readdirSync(sub, { withFileTypes: true })) {
+      for (const child of fs6.readdirSync(sub, { withFileTypes: true })) {
         if (child.isFile() && isSnoteFile(child.name)) {
           removeIfFile(path6.join(sub, child.name));
           removedAny = true;
         }
       }
-      if (removedAny && fs7.readdirSync(sub).length === 0) {
+      if (removedAny && fs6.readdirSync(sub).length === 0) {
         secureRmdir(sub);
       }
     }
@@ -7911,15 +8042,15 @@ function forcedSignOut(dir) {
 var KEPT_FILES = ["unsynced.json", "sent-changes.json", "tombstones.json"];
 function realDraftCount(dir) {
   try {
-    if (!fs7.lstatSync(path6.join(dir, "drafts")).isDirectory()) return 0;
-    return fs7.readdirSync(path6.join(dir, "drafts"), { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith("snote-")).length;
+    if (!fs6.lstatSync(path6.join(dir, "drafts")).isDirectory()) return 0;
+    return fs6.readdirSync(path6.join(dir, "drafts"), { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith("snote-")).length;
   } catch {
     return 0;
   }
 }
 function hasKept(dir) {
   for (const name of KEPT_FILES) {
-    const st = fs7.lstatSync(path6.join(dir, name), { throwIfNoEntry: false });
+    const st = fs6.lstatSync(path6.join(dir, name), { throwIfNoEntry: false });
     if (st?.isFile() && st.size > 2) return true;
   }
   return realDraftCount(dir) > 0;
@@ -7928,10 +8059,10 @@ function keptCount(dir) {
   const ids = /* @__PURE__ */ new Set();
   for (const name of KEPT_FILES) {
     const file = path6.join(dir, name);
-    const st = fs7.lstatSync(file, { throwIfNoEntry: false });
+    const st = fs6.lstatSync(file, { throwIfNoEntry: false });
     if (!st?.isFile() || st.size > 1e6) continue;
     try {
-      const parsed = JSON.parse(fs7.readFileSync(file, "utf8"));
+      const parsed = JSON.parse(fs6.readFileSync(file, "utf8"));
       const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? Object.keys(parsed) : [];
       for (const id of list) ids.add(String(id));
     } catch {
@@ -7946,7 +8077,7 @@ function keptElsewhereCount(root2, ownFolder) {
   const own = path6.basename(ownFolder);
   let total = 0;
   try {
-    for (const entry of fs7.readdirSync(root2, { withFileTypes: true })) {
+    for (const entry of fs6.readdirSync(root2, { withFileTypes: true })) {
       const sub = path6.join(root2, entry.name);
       if (entry.isDirectory() && entry.name !== own && hasKept(sub)) total += Math.max(1, keptCount(sub));
     }
@@ -7974,7 +8105,7 @@ function keptChangesNotice(root2, ownFolder) {
   const kept = [];
   let entries = [];
   try {
-    entries = fs7.readdirSync(root2, { withFileTypes: true });
+    entries = fs6.readdirSync(root2, { withFileTypes: true });
   } catch {
     return null;
   }
@@ -7997,42 +8128,38 @@ var LEGACY_ROOT_FILES = [
   "ghosts-preferences.json",
   "ghosts-tag.json"
 ].flatMap((n) => [n, n + ".tmp"]);
-function migrateLegacyData(root2, email) {
-  if (!fs7.existsSync(root2)) {
-    return [];
-  }
-  const acctPath = accountDir(root2, email);
+function migrateLegacyData(root2, email, folder) {
+  if (!fs6.existsSync(root2)) return [];
+  const acctPath = folder ?? accountDir(root2, email);
   for (const name of ["blog.json", "blog-sent.json"]) {
     const from = path6.join(acctPath, name);
     const to = path6.join(root2, name);
-    if (fs7.existsSync(from) && !fs7.existsSync(to)) {
-      secureRename(from, to);
-    }
+    if (fs6.existsSync(from) && !fs6.existsSync(to)) secureRename(from, to);
   }
-  const entries = fs7.readdirSync(root2, { withFileTypes: true });
-  const files = entries.filter((e) => e.isFile());
-  const filesToMove = files.filter((e) => LEGACY_ROOT_FILES.includes(e.name));
-  if (filesToMove.length === 0) {
-    return [];
-  }
+  const filesToMove = fs6.readdirSync(root2, { withFileTypes: true }).filter((e) => e.isFile() && LEGACY_ROOT_FILES.includes(e.name));
+  if (filesToMove.length === 0) return [];
   secureMkdir(acctPath);
   const moved = [];
   for (const entry of filesToMove) {
     const from = path6.join(root2, entry.name);
     const to = path6.join(acctPath, entry.name);
-    if (!fs7.existsSync(to)) {
+    if (!fs6.existsSync(to)) {
       secureRename(from, to);
       moved.push(entry.name);
     }
   }
   return moved.sort();
 }
-async function prepareDataDir(root2) {
+async function prepareDataDir(root2, folderOf) {
   const saved = await loadToken(root2);
-  if (!saved) {
+  if (!saved) return [];
+  let folder;
+  try {
+    folder = folderOf?.(root2, saved.email, saved.server);
+  } catch {
     return [];
   }
-  return migrateLegacyData(root2, saved.email);
+  return migrateLegacyData(root2, saved.email, folder);
 }
 
 // src/core/data-root.ts
@@ -8053,13 +8180,13 @@ function dataRoot() {
 
 // src/core/account-id.ts
 import { createHash as createHash3 } from "node:crypto";
-import * as fs8 from "node:fs";
+import * as fs7 from "node:fs";
 import * as path7 from "node:path";
 
 // src/core/instance-lock.ts
-import { spawnSync as spawnSync2 } from "node:child_process";
-import { closeSync as closeSync3, lstatSync as lstatSync4, readFileSync as readFileSync10, statSync } from "node:fs";
-import { join as join14 } from "node:path";
+import { spawnSync } from "node:child_process";
+import { closeSync as closeSync4, lstatSync as lstatSync4, readFileSync as readFileSync8, statSync } from "node:fs";
+import { join as join12 } from "node:path";
 var LOCK_FILE2 = "instance.lock";
 var FLOCK_BIN = { linux: "/usr/bin/flock", darwin: "/opt/homebrew/opt/flock/bin/flock", "darwin-x64": "/usr/local/opt/flock/bin/flock" };
 var flockBin = (platform = process.platform, arch = process.arch) => FLOCK_BIN[`${platform}-${arch}`] ?? FLOCK_BIN[platform] ?? "/usr/bin/flock";
@@ -8090,7 +8217,7 @@ function systemBootTimeMs() {
 }
 function readBootTimeMs() {
   try {
-    for (const line of readFileSync10("/proc/stat", "utf8").split("\n")) {
+    for (const line of readFileSync8("/proc/stat", "utf8").split("\n")) {
       if (line.startsWith("btime ")) {
         const seconds = Number.parseInt(line.slice("btime ".length).trim(), 10);
         return Number.isFinite(seconds) ? seconds * 1e3 : null;
@@ -8106,7 +8233,7 @@ function processStartMs(pid) {
     return darwinStartMs(pid);
   }
   try {
-    const stat = readFileSync10(`/proc/${pid}/stat`, "utf8");
+    const stat = readFileSync8(`/proc/${pid}/stat`, "utf8");
     const close = stat.lastIndexOf(")");
     const fields = stat.slice(close + 1).trim().split(/\s+/);
     const ticks = Number.parseInt(fields[19] ?? "", 10);
@@ -8153,7 +8280,7 @@ function darwinStartMs(n) {
     return Date.now() - process.uptime() * 1e3;
   }
   try {
-    const r = spawnSync2("/bin/ps", ["-o", "lstart=", "-p", String(n)], { encoding: "utf8", env: { LC_ALL: "C", TZ: "UTC" }, timeout: 1e3, killSignal: "SIGKILL", maxBuffer: 1048576, shell: false });
+    const r = spawnSync("/bin/ps", ["-o", "lstart=", "-p", String(n)], { encoding: "utf8", env: { LC_ALL: "C", TZ: "UTC" }, timeout: 1e3, killSignal: "SIGKILL", maxBuffer: 1048576, shell: false });
     if (r.status !== 0 || typeof r.stdout !== "string") {
       return null;
     }
@@ -8180,7 +8307,7 @@ function readLockPid(lockPath) {
   return (readRegularText(lockPath) ?? "not a regular file").trim();
 }
 function acquireInstanceLock(dir) {
-  const lockPath = join14(dir, LOCK_FILE2);
+  const lockPath = join12(dir, LOCK_FILE2);
   const writeLock = () => {
     return secureExclusiveCreate(lockPath, String(process.pid));
   };
@@ -8221,7 +8348,7 @@ function acquireInstanceLock(dir) {
   };
   let heldByKernel = false;
   const refuse = (pid) => {
-    closeSync3(fd);
+    closeSync4(fd);
     const n = Number(pid);
     const clause = !heldByKernel && Number.isSafeInteger(n) && n > 0 && n !== process.pid && startOf(n) === null ? `. If that process is not snote, remove ${lockPath}` : "";
     throw new Error(`another snote is already using ${dir}${pid ? ` (pid ${pid})` : ""} \u2014 it holds the instance lock${clause}`);
@@ -8229,7 +8356,7 @@ function acquireInstanceLock(dir) {
   const fd = secureOpenForRead(`${dir}/.`);
   let unlocked;
   for (let retry = 0; ; retry++) {
-    const r = spawnSync2(flockBin(), ["-n", "0"], { stdio: [fd, "ignore", "ignore"], timeout: retry ? 5e3 : 1e3, killSignal: "SIGKILL", maxBuffer: 1048576 });
+    const r = spawnSync(flockBin(), ["-n", "0"], { stdio: [fd, "ignore", "ignore"], timeout: retry ? 5e3 : 1e3, killSignal: "SIGKILL", maxBuffer: 1048576 });
     const code = r.error?.code;
     if (r.status === 1) {
       heldByKernel = true;
@@ -8246,7 +8373,7 @@ function acquireInstanceLock(dir) {
       break;
     } catch (err) {
       if (err.code !== "EEXIST") {
-        closeSync3(fd);
+        closeSync4(fd);
         throw err;
       }
       if (live() || attempt > 1) {
@@ -8284,7 +8411,7 @@ function acquireInstanceLock(dir) {
       try {
         rmMine(lockPath, lockId);
       } finally {
-        closeSync3(fd);
+        closeSync4(fd);
       }
     }
   };
@@ -8292,31 +8419,35 @@ function acquireInstanceLock(dir) {
 
 // src/core/account-id.ts
 var ACCOUNT_ID_FILE = "account.json";
-var DEFAULT_SERVER = "default";
 var MAX_ID_BYTES = 2048;
-var MAX_TRIES = 4;
+var NO_DIR = "Could not choose a data folder for this account.";
 var normaliseEmail = (email) => email.trim().normalize("NFC").toLowerCase();
-function identityOf(email, server) {
-  return { email: normaliseEmail(email), server: server === void 0 || server === "" ? DEFAULT_SERVER : server };
-}
-var hasControl = (s) => {
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c < 32 || c >= 127 && c <= 159) return true;
+var withoutUserinfo = (t) => {
+  try {
+    const u = new URL(t), c = u.username + (u.password && ":" + u.password), o = t.replace(c + "@", "");
+    if (!c) return t;
+    u.username = u.password = "";
+    t = u.href;
+    if (new URL(o).href === t) t = o;
+  } catch {
   }
-  return false;
+  return t;
 };
+function identityOf(email, server) {
+  return { email: normaliseEmail(email), server: server ? withoutUserinfo(server) : "default" };
+}
 function readAccountId(folder) {
   const p = path7.join(folder, ACCOUNT_ID_FILE);
   let raw;
   try {
-    const st = fs8.lstatSync(p);
-    if (!st.isFile() || st.size > MAX_ID_BYTES) return null;
+    const st = fs7.lstatSync(p);
+    if (!st.isFile()) return null;
+    if (st.size > MAX_ID_BYTES) return {};
     const fd = secureOpenForRead(p);
     try {
-      raw = fs8.readFileSync(fd, "utf8");
+      raw = fs7.readFileSync(fd, "utf8");
     } finally {
-      fs8.closeSync(fd);
+      fs7.closeSync(fd);
     }
   } catch {
     return null;
@@ -8330,33 +8461,48 @@ function readAccountId(folder) {
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
   const o = parsed;
   if (o.v !== 1 || typeof o.email !== "string" || typeof o.server !== "string") return null;
-  if (o.email === "" || o.server === "" || hasControl(o.email) || hasControl(o.server)) return null;
-  if (o.email !== normaliseEmail(o.email)) return null;
-  return { email: o.email, server: o.server };
+  if (!o.email || !o.server || /[\0-\x1f\x7f-\x9f]/.test(o.email + o.server)) return null;
+  return o.email === normaliseEmail(o.email) ? { email: o.email, server: o.server } : null;
 }
-var sameIdentity = (a, b) => a.email === b.email && a.server === b.server;
+var sameIdentity = (a, b) => a?.email === b.email && withoutUserinfo(a.server) === b.server;
+function recordedFolders(root2, email, want) {
+  const name = path7.basename(accountDir(root2, email));
+  try {
+    return fs7.readdirSync(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.split("~")[0] === name).map((e) => path7.join(root2, e.name)).filter((dir) => sameIdentity(readAccountId(dir), want)).sort();
+  } catch {
+    return [];
+  }
+}
 function resolveAccountDir(root2, email, server) {
   const want = identityOf(email, server);
+  const found = recordedFolders(root2, email, want), own = found.find((d) => fs7.existsSync(path7.join(d, "instance.lock")) || hasKept(d)) ?? found[0];
+  if (own) return own;
   const suffix = createHash3("sha256").update(want.email + "\n" + want.server).digest("hex").slice(0, 12);
   let dir = accountDir(root2, email);
-  for (let i = 0; i < MAX_TRIES; i++) {
+  for (let i = 0; i < 4; i++) {
     const id = readAccountId(dir);
-    if (id === null || sameIdentity(id, want)) return dir;
+    if (!id || sameIdentity(id, want)) return dir;
     dir = dir + "~" + suffix;
   }
-  throw new Error("Could not choose a data folder for this account.");
+  throw Error(NO_DIR);
 }
 function writeAccountId(folder, id) {
-  secureWriteFileSync(
-    path7.join(folder, ACCOUNT_ID_FILE),
-    JSON.stringify({ v: 1, email: id.email, server: id.server })
-  );
+  const text = JSON.stringify({ v: 1, email: id.email, server: id.server });
+  if (Buffer.byteLength(text) > MAX_ID_BYTES) throw Error(NO_DIR);
+  secureWriteFileSync(path7.join(folder, ACCOUNT_ID_FILE), text);
 }
 function recordAccountId(folder, email, server) {
-  const want = identityOf(email, server);
-  const id = readAccountId(folder);
-  if (id === null) writeAccountId(folder, want);
-  else if (!sameIdentity(id, want)) throw new Error("This data folder belongs to another account.");
+  const want = identityOf(email, server), id = readAccountId(folder);
+  if (id && !sameIdentity(id, want)) throw Error("This data folder belongs to another account.");
+  for (const dir of [folder, ...recordedFolders(path7.dirname(folder), email, want)]) {
+    if (readAccountId(dir)?.server === want.server) continue;
+    const lock = dir === folder ? null : acquireInstanceLock(dir);
+    try {
+      writeAccountId(dir, want);
+    } finally {
+      lock?.release();
+    }
+  }
 }
 async function recordSavedAccountId(root2) {
   const saved = await loadToken(root2);
@@ -8365,7 +8511,7 @@ async function recordSavedAccountId(root2) {
   let folder;
   try {
     folder = resolveAccountDir(root2, saved.email, saved.server);
-    if (!fs8.lstatSync(folder).isDirectory() || readAccountId(folder) !== null) return;
+    if (!fs7.lstatSync(folder).isDirectory() || readAccountId(folder) !== null) return;
     lock = acquireInstanceLock(folder);
   } catch {
     return;
@@ -8379,7 +8525,7 @@ async function recordSavedAccountId(root2) {
 }
 
 // src/core/update-offer.ts
-var VERSION_TEXT = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+var VERSION_TEXT = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?$/;
 var offerKind = null;
 var requested = null;
 function allowUpdateOffer(kind) {
@@ -8399,11 +8545,18 @@ function handOffRequested() {
 }
 
 // src/cli/login-calls.ts
-var auth = () => import("./chunks/auth-VZ22J5Y4.js");
+var auth = () => import("./chunks/auth-THURPCIS.js");
 function loginCalls(server, appId) {
   let opts;
   if (server) {
     const base = server.replace(/^ws/, "http");
+    if (!isAllowed(base)) {
+      const refuse = async () => {
+        const { LOGIN_BASE_REFUSED } = await import("./chunks/net-messages-O6GE2E4E.js");
+        throw new Error(LOGIN_BASE_REFUSED);
+      };
+      return { requestCode: refuse, completeLogin: refuse, passwordLogin: refuse };
+    }
     opts = { accountBase: base, authBase: base, appId };
   } else {
     opts = { appId };
@@ -8458,7 +8611,7 @@ function inlineEditRefusal(content) {
 }
 
 // src/tui/Root.tsx
-var import_react24 = __toESM(require_react(), 1);
+var import_react23 = __toESM(require_react(), 1);
 
 // src/tui/read-gate.ts
 var import_react4 = __toESM(require_react(), 1);
@@ -8598,40 +8751,11 @@ function useReadGate(role) {
 
 // src/tui/Login.tsx
 var import_react5 = __toESM(require_react(), 1);
-
-// src/tui/theme.ts
-var theme2 = {
-  heading: { bold: true },
-  headingFocused: { bold: true, inverse: true },
-  muted: { dimColor: true },
-  accent: { color: "blue" },
-  selection: { bold: true, inverse: true },
-  error: { color: "red" },
-  warning: { color: "yellow" },
-  success: { color: "green" },
-  link: { color: "blue", underline: true },
-  code: { color: "yellow" }
-};
-var headingTheme = {
-  heading1: { color: "blue", bold: true },
-  heading2: { color: "magenta", bold: true },
-  heading3: { color: "cyan", bold: true }
-};
-function headingStyle(level) {
-  return level <= 1 ? headingTheme.heading1 : level === 2 ? headingTheme.heading2 : headingTheme.heading3;
-}
-
-// src/core/hyperlink.ts
-var SIGNUP_URL = "https://app.simplenote.com/signup/";
-var SIGNUP_LINK = "\x1B]8;;" + SIGNUP_URL + "\x1B\\" + SIGNUP_URL + "\x1B]8;;\x1B\\";
-function signupLink(terminal) {
-  return terminal ? SIGNUP_LINK : SIGNUP_URL;
-}
-
-// src/tui/Login.tsx
 var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
 var hidden = (s) => sanitizeForTerminal(s) !== s;
 var REFUSED = "Email or code has control or hidden characters";
+var CODE_HINT = "email me a code instead (Simplenote may refuse it)";
+var CODE_HINT_ESC = "email me a code instead (Simplenote may refuse it)  Esc: change email";
 function Login({
   width,
   height,
@@ -8646,95 +8770,64 @@ function Login({
   const [password, setPassword] = (0, import_react5.useState)("");
   const [error, setError] = (0, import_react5.useState)("");
   const [pending, setPending] = (0, import_react5.useState)(false);
+  const busy2 = (0, import_react5.useRef)(false);
+  const go = (next) => {
+    setStep(next);
+    setCode("");
+    setPassword("");
+    setError("");
+  };
+  const run = (bad, call, done, failed) => {
+    if (bad) {
+      setError(REFUSED);
+      return;
+    }
+    setError("");
+    setPending(busy2.current = true);
+    call().then(done).catch((err) => {
+      failed();
+      setError(err.message);
+    }).finally(() => setPending(busy2.current = false));
+  };
+  const askCode = () => run(hidden(email), () => requestCode(email.trim()), () => go("code"), () => go("email"));
+  const loggedIn = (token) => onLoggedIn({ email: email.trim(), token });
   use_input_default((input, key) => {
+    if (busy2.current) return;
+    const field = step === "email" ? setEmail : step === "code" ? setCode : setPassword;
     if (key.return) {
       if (step === "email") {
         if (email.trim() === "") return;
-        if (hidden(email)) {
-          setError(REFUSED);
-          return;
-        }
-        setError("");
-        setPending(true);
-        requestCode(email.trim()).then(() => {
-          setStep("code");
-        }).catch((err) => {
-          setError(err.message);
-        }).finally(() => {
-          setPending(false);
-        });
+        if (passwordLogin !== void 0) go("password");
+        else askCode();
       } else if (step === "code") {
         if (code.trim() === "") return;
-        if (hidden(code)) {
-          setError(REFUSED);
-          return;
-        }
-        setError("");
-        setPending(true);
-        completeLogin(email.trim(), code.trim()).then((token) => {
-          onLoggedIn({ email: email.trim(), token });
-        }).catch((err) => {
-          setError(err.message);
-          setCode("");
-        }).finally(() => {
-          setPending(false);
-        });
-      } else if (step === "password") {
+        run(hidden(code), () => completeLogin(email.trim(), code.trim()), loggedIn, () => setCode(""));
+      } else {
         if (password === "") return;
-        if (hidden(email)) {
-          setError(REFUSED);
-          return;
-        }
-        setError("");
-        setPending(true);
-        passwordLogin(email.trim(), password).then((token) => {
-          onLoggedIn({ email: email.trim(), token });
-        }).catch((err) => {
-          setError(err.message);
-          setPassword("");
-        }).finally(() => {
-          setPending(false);
-        });
+        run(hidden(email), () => passwordLogin(email.trim(), password), loggedIn, () => setPassword(""));
       }
       return;
     }
-    if (key.tab) {
-      if (step === "email" && passwordLogin !== void 0 && email.trim() !== "") {
-        setStep("password");
-        setError("");
+    if (passwordLogin !== void 0 && email.trim() !== "") {
+      if (key.tab) {
+        if (step !== "password") go("password");
+        return;
       }
-      return;
+      if (key.ctrl && input === "e") {
+        if (step !== "code") askCode();
+        return;
+      }
     }
     if (key.escape) {
-      if (step === "code") {
-        setStep("email");
-        setCode("");
-        setError("");
-      } else if (step === "password") {
-        setStep("email");
-        setPassword("");
-        setError("");
-      }
+      if (step !== "email") go("email");
       return;
     }
     if (key.backspace || key.delete) {
-      if (step === "email") {
-        setEmail((prev) => prev.slice(0, -1));
-      } else if (step === "code") {
-        setCode((prev) => prev.slice(0, -1));
-      } else if (step === "password") {
-        setPassword((prev) => prev.slice(0, -1));
-      }
+      field((prev) => prev.slice(0, -1));
       return;
     }
-    if (input !== "" && !key.ctrl && !key.meta && !key.tab && !key.escape) {
-      if (step === "email") {
-        setEmail((prev) => prev + input);
-      } else if (step === "code") {
-        setCode((prev) => prev + input);
-      } else if (step === "password") {
-        setPassword((prev) => prev + input);
-      }
+    if (input !== "" && !key.ctrl && !key.meta && !key.tab) {
+      field((prev) => prev + input);
     }
   });
   const signup = signupLink(process.stdout.isTTY === true);
@@ -8745,27 +8838,31 @@ function Login({
         "Email: ",
         sanitizeForTerminal(email)
       ] }),
-      passwordLogin !== void 0 ? (
-        // T70
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { children: "Tab: log in with a password" })
-      ) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme2.muted, children: [
+      passwordLogin !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
+          "Enter: log in with a password  Ctrl+E: ",
+          width >= 100 ? CODE_HINT : "email code"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { ...theme.muted, children: "Simplenote may refuse email codes from this app." })
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme.muted, children: [
         "No account? Sign up at ",
         signup
       ] })
-    ] }) : step === "password" ? (
-      // T70
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-          "Password login for ",
-          sanitizeForTerminal(email)
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-          "Password: ",
-          "*".repeat(password.length)
-        ] })
+    ] }) : step === "password" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
+        "Password login for ",
+        sanitizeForTerminal(email)
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
+        "Password: ",
+        "*".repeat(password.length)
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
+        "Enter: log in  Ctrl+E: ",
+        width >= 100 ? CODE_HINT_ESC : "email code  Esc: back"
       ] })
-    ) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
         "Code sent to ",
         sanitizeForTerminal(email)
@@ -8776,7 +8873,7 @@ function Login({
       ] })
     ] }),
     pending ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { children: "Contacting the server..." }) : null,
-    error !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme2.error, children: [
+    error !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme.error, children: [
       "Error: ",
       sanitizeForTerminal(error)
     ] }) : null
@@ -8784,378 +8881,14 @@ function Login({
 }
 
 // src/tui/App.tsx
-var import_react23 = __toESM(require_react(), 1);
-
-// src/core/keymap.ts
-var keymap = [
-  { key: "j", action: "move_down", description: "Move down" },
-  { key: "k", action: "move_up", description: "Move up" },
-  { key: "Enter", action: "open_note", description: "Open note" },
-  { key: "Tab", action: "next_pane", description: "Next pane" },
-  { key: "q", action: "quit", description: "Quit" },
-  { key: "v", action: "toggle_preview", description: "Toggle rendered markdown preview" },
-  { key: "?", action: "help", description: "Show this help" },
-  { key: "Escape", action: "close", description: "Close overlay / back" },
-  { key: "e", action: "edit_note", description: "Edit in $EDITOR" },
-  { key: "n", action: "new_note", description: "New note" },
-  { key: "g", action: "edit_tags", description: "Edit tags of the selected note" },
-  { key: "w", action: "export_note", description: "Export note to .md" },
-  { key: "b", action: "send_blog", description: "Send to blog as draft" },
-  { key: "L", action: "logout", description: "Log out (asks first)" },
-  { key: "d", action: "trash_note", description: "Move to trash" },
-  { key: "u", action: "restore_note", description: "Restore from trash (trash view)" },
-  { key: "D", action: "delete_forever", description: "Delete forever (trash view)" },
-  { key: "T", action: "toggle_trash", description: "Show trash / all notes" },
-  { key: "E", action: "empty_trash", description: "Empty the trash (trash view)" },
-  { key: "p", action: "toggle_pin", description: "Pin / unpin" },
-  { key: "m", action: "toggle_markdown", description: "Markdown on / off" },
-  { key: "s", action: "cycle_sort", description: "Sort: modified, created, a-z" },
-  { key: "S", action: "reverse_sort", description: "Reverse the sort order" },
-  { key: "/", action: "search", description: "Search notes" },
-  { key: "t", action: "focus_tags", description: "Show / focus the tags pane" },
-  { key: "J", action: "move_tag_down", description: "Move tag down (tags pane)" },
-  { key: "K", action: "move_tag_up", description: "Move tag up (tags pane)" },
-  { key: "R", action: "rename_tag", description: "Rename tag (tags pane)" },
-  { key: "x", action: "delete_tag", description: "Delete tag (tags pane)" },
-  { key: "r", action: "force_sync", description: "Sync now" },
-  { key: "P", action: "toggle_publish", description: "Publish / unpublish" },
-  { key: "y", action: "copy_link", description: "Copy the public link" },
-  { key: "h", action: "history", description: "Note history (Enter restores)" },
-  { key: "c", action: "toggle_check", description: "Tick / untick item (note)" },
-  { key: "a", action: "add_check_item", description: "Add checklist item (note)" },
-  { key: "U", action: "update_snote", description: "Update snote (when offered)" },
-  { key: "i", action: "edit_note_inline", description: "Edit inline (built-in editor)" }
-];
-function keyNameFromEvent(key) {
-  if (key.return) return "Enter";
-  if (key.tab) return "Tab";
-  if (key.escape) return "Escape";
-  if (key.upArrow) return "upArrow";
-  if (key.downArrow) return "downArrow";
-  if (key.leftArrow) return "leftArrow";
-  if (key.rightArrow) return "rightArrow";
-  return null;
-}
-
-// src/tui/Help.tsx
-var import_react6 = __toESM(require_react(), 1);
-
-// src/core/help-sections.ts
-var SECTIONS = [
-  {
-    name: "Navigate",
-    actions: [
-      "move_down",
-      "move_up",
-      "open_note",
-      "next_pane",
-      "search",
-      "toggle_preview",
-      "help",
-      "close"
-    ]
-  },
-  {
-    name: "Notes",
-    actions: [
-      "new_note",
-      "edit_note",
-      "edit_note_inline",
-      "toggle_pin",
-      "toggle_markdown",
-      "history",
-      "toggle_check",
-      "add_check_item",
-      "export_note",
-      "send_blog"
-    ]
-  },
-  {
-    name: "Tags",
-    actions: [
-      "edit_tags",
-      "focus_tags",
-      "move_tag_down",
-      "move_tag_up",
-      "rename_tag",
-      "delete_tag"
-    ]
-  },
-  {
-    name: "Trash",
-    actions: [
-      "trash_note",
-      "restore_note",
-      "delete_forever",
-      "toggle_trash",
-      "empty_trash"
-    ]
-  },
-  {
-    name: "Sync & Sort",
-    actions: [
-      "cycle_sort",
-      "reverse_sort",
-      "force_sync",
-      "toggle_publish",
-      "copy_link"
-    ]
-  },
-  {
-    name: "App",
-    actions: [
-      "quit",
-      "logout",
-      "update_snote"
-    ]
-  }
-];
-
-// src/core/help-layout.ts
-function layoutHelp(cols, rows, editor = "nvim") {
-  const grouped = SECTIONS.map((section) => ({
-    name: section.name,
-    entries: keymap.filter((e) => section.actions.includes(e.action))
-  }));
-  const sectionLines = (groups) => {
-    const lines = [];
-    for (const g of groups) {
-      lines.push(g.name);
-      for (const entry of g.entries) {
-        lines.push(entry.key.padEnd(8) + "  " + entry.description);
-      }
-    }
-    return lines;
-  };
-  const footers = [
-    "Found a bug? Run snote --report to save a report bundle.",
-    "Editing: " + editorFinishHint(editor)
-  ];
-  if (cols >= 100) {
-    const leftLines = sectionLines(grouped.slice(0, 3));
-    const rightLines = sectionLines(grouped.slice(3));
-    const colWidth = Math.floor((cols - 4) / 2);
-    const rowCount = Math.max(leftLines.length, rightLines.length);
-    const mergedRows = [];
-    for (let i = 0; i < rowCount; i++) {
-      const row = (leftLines[i] ?? "").padEnd(colWidth) + (rightLines[i] ?? "");
-      mergedRows.push(row.replace(/\s+$/, ""));
-    }
-    return [
-      "Help - Keyboard Shortcuts",
-      ...mergedRows,
-      ...footers
-    ];
-  }
-  const totalEntryRows = grouped.reduce((sum, g) => sum + g.entries.length, 0);
-  const availableContent = Math.max(1, rows - 4 - grouped.length);
-  const stacked = [];
-  for (const g of grouped) {
-    const maxRows = Math.max(1, Math.round(availableContent * g.entries.length / totalEntryRows));
-    stacked.push(g.name);
-    for (const entry of g.entries.slice(0, maxRows)) {
-      stacked.push(entry.key.padEnd(8) + "  " + entry.description);
-    }
-  }
-  return [
-    "Help - Keyboard Shortcuts",
-    ...stacked,
-    ...footers
-  ];
-}
-
-// src/core/help-list.ts
-function cutLine(s, w) {
-  if (s.length <= w) return s;
-  return w <= 1 ? s.slice(0, Math.max(0, w)) : s.slice(0, w - 1) + "\u2026";
-}
-function helpListLines(editor = "nvim") {
-  const lines = [{ text: "Help - Keyboard Shortcuts", keyLen: 0, bold: true }];
-  for (const section of SECTIONS) {
-    lines.push({ text: section.name, keyLen: 0, bold: true });
-    for (const e of keymap.filter((k) => section.actions.includes(k.action))) {
-      lines.push({ text: e.key.padEnd(8) + "  " + e.description, keyLen: 8 });
-    }
-  }
-  lines.push({ text: "Found a bug? Run snote --report to save a report bundle.", keyLen: 0 });
-  lines.push({ text: "Editing: " + editorFinishHint(editor), keyLen: 0 });
-  return lines;
-}
-function helpListWindow(lines, offset, innerWidth, innerHeight) {
-  const visible = Math.max(1, innerHeight - 1);
-  const start2 = Math.min(Math.max(0, offset), Math.max(0, lines.length - visible));
-  const shown2 = lines.slice(start2, start2 + visible).map((l) => ({ ...l, text: cutLine(l.text, innerWidth) }));
-  const last = start2 + shown2.length;
-  const counter = cutLine(`${start2 + 1}-${last}/${lines.length} j/k scroll`, innerWidth);
-  return { shown: shown2, counter, offset: start2 };
-}
-
-// src/core/help-fit.ts
-function maxFitColumns(width) {
-  return Math.max(0, Math.floor((width - 6) / 23));
-}
-
-// src/tui/Help.tsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-function helpColumns(entries, rows) {
-  const n = Math.max(1, rows);
-  if (entries.length === 0) return [];
-  const result = [];
-  for (let i = 0; i < entries.length; i += n) {
-    result.push(entries.slice(i, i + n));
-  }
-  return result;
-}
-function Section({
-  name,
-  entries,
-  rowWidth,
-  colCount
-}) {
-  const subCols = helpColumns(entries, Math.ceil(entries.length / colCount));
-  const subColWidth = Math.floor(rowWidth / colCount);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { flexDirection: "column", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 1, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { bold: true, children: name }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "row", children: subCols.map((colEntries, ci) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "column", width: subColWidth, children: colEntries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "row", children: (() => {
-      const full = entry.key.padEnd(8) + "  " + entry.description;
-      const sliced = cutLine(full, full.length === subColWidth - 1 ? subColWidth - 2 : subColWidth - 1);
-      const keyLen = Math.min(8, sliced.length);
-      const keyPart = sliced.slice(0, keyLen);
-      const restPart = sliced.slice(keyLen);
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme2.accent, children: keyPart }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: restPart })
-      ] });
-    })() }, entry.action)) }, ci)) })
-  ] });
-}
-function Help({ width, height, entries, editor }) {
-  const [scroll, setScroll] = (0, import_react6.useState)(0);
-  const screenReader = use_is_screen_reader_enabled_default();
-  const withVersion2 = (t) => withVersion(t) + (screenReader ? "  screen-reader mode" : "");
-  const contentRows = Math.max(1, height - 4);
-  const displayEntries = entries ?? keymap;
-  const columns = helpColumns(displayEntries, contentRows);
-  const colWidth = Math.floor((width - 6) / Math.max(1, columns.length));
-  const sectionEntries = SECTIONS.map(
-    (section) => keymap.filter((e) => section.actions.includes(e.action))
-  );
-  const twoCols = width >= 100;
-  const leftSections = twoCols ? sectionEntries.slice(0, 3) : sectionEntries;
-  const rightSections = twoCols ? sectionEntries.slice(3) : [];
-  const sectionCount = twoCols ? 3 : SECTIONS.length;
-  const innerWidth = Math.max(1, width - 6);
-  const editorHint = editorFinishHint(editor ?? "nvim");
-  const footerRows = [
-    "Found a bug? Run snote --report to save a report bundle.",
-    "Editing: " + editorHint
-  ].reduce((n, l) => n + Math.ceil(l.length / innerWidth), 0);
-  const availableContent = Math.max(1, height - 3 - footerRows - sectionCount);
-  const rowsAt = (n) => (twoCols ? [sectionEntries.slice(0, 3), sectionEntries.slice(3)] : [sectionEntries]).reduce(
-    (m, group) => Math.max(m, group.reduce((sum, s) => sum + Math.ceil(s.length / n), 0)),
-    0
-  );
-  let sectionCols = 1;
-  while (sectionCols < 4 && rowsAt(sectionCols) > availableContent) sectionCols++;
-  const sectionRowWidth = twoCols ? width - 4 : innerWidth;
-  const sectioned = width >= 100 && height >= 30 || width >= 80 && height >= 24 || width >= 50 && width < 100 && height >= 30 && sectionCols <= maxFitColumns(width);
-  const list = entries === void 0 && !sectioned;
-  const listLines = list ? helpListLines(editor ?? "nvim").map((l, i) => i === 0 ? { ...l, text: withVersion2(l.text) } : l) : [];
-  const win = helpListWindow(listLines, scroll, Math.max(1, width - 2), Math.max(1, height - 2));
-  use_input_default(
-    (input, key) => {
-      const top = Math.max(0, listLines.length - Math.max(1, height - 3));
-      if (input === "j" || key.downArrow) setScroll((s) => Math.min(top, s + 1));
-      else if (input === "k" || key.upArrow) setScroll((s) => Math.max(0, s - 1));
-    },
-    { isActive: list }
-  );
-  const wide = entries === void 0 && !list && width >= 100 && height >= 30;
-  const wideLines = wide ? layoutHelp(width, height, editor ?? "nvim") : [];
-  const flatContent = /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { flexDirection: "column", width, height, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { bold: true, children: withVersion2("Help - Keyboard Shortcuts") }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "row", paddingX: 2, children: columns.map((colEntries, ci) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "column", width: colWidth, children: colEntries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "row", children: (() => {
-      const full = entry.key.padEnd(8) + "  " + entry.description;
-      const sliced = full.slice(0, colWidth - 1);
-      const keyLen = Math.min(8, sliced.length);
-      const keyPart = sliced.slice(0, keyLen);
-      const restPart = sliced.slice(keyLen);
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme2.accent, children: keyPart }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: restPart })
-      ] });
-    })() }, entry.action)) }, ci)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: "Found a bug? Run snote --report to save a report bundle." }) })
-  ] });
-  const narrow = entries === void 0 && !list && height < 30;
-  const narrowCols = narrow ? helpColumns(displayEntries, Math.ceil(displayEntries.length / 2)) : [];
-  const narrowColWidth = narrow ? Math.floor((width - 6) / 2) : 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-    Box_default,
-    {
-      flexDirection: "column",
-      width,
-      height: wide ? Math.min(height, wideLines.length + 2) : height,
-      borderStyle: "single",
-      borderTop: !wide || height >= wideLines.length + 1,
-      borderBottom: !wide || height >= wideLines.length + 2,
-      children: list ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        win.shown.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { bold: l.bold, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme2.accent, children: l.text.slice(0, l.keyLen) }),
-          l.text.slice(l.keyLen)
-        ] }, i)),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: win.counter })
-      ] }) : wide ? wideLines.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: i === 0 ? withVersion2(line) : line }, i)) : narrow ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { bold: true, children: withVersion2("Help - Keyboard Shortcuts") }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "row", paddingX: 2, children: narrowCols.map((colEntries, ci) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "column", width: narrowColWidth, children: colEntries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { flexDirection: "row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme2.accent, children: entry.key.padEnd(8) }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: cutLine(entry.description, narrowColWidth - 9) })
-        ] }, entry.action)) }, ci)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: "Found a bug? Run snote --report to save a report bundle." }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { children: [
-          "Editing: ",
-          editorHint
-        ] }) })
-      ] }) : entries !== void 0 ? flatContent : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { bold: true, children: withVersion2("Help - Keyboard Shortcuts") }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { flexDirection: twoCols ? "row" : "column", paddingX: 2, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "column", children: leftSections.map((sec, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-            Section,
-            {
-              name: SECTIONS[i].name,
-              entries: sec,
-              rowWidth: sectionRowWidth,
-              colCount: sectionCols
-            },
-            SECTIONS[i].name
-          )) }),
-          rightSections.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexDirection: "column", children: rightSections.map((sec, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-            Section,
-            {
-              name: SECTIONS[i + 3].name,
-              entries: sec,
-              rowWidth: sectionRowWidth,
-              colCount: sectionCols
-            },
-            SECTIONS[i + 3].name
-          )) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { children: "Found a bug? Run snote --report to save a report bundle." }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { paddingX: 2, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { children: [
-          "Editing: ",
-          editorHint
-        ] }) })
-      ] })
-    }
-  );
-}
+var import_react22 = __toESM(require_react(), 1);
 
 // src/tui/BottomArea.tsx
-var import_react11 = __toESM(require_react(), 1);
-import { join as join16 } from "node:path";
+var import_react10 = __toESM(require_react(), 1);
+import { join as join14 } from "node:path";
 
 // src/tui/TagEditor.tsx
-var import_react7 = __toESM(require_react(), 1);
+var import_react6 = __toESM(require_react(), 1);
 
 // src/tui/tag-input.ts
 function suggestTag(input, allTags, tags2) {
@@ -9210,9 +8943,9 @@ function tagInputStep(text, input, key, tags2, allTags) {
 }
 
 // src/tui/TagEditor.tsx
-var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
 function TagEditor({ tags: tags2, allTags, onAdd, onRemove, onClose }) {
-  const [text, setText] = (0, import_react7.useState)("");
+  const [text, setText] = (0, import_react6.useState)("");
   const suggestion = suggestTag(text, allTags, tags2);
   use_input_default((input, key) => {
     const pasted = splitPastedInput(input);
@@ -9240,15 +8973,15 @@ function TagEditor({ tags: tags2, allTags, onAdd, onRemove, onClose }) {
   display += text === "" ? "+ type to add" : "+ ";
   if (suggestion) {
     const restOfSuggestion = sanitizeForTerminal(suggestion.slice(text.length));
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Box_default, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Text, { bold: true, inverse: true, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { bold: true, inverse: true, children: [
         display,
         sanitizeForTerminal(text)
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Text, { ...theme2.muted, children: restOfSuggestion })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme.muted, children: restOfSuggestion })
     ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Text, { bold: true, inverse: true, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { bold: true, inverse: true, children: [
     display,
     sanitizeForTerminal(text)
   ] }) });
@@ -9263,7 +8996,7 @@ function useListPaste(active, onIgnored) {
 }
 
 // src/tui/StatusBar.tsx
-var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
 function fit(parts, width) {
   const total = parts.reduce((n, p) => n + p.text.length, 0);
   if (total <= width) return parts;
@@ -9282,18 +9015,18 @@ function fit(parts, width) {
   return out;
 }
 function StatusBar({ connected, word, count, width, label, pending, reason, synced }) {
-  const shown2 = connected ? "connected" : word && word !== "connected" ? word : "offline";
+  const shown = connected ? "connected" : word && word !== "connected" ? word : "offline";
   const parts = [
-    { text: "[", role: theme2.muted },
-    { text: shown2, role: connected ? theme2.success : theme2.error },
-    { text: "]", role: theme2.muted },
+    { text: "[", role: theme.muted },
+    { text: shown, role: connected ? theme.success : theme.error },
+    { text: "]", role: theme.muted },
     { text: " " },
-    { text: `${count} ${count === 1 ? "note" : "notes"}`, role: theme2.muted }
+    { text: `${count} ${count === 1 ? "note" : "notes"}`, role: theme.muted }
   ];
-  if (pending && pending > 0) parts.push({ text: ` ${pending} pending${connected ? "" : " (no sync)"}`, role: theme2.warning });
-  if (label) parts.push({ text: ` ${label}`, role: theme2.warning });
+  if (pending && pending > 0) parts.push({ text: ` ${pending} pending${connected ? "" : " (no sync)"}`, role: theme.warning });
+  if (label) parts.push({ text: ` ${label}`, role: theme.warning });
   const dim = parts[0].role;
-  const segs = [reason && { text: reason, role: theme2.error }, synced && { text: synced, role: dim }];
+  const segs = [reason && { text: reason, role: theme.error }, synced && { text: synced, role: dim }];
   const room = () => width - parts.reduce((n, p) => n + p.text.length, 0) - segs.reduce((n, p) => n + (p ? p.text.length + 3 : 0), 0);
   if (room() < 0) segs[1] = void 0;
   if (room() < 0) segs[0] = void 0;
@@ -9301,11 +9034,11 @@ function StatusBar({ connected, word, count, width, label, pending, reason, sync
   const tag = statusTag();
   const gap = width - parts.reduce((n, p) => n + p.text.length, 0) - tag.length;
   if (tag && width >= 80 && gap >= 1) parts.push({ text: " ".repeat(gap) }, { text: tag });
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Box_default, { children: fit(parts, width).map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { ...p.role, children: p.text }, i)) });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Box_default, { children: fit(parts, width).map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Text, { ...p.role, children: p.text }, i)) });
 }
 
 // src/tui/Prompt.tsx
-var import_react8 = __toESM(require_react(), 1);
+var import_react7 = __toESM(require_react(), 1);
 
 // src/core/cells.ts
 var TAB_WIDTH = 4;
@@ -9488,12 +9221,12 @@ function caretMove(value, caret, input, key, width) {
 }
 
 // src/tui/Prompt.tsx
-var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 function Prompt({ label, initial, onSubmit, onCancel, onKeep }) {
-  const [text, setText] = import_react8.default.useState(initial);
-  const [caret, setCaret] = import_react8.default.useState(initial.length);
-  const textRef = import_react8.default.useRef(text);
-  const caretRef = import_react8.default.useRef(initial.length);
+  const [text, setText] = import_react7.default.useState(initial);
+  const [caret, setCaret] = import_react7.default.useState(initial.length);
+  const textRef = import_react7.default.useRef(text);
+  const caretRef = import_react7.default.useRef(initial.length);
   const write = (next2, at) => {
     textRef.current = next2;
     caretRef.current = at;
@@ -9556,14 +9289,14 @@ function Prompt({ label, initial, onSubmit, onCancel, onKeep }) {
     handle(input, key);
   });
   const next = caretMove(text, caret, "", { rightArrow: true }, 0)?.caret ?? caret;
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Box_default, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Text, { bold: true, inverse: true, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Box_default, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { bold: true, inverse: true, children: [
       label,
       ": "
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(0, caret)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { bold: true, children: sanitizeForTerminal(text.slice(caret, next)) || " " }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(next)) })
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(0, caret)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, children: sanitizeForTerminal(text.slice(caret, next)) || " " }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(next)) })
   ] });
 }
 function Confirm({ question, onYes, onNo, destructive }) {
@@ -9582,10 +9315,10 @@ function Confirm({ question, onYes, onNo, destructive }) {
       return;
     }
   });
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Box_default, { children: destructive ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Text, { bold: true, ...theme2.error, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Box_default, { children: destructive ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { bold: true, ...theme.error, children: [
     question,
     " y/n"
-  ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Text, { children: [
+  ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { children: [
     question,
     " y/n"
   ] }) });
@@ -9649,8 +9382,8 @@ var deleteTagHandlers = (store, tagDialog, setTagDialog) => {
 };
 
 // src/tui/blog-send-ask.ts
-var import_react9 = __toESM(require_react(), 1);
-import { existsSync as existsSync8 } from "node:fs";
+var import_react8 = __toESM(require_react(), 1);
+import { existsSync as existsSync7 } from "node:fs";
 var bsm = null;
 var FAIL = "send to blog failed";
 var gen = 0;
@@ -9671,17 +9404,17 @@ function useBlogSendAsk() {
   return cell.current;
 }
 function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
-  const [phase, setPhase] = (0, import_react9.useState)(null);
-  const pending = (0, import_react9.useRef)(null);
-  const [tick, setTick] = (0, import_react9.useState)(0);
-  const noteIdRef = (0, import_react9.useRef)(noteId);
+  const [phase, setPhase] = (0, import_react8.useState)(null);
+  const pending = (0, import_react8.useRef)(null);
+  const [tick, setTick] = (0, import_react8.useState)(0);
+  const noteIdRef = (0, import_react8.useRef)(noteId);
   noteIdRef.current = noteId;
-  const contentRef = (0, import_react9.useRef)(content);
+  const contentRef = (0, import_react8.useRef)(content);
   contentRef.current = content;
-  const boundNoteIdRef = (0, import_react9.useRef)(null);
-  const refused = (0, import_react9.useRef)(false);
-  const opens = (0, import_react9.useRef)([]);
-  import_react9.default.useLayoutEffect(() => {
+  const boundNoteIdRef = (0, import_react8.useRef)(null);
+  const refused = (0, import_react8.useRef)(false);
+  const opens = (0, import_react8.useRef)([]);
+  import_react8.default.useLayoutEffect(() => {
     if (tick === 0) return;
     const next = pending.current;
     if (next === null) return;
@@ -9718,7 +9451,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       void bsr.then((m) => {
         if (m === null) throw new Error(FAIL);
         const force = resend || Boolean(m.loadBlogSend(dir, askedId));
-        return import("./chunks/blog-send-BRRI6APZ.js").then((m2) => m2.sendNoteToBlog({
+        return import("./chunks/blog-send-QCU2EA2H.js").then((m2) => m2.sendNoteToBlog({
           dir,
           noteId: askedId,
           content: captured,
@@ -9728,7 +9461,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       }).then(
         () => setNotice("draft sent to your blog"),
         (error) => {
-          void import("./chunks/blog-send-BRRI6APZ.js").then(
+          void import("./chunks/blog-send-QCU2EA2H.js").then(
             (m) => setNoticeError(m.blogSendFailureNotice(error)),
             () => setNoticeError(FAIL)
           );
@@ -9742,7 +9475,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       return;
     }
     const dir = dataRoot();
-    const configured = existsSync8(`${dir}/blog.json`);
+    const configured = existsSync7(`${dir}/blog.json`);
     boundNoteIdRef.current = noteIdRef.current;
     ++gen;
     if (!configured) return request3({ kind: "token", origin: blogOriginFromEnv(process.env) });
@@ -9767,7 +9500,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
 }
 
 // src/tui/blog-send-dialog.tsx
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var SEND_QUESTION = "Send this note to your blog as a draft?";
 var RESEND_QUESTION = "Already sent as a draft. Send again as a new draft?";
 function BlogSendDialog({
@@ -9776,7 +9509,7 @@ function BlogSendDialog({
   request: request3
 }) {
   if (phase.kind === "origin") {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       Prompt,
       {
         label: "Blog origin",
@@ -9790,14 +9523,14 @@ function BlogSendDialog({
   if (phase.kind === "token") {
     const origin = phase.origin;
     const label = origin === DEFAULT_BLOG_ORIGIN ? "Skryf token (new? skryf.art/register, key: https://skryf.art/settings/keys)" : "Blog token";
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       Prompt,
       {
         label,
         initial: "",
         onSubmit: (token) => {
           const dir = dataRoot();
-          import("./chunks/blog-config-L3LQXKHW.js").then((m) => m.saveBlogConfig(dir, { origin, token })).then(
+          import("./chunks/blog-config-5SS22YJU.js").then((m) => m.saveBlogConfig(dir, { origin, token })).then(
             () => request3({ kind: "send" }),
             (error) => {
               const msg = error instanceof Error ? error.message : "blog setup failed";
@@ -9812,12 +9545,12 @@ function BlogSendDialog({
     );
   }
   const resend = phase.kind === "resend";
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { children: (resend ? RESEND_QUESTION : SEND_QUESTION) + " y/n" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { children: (resend ? RESEND_QUESTION : SEND_QUESTION) + " y/n" }) });
 }
 
 // src/tui/KeyHints.tsx
-var import_react10 = __toESM(require_react(), 1);
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+var import_react9 = __toESM(require_react(), 1);
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
 var LIST_HINTS = [
   { key: "?", label: "Help" },
   { key: "n", label: "New" },
@@ -9864,10 +9597,10 @@ function KeyHints({ context, width, pin }) {
   const withPin = context === "list" && pin ? [...base.slice(0, -1), { key: "p", label: pin }, ...base.slice(-1)] : base;
   const extra = context === "list" ? [{ key: "j/k", label: "Move" }, { key: "\u2190\u2192", label: "Panes" }] : context === "tags" ? [{ key: "Tab/\u2192", label: "Notes" }] : [];
   const hints = visibleHints([...withPin, ...extra], width);
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Box_default, { children: hints.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_react10.default.Fragment, { children: [
-    i > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: "  " }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { ...theme2.accent, children: h.key }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Text, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Box_default, { children: hints.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_react9.default.Fragment, { children: [
+    i > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { children: "  " }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { ...theme.accent, children: h.key }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Text, { children: [
       " ",
       h.label
     ] })
@@ -9875,7 +9608,7 @@ function KeyHints({ context, width, pin }) {
 }
 
 // src/tui/BottomArea.tsx
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
 var itemAskRef = {
   current: { itemAsk: false, setItemAsk: () => {
   }, itemIndex: 0 }
@@ -9913,8 +9646,8 @@ function BottomArea({
   setNoticeError
 }) {
   const { allTagNames, connected, word, reason, synced, noteEntries, inTrash, sortLabelStr, pending } = view;
-  const [, setBlogTick] = (0, import_react11.useState)(0);
-  (0, import_react11.useEffect)(() => {
+  const [, setBlogTick] = (0, import_react10.useState)(0);
+  (0, import_react10.useEffect)(() => {
     let live = true;
     void bsr.then(() => live && setBlogTick((n) => n + 1), () => void 0);
     return () => {
@@ -9922,11 +9655,11 @@ function BottomArea({
     };
   }, []);
   const blogLine = selectedEntry ? bst(dataRoot(), String(selectedEntry.id)) : null;
-  const [itemAsk, setItemAsk] = (0, import_react11.useState)(false);
+  const [itemAsk, setItemAsk] = (0, import_react10.useState)(false);
   itemAskRef.current = { itemAsk, setItemAsk, itemIndex };
-  const [exportAsk, setExportAsk] = (0, import_react11.useState)(false);
+  const [exportAsk, setExportAsk] = (0, import_react10.useState)(false);
   exportAskRef.current = { exportAsk, setExportAsk };
-  const exportPathRef = (0, import_react11.useRef)(null);
+  const exportPathRef = (0, import_react10.useRef)(null);
   const { phase, request: request3 } = useBlogSendAskState(
     selectedEntry ? String(selectedEntry.id) : null,
     selectedEntry?.note.content ?? "",
@@ -9942,7 +9675,7 @@ function BottomArea({
     if (kind === "rename") return sanitizeForTerminal(tagDialog.tagName);
     if (exportPathRef.current === null) {
       const base = exportFileName(selectedEntry?.note.content ?? "");
-      exportPathRef.current = join16(documentsDir(), `${base}.md`);
+      exportPathRef.current = join14(documentsDir(), `${base}.md`);
     }
     return exportPathRef.current;
   };
@@ -9956,8 +9689,8 @@ function BottomArea({
     exportSelectedNote({ selectedEntry: entry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
     closeExport();
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_jsx_runtime8.Fragment, { children: tagEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_jsx_runtime7.Fragment, { children: tagEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       TagEditor,
       {
         tags: boundNoteTags(store),
@@ -9970,9 +9703,9 @@ function BottomArea({
         }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
-  ] }) : tagDialog?.kind === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
+  ] }) : tagDialog?.kind === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       Prompt,
       {
         label: "rename tag",
@@ -9981,8 +9714,8 @@ function BottomArea({
         onCancel: rename.cancel
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
-  ] }) : tagDialog?.kind === "delete" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
+  ] }) : tagDialog?.kind === "delete" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Confirm,
     {
       question: "delete tag " + sanitizeForTerminal(tagDialog.tagName) + "?",
@@ -9990,8 +9723,8 @@ function BottomArea({
       onNo: deleteTag.no,
       destructive: true
     }
-  ) : itemAsk ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  ) : itemAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       Prompt,
       {
         label: "new check item",
@@ -10003,9 +9736,9 @@ function BottomArea({
         }
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
-  ] }) : exportAsk ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
+  ] }) : exportAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       Prompt,
       {
         label: "export",
@@ -10015,8 +9748,8 @@ function BottomArea({
         onKeep: () => finishExport(entryIfBound(selectedEntry), initialFor("export"))
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: "editing", width })
-  ] }) : phase ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
+  ] }) : phase ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     BlogSendDialog,
     {
       phase,
@@ -10025,7 +9758,7 @@ function BottomArea({
     }
   ) : logoutAsk ? unsentCount(store) > 0 || keptElsewhere() > 0 ? (() => {
     const unsynced = unsentCount(store);
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
       Prompt,
       {
         label: "log out: " + logoutWarning(unsynced, keptElsewhere()) + " Please type 'logout' to confirm",
@@ -10034,7 +9767,7 @@ function BottomArea({
         onCancel: logout3.no
       }
     );
-  })() : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  })() : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Confirm,
     {
       question: "log out and delete local data?",
@@ -10042,7 +9775,7 @@ function BottomArea({
       onNo: logout3.no,
       destructive: true
     }
-  ) : emptyAsk ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  ) : emptyAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
     Prompt,
     {
       label: "empty trash (" + emptyAsk + " notes) - type 'empty' to confirm",
@@ -10050,38 +9783,38 @@ function BottomArea({
       onSubmit: emptyTrash2.submit,
       onCancel: emptyTrash2.no
     }
-  ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-    blogLine ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { children: blogLine }) : null,
+  ) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    blogLine ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: blogLine }) : null,
     selectedEntry && (() => {
       const sl = sharedLine(selectedEntry.note);
-      return sl ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { children: sl }) : null;
+      return sl ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: sl }) : null;
     })(),
-    selectedEntry && selectedEntry.note.systemTags?.includes("published") ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Text, { children: [
+    selectedEntry && selectedEntry.note.systemTags?.includes("published") ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Text, { children: [
       "published: " + (publishLink(selectedEntry.note) ?? "waiting for link"),
       copyResult?.noteId === selectedEntry.id ? copyResult.ok ? " (copied)" : " (copy failed)" : ""
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(KeyHints, { context: tagsFocused ? "tags" : inTrash ? "trash" : "list", width, pin: selectedEntry ? selectedEntry.note.systemTags.includes("pinned") ? "Unpin" : "Pin" : void 0 }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(StatusBar, { connected, word, reason, synced, count: noteEntries.length, width, label: inTrash ? sortLabelStr && sortLabelStr !== "sort: modified" ? "trash  " + sortLabelStr : "trash" : sortLabelStr && sortLabelStr !== "sort: modified" ? sortLabelStr : void 0, pending })
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: tagsFocused ? "tags" : inTrash ? "trash" : "list", width, pin: selectedEntry ? selectedEntry.note.systemTags.includes("pinned") ? "Unpin" : "Pin" : void 0 }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(StatusBar, { connected, word, reason, synced, count: noteEntries.length, width, label: inTrash ? sortLabelStr && sortLabelStr !== "sort: modified" ? "trash  " + sortLabelStr : "trash" : sortLabelStr && sortLabelStr !== "sort: modified" ? sortLabelStr : void 0, pending })
   ] }) });
 }
 
 // src/tui/Divider.tsx
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 function Divider({ height }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Box_default, { width: 1, height, flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...theme2.muted, children: Array.from({ length: Math.max(0, height) }, () => "\u2502").join("\n") }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Box_default, { width: 1, height, flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { ...theme.muted, children: Array.from({ length: Math.max(0, height) }, () => "\u2502").join("\n") }) });
 }
 
 // src/tui/PaneHeading.tsx
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
 function PaneHeading({ label, focused = false, width }) {
   if (focused && width !== void 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Box_default, { height: 1, overflow: "hidden", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...theme2.headingFocused, ...theme2.accent, children: label.padEnd(width) }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Box_default, { height: 1, overflow: "hidden", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...theme.headingFocused, ...theme.accent, children: label.padEnd(width) }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...focused ? theme2.headingFocused : { ...theme2.accent, ...theme2.heading }, children: label });
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...focused ? theme.headingFocused : { ...theme.accent, ...theme.heading }, children: label });
 }
 
 // src/tui/TagPane.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
 function TagPane({
   tags: tags2,
   selectedIndex,
@@ -10103,24 +9836,24 @@ function TagPane({
     if (idx === moreBelowSlot && idx !== moreAboveSlot) return "\u2026 " + hiddenBelow + " more";
     return sanitizeForTerminal(String(tag ?? ""));
   });
-  const content = /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { flexDirection: "column", width, height, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(PaneHeading, { label: "Tags", focused, width: divider ? width - 1 : width }),
+  const content = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "column", width, height, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PaneHeading, { label: "Tags", focused, width: divider ? width - 1 : width }),
     labels.map((label, idx) => {
       const actualIndex = visibleStart + idx;
       const isSelected = actualIndex === selectedIndex;
       const isMore = idx === moreAboveSlot || idx === moreBelowSlot && idx !== moreAboveSlot;
       const isSystem = actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2;
-      const labelStyle = isSelected ? focused ? { ...theme2.selection, ...theme2.accent } : theme2.accent : isSystem && !isMore ? theme2.muted : {};
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { children: [
-        isMore ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "\xA0" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...focused ? { ...theme2.selection, ...theme2.accent } : { bold: true }, children: ">" }) : actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "\xB7" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: " " }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...labelStyle, children: label.length > width - 2 ? label.slice(0, width - 3) + "\u2026" : label })
+      const labelStyle = isSelected ? focused ? { ...theme.selection, ...theme.accent } : theme.accent : isSystem && !isMore ? theme.muted : {};
+      return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { children: [
+        isMore ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: "\xA0" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...focused ? { ...theme.selection, ...theme.accent } : { bold: true }, children: ">" }) : actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: "\xB7" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: " " }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...labelStyle, children: label.length > width - 2 ? label.slice(0, width - 3) + "\u2026" : label })
       ] }, actualIndex);
     })
   ] });
   if (divider) {
-    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { flexDirection: "row", width, height, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { flexDirection: "column", width: width - 1, height, children: content }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Divider, { height })
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "row", width, height, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Box_default, { flexDirection: "column", width: width - 1, height, children: content }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Divider, { height })
     ] });
   }
   return content;
@@ -10183,7 +9916,7 @@ function noteRow(note, width, query) {
 }
 
 // src/tui/NoteList.tsx
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
 function listColWidth(width) {
   return Math.min(Math.floor(width * 0.4), 60);
 }
@@ -10214,27 +9947,27 @@ function NoteList({
     maxStart
   );
   const visibleEnd = Math.min(notes2.length, visibleStart + visibleCount);
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(PaneHeading, { label: "Notes", focused, width: colWidth }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { flexDirection: "column", height: bodyHeight, children: notes2.slice(visibleStart, visibleEnd).map((note, idx) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(PaneHeading, { label: "Notes", focused, width: colWidth }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { flexDirection: "column", height: bodyHeight, children: notes2.slice(visibleStart, visibleEnd).map((note, idx) => {
       const actualIndex = visibleStart + idx;
       const isSelected = actualIndex === selectedIndex;
       const { title, marker, previewLines } = noteRow(note, colWidth, query);
       const lines = [];
       if (labelExists && actualIndex === 0) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { wrap: "truncate", ...theme2.muted, children: "Pinned" }, "pinned-label")
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "Pinned" }, "pinned-label")
         );
       }
       if (isBoundary(notes2, actualIndex)) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { wrap: "truncate", ...theme2.muted, children: "\u2500".repeat(colWidth - 2) }, `rule-${idx}`)
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "\u2500".repeat(colWidth - 2) }, `rule-${idx}`)
         );
       }
       lines.push(
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { children: [
-          isSelected && focused ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { ...theme2.selection, ...theme2.accent, children: ">" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { bold: true, ...theme2.accent, children: ">" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: " " }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Text, { ...isSelected && focused ? theme2.selection : theme2.heading, ...isSelected ? theme2.accent : {}, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { children: [
+          isSelected && focused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...theme.selection, ...theme.accent, children: ">" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { bold: true, ...theme.accent, children: ">" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: " " }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Text, { ...isSelected && focused ? theme.selection : theme.heading, ...isSelected ? theme.accent : {}, children: [
             title,
             marker
           ] })
@@ -10242,17 +9975,17 @@ function NoteList({
       );
       for (let p = 0; p < previewLines.length; p++) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { marginLeft: 4, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { ...theme2.muted, children: previewLines[p] }) }, `preview-${idx}-${p}`)
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { marginLeft: 4, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...theme.muted, children: previewLines[p] }) }, `preview-${idx}-${p}`)
         );
       }
-      lines.push(/* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: " " }, `blank-${idx}`));
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { flexDirection: "column", children: lines }, idx);
+      lines.push(/* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: " " }, `blank-${idx}`));
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { flexDirection: "column", children: lines }, idx);
     }) })
   ] });
 }
 
 // src/tui/History.tsx
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
 function History({
   rows,
   selectedIndex,
@@ -10270,16 +10003,16 @@ function History({
     }
     return text;
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(PaneHeading, { label: "History", focused: true, width: colWidth }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Box_default, { flexDirection: "column", children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: loading ? "loading..." : "no earlier versions" }) }) : rows.slice(visibleStart, visibleEnd).map((row, idx) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(PaneHeading, { label: "History", focused: true, width: colWidth }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { flexDirection: "column", children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: loading ? "loading..." : "no earlier versions" }) }) : rows.slice(visibleStart, visibleEnd).map((row, idx) => {
       const actualIndex = visibleStart + idx;
       const isSelected = actualIndex === selectedIndex;
       const truncated = truncate(row);
-      return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Box_default, { children: [
-        isSelected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { bold: true, children: ">" }),
-        !isSelected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: " " }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: truncated })
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { children: [
+        isSelected && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { bold: true, children: ">" }),
+        !isSelected && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: " " }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: truncated })
       ] }, idx);
     }) })
   ] });
@@ -10385,7 +10118,7 @@ function bodyRowSpans(lines, rows) {
 }
 
 // src/tui/md-row.tsx
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
 function glyphOf(text) {
   if (text.startsWith("\u2610")) return { char: "\u2610", end: 1 };
   if (text.startsWith("\u2611")) return { char: "\u2611", end: 1 };
@@ -10405,7 +10138,7 @@ function bodyPieces(text, spans, glyphEnd) {
   for (const span of clip(spans, glyphEnd)) {
     if (span.start > cursor) pieces.push(text.slice(cursor, span.start));
     pieces.push(
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...span.kind === "link" ? theme2.link : theme2.code, children: text.slice(span.start, span.end) }, pieces.length)
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { ...span.kind === "link" ? theme.link : theme.code, children: text.slice(span.start, span.end) }, pieces.length)
     );
     cursor = span.end;
   }
@@ -10414,17 +10147,17 @@ function bodyPieces(text, spans, glyphEnd) {
 }
 function MdRowText({ text, spans }) {
   const glyph = glyphOf(text);
-  if (!glyph) return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: bodyPieces(text, spans, 0) });
-  const glyphStyle = glyph.char === "\u2611" ? theme2.success : theme2.muted;
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: " " }, "sp"),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...glyphStyle, children: glyph.char }, "g"),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: bodyPieces(text, spans, glyph.end) }, "b")
+  if (!glyph) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: bodyPieces(text, spans, 0) });
+  const glyphStyle = glyph.char === "\u2611" ? theme.success : theme.muted;
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: " " }, "sp"),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { ...glyphStyle, children: glyph.char }, "g"),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: bodyPieces(text, spans, glyph.end) }, "b")
   ] });
 }
 
 // src/tui/Preview.tsx
-var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
 function previewColWidth(width) {
   return Math.min(Math.floor(width * 0.6) - 1, 100);
 }
@@ -10435,17 +10168,17 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
   const previewHeight = height - 2;
   const colWidth = previewColWidth(width);
   if (!note) {
-    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Box_default, { flexDirection: "row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Divider, { height: previewHeight }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Divider, { height: previewHeight }),
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
         Box_default,
         {
           flexDirection: "column",
           height: previewHeight,
           width: colWidth,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(PaneHeading, { label: "Preview", focused, width: colWidth }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Text, { children: "Select a note to preview" }) })
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PaneHeading, { label: "Preview", focused, width: colWidth }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: "Select a note to preview" }) })
           ]
         }
       )
@@ -10513,10 +10246,10 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
     });
   }
   const visibleRows = rows.slice(start2, start2 + avail);
-  const titleText = /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(PaneHeading, { label: "Preview: " + title, focused, width: colWidth });
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Box_default, { flexDirection: "row", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Divider, { height: previewHeight }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+  const titleText = /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PaneHeading, { label: "Preview: " + title, focused, width: colWidth });
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "row", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Divider, { height: previewHeight }),
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
       Box_default,
       {
         flexDirection: "column",
@@ -10524,18 +10257,18 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
         width: colWidth,
         children: [
           titleText,
-          shownTags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Text, { children: shownTags.map((t) => "#" + t).join(" ") }) : null,
-          inTrash ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Text, { children: " " }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(Text, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Text, { ...theme2.accent, children: "g" }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Text, { ...theme2.muted, children: " add tag" })
+          shownTags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: shownTags.map((t) => "#" + t).join(" ") }) : null,
+          inTrash ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: " " }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Text, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.accent, children: "g" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.muted, children: " add tag" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", children: visibleRows.map((row, idx) => {
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { flexDirection: "column", children: visibleRows.map((row, idx) => {
             const gutter = gutterRows[start2 + idx] ?? "";
             const rowText = row.text || " ";
             const isHeading = bodyHeadingFlags[row.line] ?? false;
             const level = levels[row.line] ?? 0;
             const spans = rowSpansByRow[start2 + idx] ?? [];
-            return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               Text,
               {
                 bold: isHeading,
@@ -10543,7 +10276,7 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
                 wrap: "truncate",
                 children: [
                   gutter,
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(MdRowText, { text: rowText, spans })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MdRowText, { text: rowText, spans })
                 ]
               },
               idx
@@ -10556,11 +10289,11 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
 }
 
 // src/tui/InlineEditor.tsx
-var import_react18 = __toESM(require_react(), 1);
+var import_react17 = __toESM(require_react(), 1);
 
 // node_modules/react-ink-textarea/dist/TextArea.js
-var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
-var import_react16 = __toESM(require_react(), 1);
+var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+var import_react15 = __toESM(require_react(), 1);
 
 // node_modules/react-ink-textarea/dist/constants.js
 var DEFAULT_CURSOR_INTERVAL = 500;
@@ -10982,16 +10715,16 @@ var getCursorFromLineColumn = (value, line, column) => {
 };
 
 // node_modules/react-ink-textarea/dist/hooks/useCursorState.js
-var import_react12 = __toESM(require_react(), 1);
+var import_react11 = __toESM(require_react(), 1);
 var normalizeNewlines = (s) => s.indexOf("\r") === -1 ? s : s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 var useCursorState = ({ controlledValue, controlledPosition, onChange, onCursorAttempt }) => {
   const isControlled = controlledValue !== void 0;
-  const [internalValue, setInternalValue] = (0, import_react12.useState)("");
-  const [internalCursor, setInternalCursor] = (0, import_react12.useState)(0);
+  const [internalValue, setInternalValue] = (0, import_react11.useState)("");
+  const [internalCursor, setInternalCursor] = (0, import_react11.useState)(0);
   const rawValue = isControlled ? controlledValue : internalValue;
   const value = normalizeNewlines(rawValue);
-  const valueRef = (0, import_react12.useRef)(value);
-  (0, import_react12.useEffect)(() => {
+  const valueRef = (0, import_react11.useRef)(value);
+  (0, import_react11.useEffect)(() => {
     valueRef.current = value;
   }, [value]);
   const processExternalPosition = () => {
@@ -11007,8 +10740,8 @@ var useCursorState = ({ controlledValue, controlledPosition, onChange, onCursorA
     };
   };
   const { cursor, wasClamped } = processExternalPosition();
-  const lastClampDispatchRef = (0, import_react12.useRef)(null);
-  (0, import_react12.useEffect)(() => {
+  const lastClampDispatchRef = (0, import_react11.useRef)(null);
+  (0, import_react11.useEffect)(() => {
     if (!wasClamped)
       return;
     if (lastClampDispatchRef.current === cursor)
@@ -11037,12 +10770,12 @@ var useCursorState = ({ controlledValue, controlledPosition, onChange, onCursorA
 };
 
 // node_modules/react-ink-textarea/dist/hooks/useUndo.js
-var import_react13 = __toESM(require_react(), 1);
+var import_react12 = __toESM(require_react(), 1);
 var useUndo = ({ maxUndo, undoGroupDelay }) => {
-  const undoStack = (0, import_react13.useRef)([]);
-  const redoStack = (0, import_react13.useRef)([]);
-  const lastMutationTime = (0, import_react13.useRef)(0);
-  const lastMutationType = (0, import_react13.useRef)(null);
+  const undoStack = (0, import_react12.useRef)([]);
+  const redoStack = (0, import_react12.useRef)([]);
+  const lastMutationTime = (0, import_react12.useRef)(0);
+  const lastMutationType = (0, import_react12.useRef)(null);
   const pushCapped = (stack, entry) => {
     if (stack.length >= maxUndo) {
       stack.shift();
@@ -11083,13 +10816,13 @@ var useUndo = ({ maxUndo, undoGroupDelay }) => {
 };
 
 // node_modules/react-ink-textarea/dist/hooks/useCursorBlink.js
-var import_react14 = __toESM(require_react(), 1);
+var import_react13 = __toESM(require_react(), 1);
 var useCursorBlink = ({ isActive, cursorInterval, typingPause, disableCursorBlink }) => {
-  const [cursorVisible, setCursorVisible] = (0, import_react14.useState)(true);
-  const blinkIntervalRef = (0, import_react14.useRef)(null);
-  const typingTimeoutRef = (0, import_react14.useRef)(null);
-  const isActiveRef = (0, import_react14.useRef)(isActive);
-  (0, import_react14.useEffect)(() => {
+  const [cursorVisible, setCursorVisible] = (0, import_react13.useState)(true);
+  const blinkIntervalRef = (0, import_react13.useRef)(null);
+  const typingTimeoutRef = (0, import_react13.useRef)(null);
+  const isActiveRef = (0, import_react13.useRef)(isActive);
+  (0, import_react13.useEffect)(() => {
     isActiveRef.current = isActive;
   }, [isActive]);
   const clearAll = () => {
@@ -11102,7 +10835,7 @@ var useCursorBlink = ({ isActive, cursorInterval, typingPause, disableCursorBlin
       typingTimeoutRef.current = null;
     }
   };
-  (0, import_react14.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     if (!isActive || disableCursorBlink) {
       clearAll();
       setCursorVisible(true);
@@ -11427,11 +11160,11 @@ var useKeyboardInput = ({ isActive, value, cursor, keybindings, autoNewLineLimit
 };
 
 // node_modules/react-ink-textarea/dist/hooks/useViewport.js
-var import_react15 = __toESM(require_react(), 1);
+var import_react14 = __toESM(require_react(), 1);
 var useViewport = ({ rowCount, viewportLines, cursorRowIndex }) => {
-  const [scrollOffset, setScrollOffset] = (0, import_react15.useState)(0);
+  const [scrollOffset, setScrollOffset] = (0, import_react14.useState)(0);
   const cap = Number.isFinite(viewportLines) ? Math.max(1, viewportLines) : Number.POSITIVE_INFINITY;
-  (0, import_react15.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     if (!Number.isFinite(cap)) {
       if (scrollOffset !== 0)
         setScrollOffset(0);
@@ -11512,7 +11245,7 @@ var renderRowBody = ({ chunk, chunkAbsStart, cursorPos, cursorVisible, isCursorA
     if (buf.length === 0)
       return;
     const props = propsForKey(bufKey);
-    nodes.push((0, import_jsx_runtime16.jsx)(Text, { ...props, children: buf }, `s${segIdx++}`));
+    nodes.push((0, import_jsx_runtime15.jsx)(Text, { ...props, children: buf }, `s${segIdx++}`));
     buf = "";
     bufKey = null;
   };
@@ -11564,7 +11297,7 @@ var renderRowBody = ({ chunk, chunkAbsStart, cursorPos, cursorVisible, isCursorA
   return nodes;
 };
 var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineSuffix, cursorInterval = DEFAULT_CURSOR_INTERVAL, typingPause = DEFAULT_TYPING_PAUSE, maxUndo = DEFAULT_MAX_UNDO, undoGroupDelay = DEFAULT_UNDO_GROUP_DELAY, autoNewLineLimit = DEFAULT_AUTO_NEW_LINE_LIMIT, highlightActiveLine = false, activeLineColor = void 0, disableArrowNavigation = false, disableCursorBlink = false, value: controlledValue, cursorPosition: controlledPosition, onChange, onCursorChange, onFirstLineUp, onLastLineDown, onFirstCharacterLeft, onLastCharacterRight, onTab, initialLineCount = DEFAULT_INITIAL_LINE_COUNT, viewportLines, tabWidth = DEFAULT_TAB_WIDTH, onDimensions, showInvisibles = false, styles, labels, keybindings }) => {
-  const resolvedKeybindings = (0, import_react16.useMemo)(() => {
+  const resolvedKeybindings = (0, import_react15.useMemo)(() => {
     const merged = {
       ...DEFAULT_KEYBINDINGS,
       ...keybindings ?? {}
@@ -11575,10 +11308,10 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     }
     return merged;
   }, [keybindings, disableArrowNavigation]);
-  const resolvedStyles = (0, import_react16.useMemo)(() => resolveStyles(styles), [styles]);
-  const textProps = (0, import_react16.useMemo)(() => styleToTextProps(resolvedStyles.text), [resolvedStyles.text]);
-  const invisibleProps = (0, import_react16.useMemo)(() => styleToTextProps(resolvedStyles.invisibleCharacter), [resolvedStyles.invisibleCharacter]);
-  const labelTextProps = (0, import_react16.useMemo)(() => {
+  const resolvedStyles = (0, import_react15.useMemo)(() => resolveStyles(styles), [styles]);
+  const textProps = (0, import_react15.useMemo)(() => styleToTextProps(resolvedStyles.text), [resolvedStyles.text]);
+  const invisibleProps = (0, import_react15.useMemo)(() => styleToTextProps(resolvedStyles.invisibleCharacter), [resolvedStyles.invisibleCharacter]);
+  const labelTextProps = (0, import_react15.useMemo)(() => {
     const out = {};
     for (const [k, v] of Object.entries(resolvedStyles.byLabel)) {
       out[k] = styleToTextProps(v);
@@ -11595,7 +11328,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     newline: !!showInvisibles.newline
   };
   const showAnyInvisible = inv.space || inv.tab || inv.newline;
-  const dispatchCursorRef = (0, import_react16.useRef)(null);
+  const dispatchCursorRef = (0, import_react15.useRef)(null);
   const { value, cursor, setValue, setCursor } = useCursorState({
     controlledValue,
     controlledPosition,
@@ -11604,7 +11337,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
       dispatchCursorRef.current?.(newCursor, valueForCalc);
     }
   });
-  (0, import_react16.useImperativeHandle)(ref, () => ({
+  (0, import_react15.useImperativeHandle)(ref, () => ({
     insert: (text) => {
       if (!text)
         return;
@@ -11613,9 +11346,9 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
       setCursor(cursor + text.length, newValue);
     }
   }), [value, cursor, setValue, setCursor]);
-  const lines = (0, import_react16.useMemo)(() => value.split("\n"), [value]);
-  const placeholderLines = (0, import_react16.useMemo)(() => placeholder ? placeholder.split("\n") : [], [placeholder]);
-  const placeholderLineStartOffsets = (0, import_react16.useMemo)(() => {
+  const lines = (0, import_react15.useMemo)(() => value.split("\n"), [value]);
+  const placeholderLines = (0, import_react15.useMemo)(() => placeholder ? placeholder.split("\n") : [], [placeholder]);
+  const placeholderLineStartOffsets = (0, import_react15.useMemo)(() => {
     const offsets = new Array(placeholderLines.length);
     let offset = 0;
     for (let i = 0; i < placeholderLines.length; i++) {
@@ -11624,22 +11357,22 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     }
     return offsets;
   }, [placeholderLines]);
-  const contentRef = (0, import_react16.useRef)(null);
+  const contentRef = (0, import_react15.useRef)(null);
   const { width: measuredWidth } = use_box_metrics_default(contentRef);
-  const [lineWidth, setLineWidth] = (0, import_react16.useState)(0);
-  (0, import_react16.useEffect)(() => {
+  const [lineWidth, setLineWidth] = (0, import_react15.useState)(0);
+  (0, import_react15.useEffect)(() => {
     if (measuredWidth > 0) {
       setLineWidth((prev) => prev === measuredWidth ? prev : measuredWidth);
     }
   }, [measuredWidth]);
-  (0, import_react16.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (measuredWidth > 0) {
       onDimensions?.(measuredWidth);
     }
   }, [measuredWidth, onDimensions]);
   const measurePerLine = linePrefix != null || lineSuffix != null;
   const chunkKey = (lineIdx, chunkIdx) => `${lineIdx}:${chunkIdx}`;
-  const chunkRefs = (0, import_react16.useRef)(/* @__PURE__ */ new Map());
+  const chunkRefs = (0, import_react15.useRef)(/* @__PURE__ */ new Map());
   const getChunkRef = (lineIdx, chunkIdx) => {
     const key = chunkKey(lineIdx, chunkIdx);
     let r = chunkRefs.current.get(key);
@@ -11649,10 +11382,10 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     }
     return r;
   };
-  const [chunkWidths, setChunkWidths] = (0, import_react16.useState)({});
-  const [baseLineWidth, setBaseLineWidth] = (0, import_react16.useState)(0);
-  const recentLayoutsRef = (0, import_react16.useRef)([]);
-  const measureHardCapRef = (0, import_react16.useRef)(0);
+  const [chunkWidths, setChunkWidths] = (0, import_react15.useState)({});
+  const [baseLineWidth, setBaseLineWidth] = (0, import_react15.useState)(0);
+  const recentLayoutsRef = (0, import_react15.useRef)([]);
+  const measureHardCapRef = (0, import_react15.useRef)(0);
   const getChunkWidth = (lineIdx, chunkIdx) => {
     if (!measurePerLine)
       return lineWidth;
@@ -11661,7 +11394,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
       return w;
     return baseLineWidth > 0 ? baseLineWidth : lineWidth;
   };
-  (0, import_react16.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!measurePerLine) {
       if (baseLineWidth !== 0)
         setBaseLineWidth(0);
@@ -11714,7 +11447,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     disableCursorBlink
   });
   const { line: cursorLine, column: cursorColumn } = getCursorLineAndColumn(value, cursor);
-  const visualRows2 = (0, import_react16.useMemo)(
+  const visualRows2 = (0, import_react15.useMemo)(
     () => buildVisualRows(lines, getChunkWidth, isActive ? cursorLine : -1, isActive ? cursorColumn : 0, initialLineCount, tabWidth),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -11754,13 +11487,13 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
   });
   const totalLines = Math.max(lines.length, initialLineCount);
   const hasContent = value.length > 0;
-  const labelByChar = (0, import_react16.useMemo)(() => computeLabels(value, labels ?? []), [value, labels]);
-  const segments = (0, import_react16.useMemo)(() => computeSegments(labelByChar), [labelByChar]);
-  const placeholderLabelByChar = (0, import_react16.useMemo)(() => computeLabels(placeholder ?? "", labels ?? []), [placeholder, labels]);
+  const labelByChar = (0, import_react15.useMemo)(() => computeLabels(value, labels ?? []), [value, labels]);
+  const segments = (0, import_react15.useMemo)(() => computeSegments(labelByChar), [labelByChar]);
+  const placeholderLabelByChar = (0, import_react15.useMemo)(() => computeLabels(placeholder ?? "", labels ?? []), [placeholder, labels]);
   const renderPlaceholderLine = (lineText, absStart, keyPrefix) => {
     if (lineText.length === 0) {
       return [
-        (0, import_jsx_runtime16.jsx)(Text, { ...textProps, dimColor: true, children: " " }, `${keyPrefix}-empty`)
+        (0, import_jsx_runtime15.jsx)(Text, { ...textProps, dimColor: true, children: " " }, `${keyPrefix}-empty`)
       ];
     }
     const nodes = [];
@@ -11770,7 +11503,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     const flush = () => {
       if (buf.length > 0) {
         const lp = bufLabel !== null && bufLabel !== "text" ? labelTextProps[bufLabel] : void 0;
-        nodes.push((0, import_jsx_runtime16.jsx)(Text, { ...textProps, ...lp, dimColor: true, children: buf }, `${keyPrefix}-${segCounter++}`));
+        nodes.push((0, import_jsx_runtime15.jsx)(Text, { ...textProps, ...lp, dimColor: true, children: buf }, `${keyPrefix}-${segCounter++}`));
         buf = "";
         bufLabel = null;
       }
@@ -11785,8 +11518,8 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     flush();
     return nodes;
   };
-  const lastDispatchRef = (0, import_react16.useRef)(null);
-  const prevCursorRef = (0, import_react16.useRef)(cursor);
+  const lastDispatchRef = (0, import_react15.useRef)(null);
+  const prevCursorRef = (0, import_react15.useRef)(cursor);
   const dispatchCursor = (targetCursor, valueForCalc) => {
     if (!onCursorChange)
       return;
@@ -11802,7 +11535,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     onCursorChange([line, column], type, idx);
   };
   dispatchCursorRef.current = dispatchCursor;
-  (0, import_react16.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (prevCursorRef.current !== cursor) {
       dispatchCursorRef.current?.(cursor);
     }
@@ -11825,14 +11558,14 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     const isHighlighted = highlightActiveLine && isActiveLine;
     const contentBoxRef = measurePerLine && !isVirtualLine ? getChunkRef(lineNumber, continuationIndex) : ref2;
     if (!hasPrefix && !hasSuffix) {
-      return (0, import_jsx_runtime16.jsx)(Box_default, { width: "100%", backgroundColor: isHighlighted ? activeLineColor : void 0, children: (0, import_jsx_runtime16.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }) }, key);
+      return (0, import_jsx_runtime15.jsx)(Box_default, { width: "100%", backgroundColor: isHighlighted ? activeLineColor : void 0, children: (0, import_jsx_runtime15.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }) }, key);
     }
-    return (0, import_jsx_runtime16.jsxs)(Box_default, { width: "100%", flexDirection: "row", backgroundColor: isHighlighted ? activeLineColor : void 0, children: [hasPrefix ? (0, import_jsx_runtime16.jsx)(Box_default, { flexShrink: 0, children: prefix }) : null, (0, import_jsx_runtime16.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }), hasSuffix ? (0, import_jsx_runtime16.jsx)(Box_default, { flexShrink: 0, children: suffix }) : null] }, key);
+    return (0, import_jsx_runtime15.jsxs)(Box_default, { width: "100%", flexDirection: "row", backgroundColor: isHighlighted ? activeLineColor : void 0, children: [hasPrefix ? (0, import_jsx_runtime15.jsx)(Box_default, { flexShrink: 0, children: prefix }) : null, (0, import_jsx_runtime15.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }), hasSuffix ? (0, import_jsx_runtime15.jsx)(Box_default, { flexShrink: 0, children: suffix }) : null] }, key);
   };
   const cursorRowIndex = isActive ? visualRowForCursor(visualRows2, cursorLine, cursorColumn, getChunkWidth(cursorLine, 0)) : -1;
   const { stdout } = use_stdout_default();
-  const [terminalRows, setTerminalRows] = (0, import_react16.useState)(stdout?.rows ?? 0);
-  (0, import_react16.useEffect)(() => {
+  const [terminalRows, setTerminalRows] = (0, import_react15.useState)(stdout?.rows ?? 0);
+  (0, import_react15.useEffect)(() => {
     if (!stdout)
       return;
     const onResize = () => setTerminalRows(stdout.rows);
@@ -11849,14 +11582,14 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
   });
   if (value.length === 0 && !isActive && placeholderLines.length > 0) {
     const visibleCount = Math.max(0, visibleRowEnd - visibleRowStart);
-    return (0, import_jsx_runtime16.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
+    return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
       const i = visibleRowStart + k;
-      return renderLine((0, import_jsx_runtime16.jsx)(Text, { children: renderPlaceholderLine(placeholderLines[i] ?? " ", placeholderLineStartOffsets[i] ?? 0, `ph-${i}`) }), i, i, initialLineCount, i > 0, k === 0 ? contentRef : void 0, false, 0, false, true);
+      return renderLine((0, import_jsx_runtime15.jsx)(Text, { children: renderPlaceholderLine(placeholderLines[i] ?? " ", placeholderLineStartOffsets[i] ?? 0, `ph-${i}`) }), i, i, initialLineCount, i > 0, k === 0 ? contentRef : void 0, false, 0, false, true);
     }) });
   }
   if (value.length === 0 && isActive) {
     const visibleCount = Math.max(0, visibleRowEnd - visibleRowStart);
-    return (0, import_jsx_runtime16.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
+    return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
       const i = visibleRowStart + k;
       const phLine = placeholderLines[i];
       const isCursorRow = i === cursorLine && cursorVisible;
@@ -11865,9 +11598,9 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
         const firstChar = phLine[0];
         const restOffset = (placeholderLineStartOffsets[i] ?? 0) + 1;
         const rest = phLine.slice(1);
-        content = (0, import_jsx_runtime16.jsxs)(Text, { ...textProps, children: [isCursorRow ? (0, import_jsx_runtime16.jsx)(Text, { children: `\x1B[7m${firstChar}\x1B[27m` }, "cur") : renderPlaceholderLine(firstChar, placeholderLineStartOffsets[i] ?? 0, `ph-${i}-h`), rest.length > 0 ? renderPlaceholderLine(rest, restOffset, `ph-${i}-r`) : null] });
+        content = (0, import_jsx_runtime15.jsxs)(Text, { ...textProps, children: [isCursorRow ? (0, import_jsx_runtime15.jsx)(Text, { children: `\x1B[7m${firstChar}\x1B[27m` }, "cur") : renderPlaceholderLine(firstChar, placeholderLineStartOffsets[i] ?? 0, `ph-${i}-h`), rest.length > 0 ? renderPlaceholderLine(rest, restOffset, `ph-${i}-r`) : null] });
       } else {
-        content = (0, import_jsx_runtime16.jsx)(Text, { ...textProps, children: isCursorRow ? "\x1B[7m \x1B[27m" : " " });
+        content = (0, import_jsx_runtime15.jsx)(Text, { ...textProps, children: isCursorRow ? "\x1B[7m \x1B[27m" : " " });
       }
       return renderLine(content, i, i, initialLineCount, i > 0, k === 0 ? contentRef : void 0, false, 0, isActive && i === cursorLine, true);
     }) });
@@ -11905,7 +11638,7 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
     const chunkAbsStart = row.absStart;
     const showPlaceholder = !isContinuation && !!placeholderLines[lineIdx] && !hasContent;
     if (isVirtualLine) {
-      renderedLines.push(renderLine((0, import_jsx_runtime16.jsx)(Text, { children: showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-pad-${lineIdx}`) : " " }), `pad-${lineIdx}`, lineIdx, totalLines, true, void 0, false, 0, false, false));
+      renderedLines.push(renderLine((0, import_jsx_runtime15.jsx)(Text, { children: showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-pad-${lineIdx}`) : " " }), `pad-${lineIdx}`, lineIdx, totalLines, true, void 0, false, 0, false, false));
       continue;
     }
     const chunk = row.text;
@@ -11923,11 +11656,11 @@ var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineS
       tabWidth
     });
     if (bodyNodes.length === 0 && !showNewlineGlyph && !showPlaceholder) {
-      bodyNodes.push((0, import_jsx_runtime16.jsx)(Text, { children: " " }, "b"));
+      bodyNodes.push((0, import_jsx_runtime15.jsx)(Text, { children: " " }, "b"));
     }
-    renderedLines.push(renderLine((0, import_jsx_runtime16.jsxs)(Text, { ...textProps, wrap: measurePerLine ? "truncate" : "wrap", children: [bodyNodes, showNewlineGlyph ? (0, import_jsx_runtime16.jsx)(Text, { ...invisibleProps, children: "\u21B5" }, "nl") : null, showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-${lineIdx}`) : null] }), `${lineIdx}-${c}`, lineIdx, totalLines, false, i === visibleRowStart ? contentRef : void 0, isContinuation, c, isActiveRow, row.isLastChunkOfLine));
+    renderedLines.push(renderLine((0, import_jsx_runtime15.jsxs)(Text, { ...textProps, wrap: measurePerLine ? "truncate" : "wrap", children: [bodyNodes, showNewlineGlyph ? (0, import_jsx_runtime15.jsx)(Text, { ...invisibleProps, children: "\u21B5" }, "nl") : null, showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-${lineIdx}`) : null] }), `${lineIdx}-${c}`, lineIdx, totalLines, false, i === visibleRowStart ? contentRef : void 0, isContinuation, c, isActiveRow, row.isLastChunkOfLine));
   }
-  return (0, import_jsx_runtime16.jsx)(Box_default, { flexDirection: "column", width: "100%", children: renderedLines });
+  return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: renderedLines });
 };
 
 // src/tui/standin.ts
@@ -11970,13 +11703,13 @@ function remapEdit(real, before, after, shownCursor) {
 }
 
 // src/tui/inline-autosave.ts
-var import_react17 = __toESM(require_react(), 1);
+var import_react16 = __toESM(require_react(), 1);
 var AUTOSAVE_MS = 1500;
 var AUTOSAVE_MAX_MS = 5e3;
 function useInlineAutosave(text, store) {
-  const storeRef = (0, import_react17.useRef)(store);
+  const storeRef = (0, import_react16.useRef)(store);
   storeRef.current = store;
-  const ref = (0, import_react17.useRef)(null);
+  const ref = (0, import_react16.useRef)(null);
   if (!ref.current) ref.current = { stored: text.current, seen: text.current, live: true, last: void 0, max: void 0 };
   const s = ref.current;
   const flush = () => {
@@ -12000,7 +11733,7 @@ function useInlineAutosave(text, store) {
     flush();
     s.live = false;
   };
-  (0, import_react17.useLayoutEffect)(() => close, []);
+  (0, import_react16.useLayoutEffect)(() => close, []);
   return { changed, close };
 }
 
@@ -12031,7 +11764,7 @@ function syncClock(current2, show, now = Date.now) {
 }
 
 // src/tui/InlineEditor.tsx
-var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
 function endPosition(text) {
   const lines = text.split("\n");
   const last = lines.length - 1;
@@ -12072,23 +11805,23 @@ var HEADING_STYLES = headingTheme;
 function InlineEditor({ note, width, height, base, onClose, onSave }) {
   const colWidth = previewColWidth(width);
   const rows = Math.max(1, height - 2);
-  const [savedAt, setSavedAt] = (0, import_react18.useState)(null);
+  const [savedAt, setSavedAt] = (0, import_react17.useState)(null);
   const footer = savedAt === null ? FOOTER_HINT : savedHint(savedAt);
   const footerRows = Math.max(1, Math.ceil(footer.length / Math.max(1, colWidth)));
-  const [cursorPosition, setCursorPosition] = (0, import_react18.useState)(() => endPosition(base));
-  const ref = (0, import_react18.useRef)(null);
-  const realRef = (0, import_react18.useRef)(base);
+  const [cursorPosition, setCursorPosition] = (0, import_react17.useState)(() => endPosition(base));
+  const ref = (0, import_react17.useRef)(null);
+  const realRef = (0, import_react17.useRef)(base);
   const autosave = useInlineAutosave(realRef, (text) => {
     onSave(text);
     setSavedAt(Date.now());
   });
-  const shownRef = (0, import_react18.useRef)(standInText(base));
-  const [value, setValueState] = (0, import_react18.useState)(shownRef.current);
-  const caretRef = (0, import_react18.useRef)(shownRef.current.length);
-  const reportedRef = (0, import_react18.useRef)(null);
-  const reportModeRef = (0, import_react18.useRef)(null);
-  const moveRef = (0, import_react18.useRef)(null);
-  const widthRef = (0, import_react18.useRef)(0);
+  const shownRef = (0, import_react17.useRef)(standInText(base));
+  const [value, setValueState] = (0, import_react17.useState)(shownRef.current);
+  const caretRef = (0, import_react17.useRef)(shownRef.current.length);
+  const reportedRef = (0, import_react17.useRef)(null);
+  const reportModeRef = (0, import_react17.useRef)(null);
+  const moveRef = (0, import_react17.useRef)(null);
+  const widthRef = (0, import_react17.useRef)(0);
   const renderedCaret = offsetAt(value, cursorPosition);
   const stale = () => shownRef.current !== value || caretRef.current !== renderedCaret;
   const show = (nextReal, caret) => {
@@ -12113,11 +11846,11 @@ function InlineEditor({ note, width, height, base, onClose, onSave }) {
       return;
     }
     const fresh = !stale();
-    const shown2 = shownRef.current;
+    const shown = shownRef.current;
     const at = caretRef.current;
     const from = Math.max(0, at - edit.before);
-    const after = shown2.slice(0, from) + edit.text + shown2.slice(Math.min(shown2.length, at + edit.after));
-    show(remapEdit(realRef.current, shown2, after, from + edit.text.length), from + edit.text.length);
+    const after = shown.slice(0, from) + edit.text + shown.slice(Math.min(shown.length, at + edit.after));
+    show(remapEdit(realRef.current, shown, after, from + edit.text.length), from + edit.text.length);
     if (fresh) reportModeRef.current = "absolute";
     else reportModeRef.current = String(positionAt(next, edit.caret)) !== reportedRef.current ? "skip" : null;
   };
@@ -12164,11 +11897,11 @@ function InlineEditor({ note, width, height, base, onClose, onSave }) {
       onClose();
     }
   });
-  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Box_default, { flexDirection: "row", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Divider, { height: rows }),
-    /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Box_default, { flexDirection: "column", width: colWidth, height: rows, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(KeyHook, { active: true, onKey: beforeTextArea }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Box_default, { flexDirection: "row", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Divider, { height: rows }),
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Box_default, { flexDirection: "column", width: colWidth, height: rows, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KeyHook, { active: true, onKey: beforeTextArea }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
         TextArea,
         {
           ref,
@@ -12186,14 +11919,14 @@ function InlineEditor({ note, width, height, base, onClose, onSave }) {
           }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(KeyHook, { active: true, onKey: afterTextArea }),
-      /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: footer })
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KeyHook, { active: true, onKey: afterTextArea }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Text, { children: footer })
     ] })
   ] });
 }
 
 // src/tui/MainPanes.tsx
-var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
 function MainPanes({
   store,
   view,
@@ -12222,9 +11955,9 @@ function MainPanes({
   const revisions = historyOpen && selectedId ? revisionsOf(store.getState(), selectedId) : [];
   const previewNote = historyOpen ? revisions[historyIndex]?.note ?? selectedNote : selectedNote;
   const layout = paneLayout(width, tagsOpen, tagsFocused, reading);
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(Box_default, { flexDirection: "row", children: [
-      layout.tagsWidth > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Box_default, { flexDirection: "row", children: [
+      layout.tagsWidth > 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         TagPane,
         {
           tags: tagNames,
@@ -12236,7 +11969,7 @@ function MainPanes({
           divider: true
         }
       ) : null,
-      layout.listWidthProp > 0 ? historyOpen ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      layout.listWidthProp > 0 ? historyOpen ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         History,
         {
           rows: revisions.map(revisionLabel),
@@ -12245,7 +11978,7 @@ function MainPanes({
           width: layout.listWidthProp,
           height: layout.tagsWidth > 0 ? height - 2 : height - 1
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
         NoteList,
         {
           notes: noteEntries.map((e) => e.note),
@@ -12256,18 +11989,18 @@ function MainPanes({
           focused: !tagsFocused && !noteFocused
         }
       ) : null,
-      layout.previewWidthProp > 0 ? inlineEditOpen ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(InlineEditor, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, base: inlineEditBase, onClose: onCloseEdit, onSave: onSaveEdit }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Preview, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, rendered, cursorLine, focused: noteFocused, inTrash: collection2.type === "trash" }) : null
+      layout.previewWidthProp > 0 ? inlineEditOpen ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(InlineEditor, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, base: inlineEditBase, onClose: onCloseEdit, onSave: onSaveEdit }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Preview, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, rendered, cursorLine, focused: noteFocused, inTrash: collection2.type === "trash" }) : null
     ] }),
-    tagsFocused ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { children: "focus: tags" }) : noteFocused ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { children: "focus: preview" }) : searchOpen || query !== "" ? (() => {
+    tagsFocused ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "focus: tags" }) : noteFocused ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "focus: preview" }) : searchOpen || query !== "" ? (() => {
       const full = "search: " + sanitizeForTerminal(query);
-      const shown2 = full.length > width - 2 ? full.slice(0, width - 4) + ".." : full;
-      return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { bold: true, inverse: searchOpen, children: shown2 });
-    })() : collection2.type === "tag" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { children: "tag: " + sanitizeForTerminal(collection2.tagName ?? "") }) : collection2.type === "untagged" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { children: "filter: untagged" }) : null
+      const shown = full.length > width - 2 ? full.slice(0, width - 4) + ".." : full;
+      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { bold: true, inverse: searchOpen, children: shown });
+    })() : collection2.type === "tag" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "tag: " + sanitizeForTerminal(collection2.tagName ?? "") }) : collection2.type === "untagged" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "filter: untagged" }) : null
   ] });
 }
 
 // src/tui/useAppState.ts
-var import_react19 = __toESM(require_react(), 1);
+var import_react18 = __toESM(require_react(), 1);
 
 // src/tui/app-model.ts
 function sortEntries(entries, sortType2, sortReversed2, inTrash) {
@@ -12336,28 +12069,28 @@ function matchParsed(note, parsed) {
 
 // src/tui/useAppState.ts
 function useAppState(store) {
-  const [noteEntries, setNoteEntries] = (0, import_react19.useState)([]);
-  const selectedIdRef = (0, import_react19.useRef)(null);
-  const openedRef = (0, import_react19.useRef)(null);
-  const [selectedIndex, setSelectedIndex] = (0, import_react19.useState)(0);
-  const [connected, setConnected] = (0, import_react19.useState)(false);
-  const [word, setWord] = (0, import_react19.useState)("connecting");
-  const [pending, setPending] = (0, import_react19.useState)(0);
-  const [reason, setReason] = (0, import_react19.useState)();
-  const [synced, setSynced] = (0, import_react19.useState)();
-  const [allTagNames, setAllTagNames] = (0, import_react19.useState)([]);
-  const [query, setQuery] = (0, import_react19.useState)("");
-  const [tagNames, setTagNames] = (0, import_react19.useState)([]);
-  const [collection2, setCollection] = (0, import_react19.useState)({ type: "all" });
-  const [inTrash, setInTrash] = (0, import_react19.useState)(false);
-  const [sortLabelStr, setSortLabelStr] = (0, import_react19.useState)("");
-  const sortCacheRef = (0, import_react19.useRef)(null);
-  const externalSelectRef = (0, import_react19.useRef)(null);
-  (0, import_react19.useEffect)(() => {
+  const [noteEntries, setNoteEntries] = (0, import_react18.useState)([]);
+  const selectedIdRef = (0, import_react18.useRef)(null);
+  const openedRef = (0, import_react18.useRef)(null);
+  const [selectedIndex, setSelectedIndex] = (0, import_react18.useState)(0);
+  const [connected, setConnected] = (0, import_react18.useState)(false);
+  const [word, setWord] = (0, import_react18.useState)("connecting");
+  const [pending, setPending] = (0, import_react18.useState)(0);
+  const [reason, setReason] = (0, import_react18.useState)();
+  const [synced, setSynced] = (0, import_react18.useState)();
+  const [allTagNames, setAllTagNames] = (0, import_react18.useState)([]);
+  const [query, setQuery] = (0, import_react18.useState)("");
+  const [tagNames, setTagNames] = (0, import_react18.useState)([]);
+  const [collection2, setCollection] = (0, import_react18.useState)({ type: "all" });
+  const [inTrash, setInTrash] = (0, import_react18.useState)(false);
+  const [sortLabelStr, setSortLabelStr] = (0, import_react18.useState)("");
+  const sortCacheRef = (0, import_react18.useRef)(null);
+  const externalSelectRef = (0, import_react18.useRef)(null);
+  (0, import_react18.useEffect)(() => {
     if (externalSelectRef.current !== null) return;
     selectedIdRef.current = noteEntries[selectedIndex]?.id ?? null;
   }, [noteEntries, selectedIndex]);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     const clock = syncClock(() => {
       return store.getState().simperium.connected && unsentCount(store) === 0;
     }, setSynced);
@@ -12454,9 +12187,9 @@ function noteKeyOrNotice(input, id, state, setNotice) {
 }
 
 // src/tui/notice.ts
-var import_react20 = __toESM(require_react(), 1);
+var import_react19 = __toESM(require_react(), 1);
 function useNotice() {
-  const [notice, setNoticeState] = (0, import_react20.useState)(() => {
+  const [notice, setNoticeState] = (0, import_react19.useState)(() => {
     const info = currentProblemIsInfo();
     const problem = currentProblem();
     if (problem !== null) {
@@ -12468,7 +12201,7 @@ function useNotice() {
   const setNotice = (message) => setNoticeState({ message, isError: false });
   const setNoticeError = (message) => setNoticeState({ message, isError: true });
   const clearNotice = () => setNoticeState(null);
-  (0, import_react20.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     const offUpdate = onUpdate(
       (u) => setNoticeState({ message: updateMessage(u), isError: false, isUpdate: true })
     );
@@ -12491,24 +12224,24 @@ function updateMessage(u) {
 }
 function noticeColor(notice) {
   if (notice.isError) {
-    return theme2.error.color;
+    return theme.error.color;
   }
-  return notice.isUpdate ? theme2.warning.color : theme2.success.color;
+  return notice.isUpdate ? theme.warning.color : theme.success.color;
 }
 
 // src/tui/banner.tsx
-var import_react21 = __toESM(require_react(), 1);
-var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
+var import_react20 = __toESM(require_react(), 1);
+var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
 function BannerRow() {
-  const [banner, setBanner] = (0, import_react21.useState)(currentBanner);
-  (0, import_react21.useEffect)(() => {
+  const [banner, setBanner] = (0, import_react20.useState)(currentBanner);
+  (0, import_react20.useEffect)(() => {
     setBanner(currentBanner());
     return onBanner(() => setBanner(currentBanner()));
   }, []);
   if (banner === null) {
     return null;
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme2.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${banner.running} -> ${banner.available}`) });
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${banner.running} -> ${banner.available}`) });
 }
 function dismissOnEscape(keyName) {
   if (keyName === "Escape" && currentBanner() !== null) {
@@ -12519,8 +12252,8 @@ function dismissOnEscape(keyName) {
 }
 
 // src/tui/update-ask.tsx
-var import_react22 = __toESM(require_react(), 1);
-var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+var import_react21 = __toESM(require_react(), 1);
+var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
 var open = false;
 var seen = false;
 var redraw = null;
@@ -12551,15 +12284,15 @@ function pokeStar() {
   starDraw?.();
 }
 function useStarHost(load, snap) {
-  const [Pane, setPane] = (0, import_react22.useState)(null);
-  const [, setTick] = (0, import_react22.useState)(0);
-  const ref = (0, import_react22.useRef)(snap);
+  const [Pane, setPane] = (0, import_react21.useState)(null);
+  const [, setTick] = (0, import_react21.useState)(0);
+  const ref = (0, import_react21.useRef)(snap);
   ref.current = snap;
-  (0, import_react22.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     const mine = () => setTick((n) => n + 1);
     starDraw = mine;
     let live = true;
-    void import("./chunks/star-prompt-5ZLQ5RGC.js").then((m) => {
+    void import("./chunks/star-prompt-O3XNHLE5.js").then((m) => {
       if (live) m.attachStarUi({ poke: pokeStar, askOpen: updateAskOpen, askSeen: updateAskSeen, bind: bindStarRuntime, read: () => ref.current(), handed: () => handOffRequested() !== null });
     });
     return () => {
@@ -12571,14 +12304,14 @@ function useStarHost(load, snap) {
       }
     };
   }, []);
-  (0, import_react22.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     starNote();
     const line = starTake();
     if (line) ref.current().setNotice(line);
     if (starBlock() && !Pane) void load().then((m) => setPane(() => m.StarPrompt));
   });
   if (!Pane) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Pane, { useReadGate, useInput: use_input_default, renderLine: (line) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Text, { color: theme2.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(line) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pane, { useReadGate, useInput: use_input_default, renderLine: (line) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(line) }) });
 }
 var offerGone = () => open && currentOffer() === null;
 function updateAskOpen() {
@@ -12599,9 +12332,9 @@ function openUpdateAskOnU(input) {
   return true;
 }
 function UpdateAsk({ quit, entry }) {
-  const [, tick] = (0, import_react22.useState)(0);
+  const [, tick] = (0, import_react21.useState)(0);
   busy = entry;
-  (0, import_react22.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     const draw = () => tick((t) => t + 1);
     const l = () => {
       if (offerGone()) open = false;
@@ -12628,9 +12361,9 @@ function UpdateAsk({ quit, entry }) {
     }
   });
   if (offer === null) {
-    return offered === null ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(BannerRow, {}) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Text, { color: theme2.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${offered.running} -> ${offered.available}, press U to update`) });
+    return offered === null ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(BannerRow, {}) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${offered.running} -> ${offered.available}, press U to update`) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Box_default, { flexShrink: 0, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Text, { color: theme2.warning.color, children: sanitizeForTerminal(`Update snote ${offer.running} to ${offer.available}? (y/n)`) }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Box_default, { flexShrink: 0, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, children: sanitizeForTerminal(`Update snote ${offer.running} to ${offer.available}? (y/n)`) }) });
 }
 
 // src/tui/note-focus.ts
@@ -12759,36 +12492,49 @@ function finishInlineNew(ctx) {
 }
 
 // src/tui/App.tsx
-var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+var HelpView = null;
+var loadHelp = () => import("./chunks/Help-ZJEIX7WT.js").then((m) => HelpView = m.Help);
+var onHelp = (f) => {
+  let live = true;
+  void loadHelp().then(() => {
+    if (live) f();
+  });
+  return () => {
+    live = false;
+  };
+};
+setInk({ Box: Box_default, Text, useInput: use_input_default, useIsScreenReaderEnabled: use_is_screen_reader_enabled_default });
 function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, copyText, startNew }) {
   const { exit, suspendTerminal } = use_app_default();
   const { setRawMode } = use_stdin_default();
   const view = useAppState(store);
   const { noteEntries, selectedIndex, setSelectedIndex, pending, word, allTagNames, query, setQuery, tagNames, collection: collection2, inTrash, sortLabelStr } = view;
-  const [rendered, setRendered] = (0, import_react23.useState)(false);
-  const [helpOpen, setHelpOpen] = (0, import_react23.useState)(false);
-  const [tagEditorOpen, setTagEditorOpen] = (0, import_react23.useState)(false);
-  const [logoutAsk, setLogoutAsk] = (0, import_react23.useState)(false);
-  const [searchOpen, setSearchOpen] = (0, import_react23.useState)(false);
-  const [tagsOpen, setTagsOpen] = (0, import_react23.useState)(false);
-  const [tagsFocused, setTagsFocused] = (0, import_react23.useState)(false);
-  const [noteFocused, setNoteFocused] = (0, import_react23.useState)(false);
-  const [itemIndex, setItemIndex] = (0, import_react23.useState)(0);
-  const [tagIndex, setTagIndex] = (0, import_react23.useState)(0);
-  const [tagDialog, setTagDialog] = (0, import_react23.useState)(null);
-  const [emptyAsk, setEmptyAsk] = (0, import_react23.useState)(0);
-  const [copyResult, setCopyResult] = (0, import_react23.useState)(null);
-  const [historyOpen, setHistoryOpen] = (0, import_react23.useState)(false);
-  const [historyIndex, setHistoryIndex] = (0, import_react23.useState)(0);
-  const [reading, setReading] = (0, import_react23.useState)(false);
+  const [rendered, setRendered] = (0, import_react22.useState)(false);
+  const [helpOpen, setHelpOpen] = (0, import_react22.useState)(false);
+  const Help = import_react22.default.useSyncExternalStore(onHelp, () => HelpView);
+  const [tagEditorOpen, setTagEditorOpen] = (0, import_react22.useState)(false);
+  const [logoutAsk, setLogoutAsk] = (0, import_react22.useState)(false);
+  const [searchOpen, setSearchOpen] = (0, import_react22.useState)(false);
+  const [tagsOpen, setTagsOpen] = (0, import_react22.useState)(false);
+  const [tagsFocused, setTagsFocused] = (0, import_react22.useState)(false);
+  const [noteFocused, setNoteFocused] = (0, import_react22.useState)(false);
+  const [itemIndex, setItemIndex] = (0, import_react22.useState)(0);
+  const [tagIndex, setTagIndex] = (0, import_react22.useState)(0);
+  const [tagDialog, setTagDialog] = (0, import_react22.useState)(null);
+  const [emptyAsk, setEmptyAsk] = (0, import_react22.useState)(0);
+  const [copyResult, setCopyResult] = (0, import_react22.useState)(null);
+  const [historyOpen, setHistoryOpen] = (0, import_react22.useState)(false);
+  const [historyIndex, setHistoryIndex] = (0, import_react22.useState)(0);
+  const [reading, setReading] = (0, import_react22.useState)(false);
   const { itemAsk, setItemAsk } = useItemAsk();
   const { exportAsk, setExportAsk } = useExportAsk();
   const { setBlogSendAsk } = useBlogSendAsk();
   const { open: inlineEditOpen, base: inlineEditBase, session: inlineSession, openEdit: openInlineEdit, openNew: openInlineNew, closeEdit: closeInlineEdit } = useInlineEditorState();
   const { notice, setNotice, setNoticeError, clearNotice } = useNotice();
-  const [syncedAt, setSyncedAt] = (0, import_react23.useState)(null);
-  const syncedTimerRef = (0, import_react23.useRef)(null);
-  const tagsAutoOpenedRef = (0, import_react23.useRef)(false);
+  const [syncedAt, setSyncedAt] = (0, import_react22.useState)(null);
+  const syncedTimerRef = (0, import_react22.useRef)(null);
+  const tagsAutoOpenedRef = (0, import_react22.useRef)(false);
   useAppEffects(width, tagNames.length, setTagsOpen, syncedTimerRef, () => handleKey("n", EXTERNAL_KEY), startNew);
   const handleKey = (input, key) => {
     recordKeyEvent(input, key, Boolean(searchOpen || tagEditorOpen || tagDialog?.kind === "rename" || emptyAsk || logoutAsk || useItemAsk().itemAsk || useExportAsk().exportAsk || useBlogSendAsk().blogOpen || inlineEditOpen));
@@ -12914,11 +12660,11 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
   const remember = useReselect({ store, setExternalSelect: view.setExternalSelect });
   const entry = () => inlineEditOpen ? "" : searchOpen || tagDialog || emptyAsk || logoutAsk || useItemAsk().itemAsk || useExportAsk().exportAsk || useBlogSendAsk().blogOpen ? "\r" : tagEditorOpen ? "whole" : null;
   useReadGate({ entry, onDropped: () => setNotice(SEVERAL_KEYS) });
-  const starPane = useStarHost(() => import("./chunks/StarPrompt-K56546NC.js"), () => ({ message: notice?.message, pending, word, busy: entry() !== null || helpOpen || historyOpen, setNotice }));
+  const starPane = useStarHost(() => import("./chunks/StarPrompt-GUHVLCLH.js"), () => ({ message: notice?.message, pending, word, busy: entry() !== null || helpOpen || historyOpen, setNotice }));
   use_input_default((input, key) => {
     for (const ch of splitPastedInput(input) ?? [input]) handleKey(ch, key);
   }, { isActive: emptyAsk === 0 });
-  const listCount = import_react23.default.useMemo(() => {
+  const listCount = import_react22.default.useMemo(() => {
     const st = store.getState();
     let count = 0;
     for (const note of st.data.notes.values()) {
@@ -12930,10 +12676,10 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
   const selectedNote = selectedEntry?.note ?? null;
   const noteItems = noteFocused && selectedEntry ? checklistItems(selectedEntry.note.content ?? "") : [];
   const cursorLine = noteItems.length > 0 ? noteItems[Math.min(itemIndex, noteItems.length - 1)].line : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Box_default, { flexDirection: "column", height, children: helpOpen ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Help, { width, height, editor: selectEditor(process.env) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(UpdateAsk, { entry, quit: () => onQuit ? onQuit() : exit() }),
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Box_default, { flexDirection: "column", height, children: helpOpen ? Help ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Help, { width, height, editor: selectEditor(process.env) }) : null : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(UpdateAsk, { entry, quit: () => onQuit ? onQuit() : exit() }),
     starPane,
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
       MainPanes,
       {
         store,
@@ -12960,8 +12706,8 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
         onSaveEdit: (value) => saveInlineSession({ store, session: inlineSession, local: value, onEditorError: setNoticeError, onNotice: setNotice })
       }
     ),
-    notice ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { color: noticeColor(notice), wrap: "truncate-end", children: sanitizeForTerminal(notice.message) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+    notice ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Text, { color: noticeColor(notice), wrap: "truncate-end", children: sanitizeForTerminal(notice.message) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
       BottomArea,
       {
         store,
@@ -12994,17 +12740,18 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
 }
 
 // src/tui/HeaderBar.tsx
-var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
 function HeaderBar() {
-  if (use_is_screen_reader_enabled_default()) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: "snote" });
-  return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Text, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { ...theme2.accent, children: ">_" }),
-    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { bold: true, children: " snote" })
+  if (use_is_screen_reader_enabled_default()) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { children: "snote" });
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Text, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { ...theme.accent, children: ">_" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { bold: true, children: " snote" })
   ] });
 }
 
 // src/tui/Root.tsx
-var import_jsx_runtime23 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+var keptServer = (server) => server === void 0 || server === "" ? server : identityOf("", server).server;
 var MIN_W = 20;
 var MIN_H = 7;
 var TOO_SMALL = `snote needs at least ${MIN_W}x${MIN_H} \u2014 make the window bigger`;
@@ -13016,29 +12763,23 @@ function smallLines(cols, rows) {
   }
   return out;
 }
-function endSyncClient(s) {
-  try {
-    s?.client?.end?.();
-  } catch {
-  }
-}
 function Root(props) {
-  const [phase, setPhase] = (0, import_react24.useState)("loading");
-  const [store, setStore] = (0, import_react24.useState)(null);
-  const [error, setError] = (0, import_react24.useState)("");
-  const [forced, setForced] = (0, import_react24.useState)(null);
-  const userLogoutRef = (0, import_react24.useRef)(false);
-  const [lockMessage, setLockMessage] = (0, import_react24.useState)(null);
-  const [size, setSize] = (0, import_react24.useState)({
+  const [phase, setPhase] = (0, import_react23.useState)("loading");
+  const [store, setStore] = (0, import_react23.useState)(null);
+  const [error, setError] = (0, import_react23.useState)("");
+  const [forced, setForced] = (0, import_react23.useState)(null);
+  const userLogoutRef = (0, import_react23.useRef)(false);
+  const [lockMessage, setLockMessage] = (0, import_react23.useState)(null);
+  const [size, setSize] = (0, import_react23.useState)({
     width: props.width,
     height: props.height
   });
   const { stdout } = use_stdout_default();
   const { exit } = use_app_default();
   const tooSmall = size.width < MIN_W || size.height < MIN_H;
-  const roomy = (0, import_react24.useRef)(size);
+  const roomy = (0, import_react23.useRef)(size);
   if (!tooSmall) roomy.current = size;
-  const quitRef = (0, import_react24.useRef)(() => {
+  const quitRef = (0, import_react23.useRef)(() => {
   });
   quitRef.current = props.onQuit ?? exit;
   useReadGate({
@@ -13048,7 +12789,7 @@ function Root(props) {
       if (input === "q" && !isInlineEditOpen()) quitRef.current();
     } : void 0
   });
-  (0, import_react24.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     const onResize = () => {
       setSize({
         width: stdout.columns ?? props.width,
@@ -13060,16 +12801,17 @@ function Root(props) {
       stdout.off("resize", onResize);
     };
   }, [stdout, props.width, size.height]);
-  (0, import_react24.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     let cancelled = false;
     loadToken(props.dataDir).then((auth2) => {
       if (cancelled) return;
-      if (auth2 === null || auth2.server !== props.server) {
+      if (auth2 !== null && auth2.server !== keptServer(auth2.server)) void saveToken(props.dataDir, { ...auth2, server: keptServer(auth2.server) }).catch(() => void 0);
+      if (auth2 === null || keptServer(auth2.server) !== keptServer(props.server)) {
         setPhase("login");
       } else {
         let made = null;
         const onLogout = () => {
-          if (!userLogoutRef.current) endSyncClient(made);
+          endSyncClient(made);
           if (userLogoutRef.current) logoutShown(props.dataDir, setError);
           else setForced(signOutByServer(props.dataDir, resolveAccountDir(props.dataDir, auth2.email, props.server)));
           setStore(null);
@@ -13097,22 +12839,22 @@ function Root(props) {
       cancelled = true;
     };
   }, [props.dataDir, props.server, props.makeStoreFor]);
-  const handleLogout = (0, import_react24.useCallback)(() => {
+  const handleLogout = (0, import_react23.useCallback)(() => {
     logoutShown(props.dataDir, setError);
     setStore(null);
     setPhase("login");
   }, [props.dataDir]);
-  const onLoggedIn = (0, import_react24.useCallback)(
+  const onLoggedIn = (0, import_react23.useCallback)(
     async (auth2) => {
       try {
-        await saveToken(props.dataDir, { ...auth2, server: props.server });
+        await saveToken(props.dataDir, { ...auth2, server: keptServer(props.server) });
         userLogoutRef.current = false;
         setError("");
         setForced(null);
         clearProblem();
         let made = null;
         const onLogout = () => {
-          if (!userLogoutRef.current) endSyncClient(made);
+          endSyncClient(made);
           if (userLogoutRef.current) logoutShown(props.dataDir, setError);
           else setForced(signOutByServer(props.dataDir, resolveAccountDir(props.dataDir, auth2.email, props.server)));
           setStore(null);
@@ -13141,13 +12883,13 @@ function Root(props) {
   );
   let screen;
   if (phase === "loading") {
-    screen = /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Box_default, { flexDirection: "column", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Text, { children: "Loading..." }),
-      lockMessage ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Text, { ...theme2.error, children: sanitizeForTerminal(lockMessage) }) : null
+    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: "Loading..." }),
+      lockMessage ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { ...theme.error, children: sanitizeForTerminal(lockMessage) }) : null
     ] });
   } else if (phase === "login") {
-    screen = /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Box_default, { flexDirection: "column", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
         Login,
         {
           width: roomy.current.width,
@@ -13158,17 +12900,17 @@ function Root(props) {
           onLoggedIn
         }
       ),
-      error ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Text, { ...theme2.error, children: [
+      error ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Text, { ...theme.error, children: [
         "Error: ",
         sanitizeForTerminal(error)
       ] }) : null,
-      forced ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Text, { children: forced }) : null
+      forced ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: forced }) : null
     ] });
   } else {
     const header = roomy.current.height >= 8;
-    screen = /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Box_default, { flexDirection: "column", children: [
-      header ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(HeaderBar, {}) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
+    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
+      header ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(HeaderBar, {}) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
         App,
         {
           store,
@@ -13185,125 +12927,10 @@ function Root(props) {
       )
     ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Box_default, { flexDirection: "column", children: [
-    tooSmall ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Box_default, { flexDirection: "column", children: smallLines(size.width, size.height).map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Text, { children: l }, i)) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Box_default, { display: tooSmall ? "none" : "flex", flexDirection: "column", children: screen })
+  return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
+    tooSmall ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Box_default, { flexDirection: "column", children: smallLines(size.width, size.height).map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: l }, i)) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Box_default, { display: tooSmall ? "none" : "flex", flexDirection: "column", children: screen })
   ] });
-}
-
-// src/core/output-guard.ts
-import { StringDecoder } from "node:string_decoder";
-var ESC = 27;
-var MAX_HELD = 64;
-var DISPLAY_FINALS = new Set("ABCDEFGHJKSTfmsu");
-var MODES_KEPT = /* @__PURE__ */ new Set(["25", "1049", "2004", "2026"]);
-var STRING_INTRODUCERS = /* @__PURE__ */ new Set(["]", "P", "X", "^", "_"]);
-var C1_STRING_INTRODUCERS = /* @__PURE__ */ new Set([144, 152, 157, 158, 159]);
-var plain = false;
-function setPlainOutput(on) {
-  plain = on;
-}
-function keepCsi(params, final) {
-  if (plain && final === "m") return false;
-  if (final === "h" || final === "l") {
-    return params.startsWith("?") && params.slice(1).split(";").every((m) => MODES_KEPT.has(m));
-  }
-  return DISPLAY_FINALS.has(final) && /^[0-9;:]*$/.test(params);
-}
-function createFilter() {
-  let held2 = "";
-  let inString = false;
-  return (input) => {
-    const s = held2 + input;
-    held2 = "";
-    let out = "";
-    let i = 0;
-    while (i < s.length) {
-      const c = s.charCodeAt(i);
-      if (inString) {
-        if (c === ESC) {
-          if (i + 1 >= s.length) {
-            held2 = s.slice(i);
-            break;
-          }
-          inString = false;
-          if (s.charCodeAt(i + 1) === 92) i += 2;
-          continue;
-        }
-        if (c === 7 || c === 156 || c === 24 || c === 26) inString = false;
-        i += 1;
-        continue;
-      }
-      if (c === ESC) {
-        if (i + 1 >= s.length) {
-          held2 = s.slice(i);
-          break;
-        }
-        const next = s[i + 1];
-        if (!plain && next === "]" && s.startsWith(SIGNUP_LINK, i)) {
-          out += SIGNUP_LINK;
-          i += SIGNUP_LINK.length;
-          continue;
-        }
-        if (STRING_INTRODUCERS.has(next)) {
-          inString = true;
-          i += 2;
-          continue;
-        }
-        let j = i + 1;
-        if (next === "[") {
-          j = i + 2;
-          while (j < s.length && s.charCodeAt(j) >= 48 && s.charCodeAt(j) <= 63) j += 1;
-        }
-        while (j < s.length && s.charCodeAt(j) >= 32 && s.charCodeAt(j) <= 47) j += 1;
-        if (j >= s.length) {
-          if (s.length - i <= MAX_HELD) held2 = s.slice(i);
-          break;
-        }
-        const f = s.charCodeAt(j);
-        if (next === "[" && (f < 64 || f > 126)) {
-          i = j;
-          continue;
-        }
-        if (next === "[" && keepCsi(s.slice(i + 2, j), s[j])) out += s.slice(i, j + 1);
-        i = j + 1;
-        continue;
-      }
-      if (C1_STRING_INTRODUCERS.has(c)) {
-        inString = true;
-      } else if (c >= 32 ? c < 127 || c > 159 : c === 9 || c === 10 || c === 13) {
-        const flag = plain ? keptFlagAt(s, i) : 0;
-        if (!plain) out += s[i];
-        else if (flag > 0) {
-          out += s.slice(i, i + flag);
-          i += flag - 1;
-        } else if (s.codePointAt(i) > 65535 && isShownInvisible(s.codePointAt(i))) i += 1;
-        else if (!(c === 13 || isShownInvisible(c))) out += s[i];
-      }
-      i += 1;
-    }
-    return out;
-  };
-}
-function guardOutputStream(stream) {
-  const original = stream.write.bind(stream);
-  const filter = createFilter();
-  const decoder = new StringDecoder("utf8");
-  stream.write = (chunk, ...args) => {
-    const encoding = typeof args[0] === "string" ? args[0] : "utf8";
-    let text;
-    if (typeof chunk === "string") {
-      const utf8 = /^utf-?8$/i.test(encoding) || !Buffer.isEncoding(encoding);
-      text = utf8 ? chunk : decoder.write(Buffer.from(chunk, encoding));
-    } else if (ArrayBuffer.isView(chunk)) {
-      text = decoder.write(Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength));
-    } else {
-      return original(chunk, ...args);
-    }
-    const rest = typeof args[0] === "string" ? args.slice(1) : args;
-    return original(filter(text), ...rest);
-  };
-  return stream;
 }
 
 // src/core/quit-target.ts
@@ -13328,26 +12955,37 @@ function quitTarget() {
 }
 
 // src/cli/main.tsx
-function buildStore(opts, auth2, onLogout) {
+function buildStore(opts, auth2, onLogout, h = {}) {
   const startNotices = { aside: "", drafts: "", lock: "" };
   const startNotice = (kind, text) => {
     startNotices[kind] = text;
     publishInfo([startNotices.aside, startNotices.drafts, startNotices.lock].filter((t) => t !== "").join(". ").replaceAll(".. ", ". "));
   };
   const instanceLock = acquireInstanceLock(opts.dataDir);
+  let saving = true;
+  let ownEchoes, startSaving, stopUnsynced, stopStatus, stopNewRequests, stopUpdateAsks, stopDrafts;
+  h.stopSaving = (failed) => {
+    saving = false;
+    const saved = startSaving?.();
+    stopUnsynced?.();
+    ownEchoes?.stop();
+    stopStatus?.(failed);
+    if (opts.statusDir && !failed) clearUpdateStatusFile(opts.statusDir);
+    stopDrafts?.();
+    stopNewRequests?.();
+    stopUpdateAsks?.();
+    instanceLock.release();
+    return saved;
+  };
   if (instanceLock.unlocked) startNotice("lock", UNLOCKED_NOTICE[instanceLock.unlocked]);
   sweepStaleTemps(opts.dataDir);
-  let stopSaving = () => {
-    instanceLock.release();
-    return true;
-  };
   let noteGhosts;
   const unsynced = loadUnsynced(opts.dataDir);
   const loadedState = loadState(opts.dataDir);
   const savedNotes = loadUnsyncedNotes(opts.dataDir);
   const basisState = loadedState ?? (Object.keys(savedNotes).length > 0 ? { data: { notes: /* @__PURE__ */ new Map() } } : void 0);
   const preloadedState = dropTombstonedNotes(opts.dataDir, overlayUnsyncedNotes(basisState, unsynced, savedNotes));
-  const store = makeStore({
+  const store = h.store = makeStore({
     preloadedState,
     sync: {
       appId: opts.appId,
@@ -13364,7 +13002,7 @@ function buildStore(opts, auth2, onLogout) {
       noteEditDelayMs: opts.noteEditDelayMs,
       authWatchdogMs: opts.authWatchdogMs,
       onLogout: () => {
-        stopSaving();
+        h.stopSaving();
         if (opts.statusDir) {
           removeStatusFile(opts.statusDir);
         }
@@ -13372,16 +13010,17 @@ function buildStore(opts, auth2, onLogout) {
       }
     }
   });
-  const ownEchoes = trackOwnEchoes(store.client, opts.dataDir, preloadedState?.data?.notes);
-  const startSaving = persistOnChange(store, opts.dataDir);
+  ownEchoes = trackOwnEchoes(store.client, opts.dataDir, preloadedState?.data?.notes);
+  startSaving = persistOnChange(store, opts.dataDir);
   setDraftsDir(path8.join(opts.dataDir, "drafts"));
+  stopDrafts = () => setDraftsDir(null);
   setTimeout(() => {
     const tooLarge = [];
     const report = { changed: 0 };
-    const notice = recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
-    if (notice !== null) startNotice("drafts", notice);
+    const notice = saving && recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
+    if (notice) startNotice("drafts", notice);
   }, 0);
-  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === void 0 && fs9.existsSync(path8.join(opts.dataDir, "state.json")));
+  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === void 0 && fs8.existsSync(path8.join(opts.dataDir, "state.json")));
   if (loadedState === void 0) {
     try {
       secureRename(path8.join(opts.dataDir, "state.json"), path8.join(opts.dataDir, "state.json.corrupt"));
@@ -13389,26 +13028,11 @@ function buildStore(opts, auth2, onLogout) {
     } catch {
     }
   }
-  const stopUnsynced = unsyncedTracker.stop;
-  const stopStatus = opts.statusDir ? watchStatus(store, opts.statusDir, { delayMs: opts.statusDelayMs }) : () => {
-  };
-  const stopNewRequests = watchNewRequests(opts.dataDir, emitNewRequest, {
+  stopUnsynced = unsyncedTracker.stop;
+  stopNewRequests = watchNewRequests(opts.dataDir, emitNewRequest, {
     pollMs: opts.newRequestPollMs
   });
-  const stopUpdateAsks = watchNewRequests(opts.dataDir, openUpdateAskFromBar, { pollMs: opts.newRequestPollMs, file: UPDATE_ASK_FILE });
-  let saving = true;
-  stopSaving = () => {
-    saving = false;
-    const saved = startSaving();
-    stopUnsynced();
-    ownEchoes.stop();
-    stopStatus();
-    if (opts.statusDir) clearUpdateStatusFile(opts.statusDir);
-    stopNewRequests();
-    stopUpdateAsks();
-    instanceLock.release();
-    return saved;
-  };
+  stopUpdateAsks = watchNewRequests(opts.dataDir, openUpdateAskFromBar, { pollMs: opts.newRequestPollMs, file: UPDATE_ASK_FILE });
   if (noteGhosts)
     void requeueUnsynced(
       store,
@@ -13437,46 +13061,48 @@ function buildStore(opts, auth2, onLogout) {
     store[/* @__PURE__ */ Symbol.for("snote.noteCatchUpApplied")] = true;
   });
   if (noteGhosts) restoreNotesFromGhosts(store, noteGhosts, unsynced);
-  trackDeletions(store, opts.dataDir);
+  trackDeletions(store, opts.dataDir, () => saving);
   installTombstoneIndexFix(store.client, opts.dataDir);
   installStaleChangeFix(store.client);
+  stopStatus = opts.statusDir ? watchStatus(store, opts.statusDir, { delayMs: opts.statusDelayMs }) : () => {
+  };
   if (noteGhosts) {
     void resendDeletions(
       store,
       opts.dataDir,
-      noteGhosts
+      noteGhosts,
+      () => saving
     ).catch((err) => {
       publishProblem(problemText("could not re-send deletions", err));
     });
   }
-  return { store, stopSaving };
+  return h;
 }
 function accountStore(opts, auth2, onLogout) {
   const dir = resolveAccountDir(opts.dataDir, auth2.email, opts.server);
   secureMkdir(dir);
-  const built = buildStore({ ...opts, dataDir: dir }, auth2, onLogout);
+  const built = {};
   try {
+    buildStore({ ...opts, dataDir: dir }, auth2, onLogout, built);
     recordAccountId(dir, auth2.email, opts.server);
   } catch (e) {
-    built.stopSaving();
+    built.stopSaving?.(true);
+    endSyncClient(built.store);
     throw e;
   }
   return built;
 }
 function stateDir() {
   const xdg = process.env.XDG_STATE_HOME;
-  if (xdg && xdg !== "") {
-    return path8.join(xdg, "snote");
-  }
-  return path8.join(os2.homedir(), ".local", "state", "snote");
+  return xdg ? path8.join(xdg, "snote") : path8.join(os2.homedir(), ".local", "state", "snote");
 }
 async function writeReport(log, dataDir) {
   const dir = stateDir();
   let bundle;
   try {
-    const crashes = fs9.readdirSync(dir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
+    const crashes = fs8.readdirSync(dir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
     if (crashes.length > 0) {
-      const raw = fs9.readFileSync(path8.join(dir, crashes.at(-1)), "utf8");
+      const raw = fs8.readFileSync(path8.join(dir, crashes.at(-1)), "utf8");
       bundle = storedCrashBundle(JSON.parse(raw), os2.homedir());
     }
   } catch (err) {
@@ -13521,7 +13147,7 @@ async function writeReport(log, dataDir) {
 async function main(argv, io) {
   const rawLog = io?.log ?? console.log;
   const log = (text) => rawLog(sanitizeForTerminal(text));
-  if (argv[0] === "--verify-release") return (await import("./chunks/release-check-cli-3MZ52X65.js")).releaseCheck(argv.slice(1), VERSION, process.argv[1], log);
+  if (argv[0] === "--verify-release") return (await import("./chunks/release-check-cli-3P2E7E3Z.js")).releaseCheck(argv.slice(1), VERSION, process.argv[1], log);
   const reportOnly = argv.includes("--report");
   const { args: argsWithoutReport, notifyNew, askUpdate } = splitNotifyFlag(
     argv.filter((a) => a !== "--report")
@@ -13588,7 +13214,7 @@ async function main(argv, io) {
     }
     return requestNewNote(resolveAccountDir(dataDir, saved2.email, saved2.server), askUpdate ? UPDATE_ASK_FILE : void 0) === "sent" ? 0 : 3;
   }
-  await prepareDataDir(dataDir);
+  await prepareDataDir(dataDir, resolveAccountDir);
   await recordSavedAccountId(dataDir);
   const calls = loginCalls(o.server, appId);
   let stopSaving = () => true;
@@ -13599,7 +13225,7 @@ async function main(argv, io) {
     const tracked = quit.track(onLogout);
     const dir = statusDir(process.env);
     const built = accountStore(
-      { dataDir, appId, server: o.server, statusDir: fs9.existsSync(dir) ? dir : void 0 },
+      { dataDir, appId, server: o.server, statusDir: fs8.existsSync(dir) ? dir : void 0 },
       auth2,
       tracked.onLogout
     );
@@ -13608,23 +13234,23 @@ async function main(argv, io) {
     tracked.bind(built.store);
     if (process.env.SNOTE_UPDATE_CHECK !== "disabled") {
       void (async () => {
-        const { updateCheckEnabled } = await import("./chunks/update-check-GMOBTE6O.js");
+        const { updateCheckEnabled } = await import("./chunks/update-check-YXBDOWZ7.js");
         if (!updateCheckEnabled(process.env)) return;
-        const { canOfferUpdate, homepageGuard, runningInstallKind, updateChecksFor, updateStateDir } = await import("./chunks/install-kind-GXULZLGT.js");
+        const { canOfferUpdate, homepageGuard, runningInstallKind, updateChecksFor, updateStateDir } = await import("./chunks/install-kind-6O3D7BUB.js");
         if (!updateChecksFor(runningInstallKind())) return;
         if (canOfferUpdate(runningInstallKind())) allowUpdateOffer(runningInstallKind());
-        const { runUpdateChecks } = await import("./chunks/update-run-2BC3ETSZ.js");
-        const { startUpdateWatch } = await import("./chunks/update-watch-3SURBZ2E.js");
+        const { runUpdateChecks } = await import("./chunks/update-run-DF7FQJ5J.js");
+        const { startUpdateWatch } = await import("./chunks/update-watch-LG5EDT4G.js");
         const kind = runningInstallKind();
         const stateDir2 = updateStateDir(kind, statusDir(process.env), dataDir);
         void runUpdateChecks({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, offPlugin: kind !== "plugin", run: homepageGuard() }).catch(() => {
         });
-        if (kind === "direct") return (await import("./chunks/direct-download-TUPPCBZ2.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
+        if (kind === "direct") return (await import("./chunks/direct-download-CYL364NR.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
         startUpdateWatch({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, run: homepageGuard() });
       })().catch(() => {
       });
     }
-    if (!noStarPrompt && process.env.SNOTE_STAR_PROMPT !== "off" && process.env.SNOTE_STAR_PROMPT !== "0") void import("./chunks/star-prompt-5ZLQ5RGC.js").then((m) => m.armStar(dataDir)).catch(() => {
+    if (!noStarPrompt && process.env.SNOTE_STAR_PROMPT !== "off" && process.env.SNOTE_STAR_PROMPT !== "0") void import("./chunks/star-prompt-O3XNHLE5.js").then((m) => m.armStar(dataDir)).catch(() => {
     });
     return built.store;
   };
@@ -13633,7 +13259,7 @@ async function main(argv, io) {
   guardOutputStream(process.stdout);
   guardOutputStream(process.stderr);
   const { waitUntilExit, unmount, clear } = render_default(
-    import_react25.default.createElement(Root, {
+    import_react24.default.createElement(Root, {
       dataDir,
       server: o.server,
       width: process.stdout.columns ?? 80,
@@ -13731,7 +13357,7 @@ async function main(argv, io) {
     }
     process.stderr.write(report.message.replace("{path}", pathText) + "\n");
     try {
-      fs9.fsyncSync(1);
+      fs8.fsyncSync(1);
     } catch {
     }
     process.exit(1);
@@ -13811,28 +13437,17 @@ async function main(argv, io) {
     } catch {
     }
   }
+  endSyncClient(quitStore);
+  endGhostWrites();
   stopSignalFlush();
   stopSaving();
   if (locked) return 1;
   const handOff2 = handOffRequested();
   if (handOff2 === null) return 0;
-  const started = await (await import("./chunks/update-handoff-GG3FKXTL.js")).startHandOff({ kind: handOff2, saved, log });
+  const started = await (await import("./chunks/update-handoff-M2F7NCVY.js")).startHandOff({ kind: handOff2, saved, log });
   if (started.line !== "") log(started.line);
   return started.code;
 }
 
 // src/cli/index.ts
-main(process.argv.slice(2)).then((code) => process.exit(code));
-/*! Bundled license information:
-
-react/cjs/react-jsx-runtime.production.js:
-  (**
-   * @license React
-   * react-jsx-runtime.production.js
-   *
-   * Copyright (c) Meta Platforms, Inc. and affiliates.
-   *
-   * This source code is licensed under the MIT license found in the
-   * LICENSE file in the root directory of this source tree.
-   *)
-*/
+(process.argv[2] === "--focus-or-launch" ? import("./chunks/focus-or-launch-W5IAQ567.js").then(({ focusOrLaunch, focusOrLaunchRequest }) => focusOrLaunch(focusOrLaunchRequest(process.argv.slice(2)) ?? "usage")) : main(process.argv.slice(2))).then((code) => process.exit(code));

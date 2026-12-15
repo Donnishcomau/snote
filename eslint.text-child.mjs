@@ -13,6 +13,11 @@ import { FS_WRITE_EXTENSIONS } from './eslint.fs-write.mjs';
 //    ?:, && (right side), || and ?? (C1)
 //  - `children=` on a <Text>, a spread of an object literal that carries `children` (or a computed key or a nested spread) (C2)
 //  - a default or namespace import of 'ink', a re-export from 'ink', `const X = Text`, `X = Text` (C2)
+//  - the `ink` binding imported from src/tui/ink-host, matched by the path the specifier resolves to (the same
+//    relative resolution as fromSource, not the literal './ink-host'). Only `const { ... } = ink` is quiet.
+//    `ink.Text`, `<ink.Text>`, a copy of that Text (`const Y = Text`), a default or namespace import, a re-export,
+//    `export { ink }`, passing `ink` as a value, call argument or assignment, and a dynamic import or require of
+//    that file are reported (C2)
 // RESIDUAL (out of scope; code review and the security audit cover them): a wrapper component that takes a prop and prints it
 // (`<MdRowText text=.../>`), createElement(Text, ...), `const O = { Text }`, Text passed as a value, a spread of a non-literal
 // object onto <Text>, third-party components that print a prop (an input's value), the inside of an allowlisted expression
@@ -84,6 +89,16 @@ function importDef(scope, name) {
   const v = findVar(scope, name);
   return v && v.defs.length === 1 && v.defs[0].type === 'ImportBinding' && v.defs[0].parent && v.defs[0].parent.type === 'ImportDeclaration' ? v.defs[0] : null;
 }
+// #819: Help, a lazy chunk, imports no Ink and takes its parts from src/tui/ink-host as `const { Text } = ink`.
+// That Text is Ink's own. `fromHost` is true when the import specifier resolves to src/tui/ink-host.
+function hostText(scope, name, fromHost) {
+  const v = findVar(scope, name);
+  const d = v && v.defs.length === 1 ? v.defs[0] : null;
+  if (!d || d.type !== 'Variable' || d.node.id.type !== 'ObjectPattern' || !d.node.init || d.node.init.type !== 'Identifier') return false;
+  const p = d.node.id.properties.find((q) => q.type === 'Property' && q.value.type === 'Identifier' && q.value.name === name);
+  const h = importDef(scope, d.node.init.name);
+  return !!p && (p.key.name ?? p.key.value) === 'Text' && !!h && fromHost(h.parent.source.value) && (h.node.imported.name ?? h.node.imported.value) === 'ink';
+}
 const isLit = (n) => !!n && ((n.type === 'Literal' && (typeof n.value === 'string' || typeof n.value === 'number' || n.value === null)) || (n.type === 'TemplateLiteral' && n.expressions.length === 0));
 const stripTs = (n) => { let x = n; while (x && (x.type === 'TSAsExpression' || x.type === 'TSNonNullExpression' || x.type === 'TSSatisfiesExpression' || x.type === 'TSTypeAssertion')) x = x.expression; return x; };
 
@@ -96,22 +111,50 @@ export const textChildRule = {
     const src = context.sourceCode;
     const report = (node, text) => context.report({ node, message: `snote-text/child ${MSG}: ${JSON.stringify(text)}` });
 
+    // A relative specifier resolved against this file, extension stripped. fromSource and the ink-host check share it.
+    const resolvedRel = (spec) => {
+      if (typeof spec !== 'string' || !spec.startsWith('.')) return '';
+      return path.relative(context.cwd, path.resolve(path.dirname(abs), spec)).replace(/\\/g, '/').replace(/\.(ts|tsx|mts)$/, '');
+    };
+    const isInkHostSpec = (spec) => resolvedRel(spec) === 'src/tui/ink-host';
     const isInkText = (nameNode, scope) => {
       if (!nameNode || nameNode.type !== 'JSXIdentifier') return false;
       const d = importDef(scope, nameNode.name);
-      return !!d && d.parent.source.value === 'ink' && d.node.type === 'ImportSpecifier' && (d.node.imported.name ?? d.node.imported.value) === 'Text';
+      return (!!d && d.parent.source.value === 'ink' && d.node.type === 'ImportSpecifier' && (d.node.imported.name ?? d.node.imported.value) === 'Text') || hostText(scope, nameNode.name, isInkHostSpec);
     };
     const isTextIdent = (n, scope) => {
       const x = stripTs(n);
       if (!x || x.type !== 'Identifier') return false;
       const d = importDef(scope, x.name);
-      return !!d && d.parent.source.value === 'ink' && d.node.type === 'ImportSpecifier' && (d.node.imported.name ?? d.node.imported.value) === 'Text';
+      return (!!d && d.parent.source.value === 'ink' && d.node.type === 'ImportSpecifier' && (d.node.imported.name ?? d.node.imported.value) === 'Text') || hostText(scope, x.name, isInkHostSpec);
     };
-    const fromSource = (d, name) => {
-      const s = d.parent.source.value;
-      if (!s.startsWith('.')) return false;
-      const target = path.relative(context.cwd, path.resolve(path.dirname(abs), s)).replace(/\\/g, '/').replace(/\.(ts|tsx|mts)$/, '');
-      return target === SOURCES[name];
+    const fromSource = (d, name) => resolvedRel(d.parent.source.value) === SOURCES[name];
+    // The imported `ink` value from src/tui/ink-host. A named import of it is the binding; default and namespace
+    // imports are reported at the import itself, the same way a default or namespace import of 'ink' is.
+    const hostInkDef = (scope, name) => {
+      const d = importDef(scope, name);
+      return !!d && d.node.type === 'ImportSpecifier' && (d.node.imported.name ?? d.node.imported.value) === 'ink' && isInkHostSpec(d.parent.source.value);
+    };
+    const inImportClause = (node) => {
+      const p = node.parent;
+      return !!p && (p.type === 'ImportSpecifier' || p.type === 'ImportDefaultSpecifier' || p.type === 'ImportNamespaceSpecifier');
+    };
+    // The one quiet use: `const { Text, ... } = ink`.
+    const isAllowedHostInkUse = (node) => {
+      const p = node.parent;
+      return !!p && p.type === 'VariableDeclarator' && p.init === node && p.id.type === 'ObjectPattern';
+    };
+    const isHostInkUse = (node, scope) => {
+      if (!node || node.type !== 'Identifier' || inImportClause(node) || isAllowedHostInkUse(node)) return false;
+      const p = node.parent;
+      if (p && (p.type === 'MemberExpression' || p.type === 'OptionalMemberExpression') && p.property === node && !p.computed) return false;
+      if (p && (p.type === 'Property' || p.type === 'PropertyDefinition' || p.type === 'MethodDefinition') && p.key === node && !p.computed && !p.shorthand) return false;
+      return hostInkDef(scope, node.name);
+    };
+    const jsxHostInk = (nameNode, scope) => {
+      let n = nameNode;
+      while (n && n.type === 'JSXMemberExpression') n = n.object;
+      return !!n && n.type === 'JSXIdentifier' && hostInkDef(scope, n.name);
     };
 
     // a child that needs no entry. JSX counts as accepted here and is walked separately.
@@ -188,25 +231,36 @@ export const textChildRule = {
     return {
       JSXElement(node) {
         const scope = src.getScope(node);
+        if (jsxHostInk(node.openingElement.name, scope)) {
+          report(node.openingElement.name, src.getText(node.openingElement.name));
+          return;
+        }
         if (!isInkText(node.openingElement.name, scope)) return;
         checkAttrs(node, scope, true);
         walkChildren(node.children, scope);
       },
+      // Any use of the ink-host `ink` binding other than the init of an object-pattern destructure.
+      Identifier(node) {
+        if (!isHostInkUse(node, src.getScope(node))) return;
+        report(node, src.getText(node));
+      },
       ImportDeclaration(node) {
-        if (node.source.value !== 'ink' || node.importKind === 'type') return;
+        if (node.importKind === 'type') return;
+        if (node.source.value !== 'ink' && !isInkHostSpec(node.source.value)) return;
         for (const s of node.specifiers) {
           if (s.type === 'ImportDefaultSpecifier' || s.type === 'ImportNamespaceSpecifier') report(s, src.getText(node));
         }
       },
       ExportNamedDeclaration(node) {
-        if (node.source && node.source.value === 'ink' && node.exportKind !== 'type') report(node, src.getText(node));
-        else if (!node.source && node.specifiers.some((s) => isTextIdent(s.local, src.getScope(node)))) report(node, src.getText(node));
+        const scope = src.getScope(node);
+        if (node.source && node.exportKind !== 'type' && (node.source.value === 'ink' || isInkHostSpec(node.source.value))) report(node, src.getText(node));
+        else if (!node.source && node.specifiers.some((s) => isTextIdent(s.local, scope) || (s.local.type === 'Identifier' && hostInkDef(scope, s.local.name)))) report(node, src.getText(node));
       },
-      ExportDefaultDeclaration(node) { if (isTextIdent(node.declaration, src.getScope(node))) report(node, src.getText(node)); },
-      ExportAllDeclaration(node) { if (node.source && node.source.value === 'ink' && node.exportKind !== 'type') report(node, src.getText(node)); },
-      ImportExpression(node) { if (node.source.value === 'ink') report(node, src.getText(node)); },
-      TSImportEqualsDeclaration(node) { if (node.moduleReference.expression && node.moduleReference.expression.value === 'ink') report(node, src.getText(node)); },
-      CallExpression(node) { if (node.callee.type === 'Identifier' && node.callee.name === 'require' && node.arguments[0] && node.arguments[0].value === 'ink') report(node, src.getText(node)); },
+      ExportDefaultDeclaration(node) { if (isTextIdent(node.declaration, src.getScope(node)) || (node.declaration.type === 'Identifier' && hostInkDef(src.getScope(node), node.declaration.name))) report(node, src.getText(node)); },
+      ExportAllDeclaration(node) { if (node.source && node.exportKind !== 'type' && (node.source.value === 'ink' || isInkHostSpec(node.source.value))) report(node, src.getText(node)); },
+      ImportExpression(node) { const v = node.source && node.source.value; if (v === 'ink' || isInkHostSpec(v)) report(node, src.getText(node)); },
+      TSImportEqualsDeclaration(node) { const v = node.moduleReference.expression && node.moduleReference.expression.value; if (v === 'ink' || isInkHostSpec(v)) report(node, src.getText(node)); },
+      CallExpression(node) { if (node.callee.type === 'Identifier' && node.callee.name === 'require' && node.arguments[0] && (node.arguments[0].value === 'ink' || isInkHostSpec(node.arguments[0].value))) report(node, src.getText(node)); },
       VariableDeclarator(node) { if (node.init && isTextIdent(node.init, src.getScope(node))) report(node, src.getText(node)); },
       AssignmentExpression(node) { if (isTextIdent(node.right, src.getScope(node))) report(node, src.getText(node)); },
     };

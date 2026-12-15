@@ -112,7 +112,7 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
     );
     expect(found).toEqual([]);
     expect(g.R1_EXTENSIONS).toEqual(EXTENSIONS);
-    expect(g.CHILD_PROCESS_ALLOWED.map((e) => e.path).sort()).toEqual(['src/core/clipboard.ts', 'src/core/editor.ts', 'src/core/instance-lock.ts', 'src/core/release-verify.ts', 'src/core/star-prompt.ts', 'src/core/update-check.ts', 'src/core/update-handoff.ts']);
+    expect(g.CHILD_PROCESS_ALLOWED.map((e) => e.path).sort()).toEqual(['src/core/clipboard.ts', 'src/core/editor.ts', 'src/core/focus-or-launch.ts', 'src/core/instance-lock.ts', 'src/core/release-verify.ts', 'src/core/star-prompt.ts', 'src/core/update-check.ts', 'src/core/update-handoff.ts']);
     expect(g.WEBSOCKET_ALLOWED.map((e) => e.path)).toEqual([]);
     expect(g.SPAWN_LIMITS_EXEMPT.map((e) => e.path)).toEqual(['src/core/editor.ts']);
     const off: Record<string, string[]> = {

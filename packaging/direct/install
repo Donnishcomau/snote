@@ -38,7 +38,7 @@ base="$BASE_DEFAULT"
 [ "$from_stdin" = 1 ] || base="${SNOTE_INSTALL_BASE:-$BASE_DEFAULT}"
 seam_host=""
 if [ "$base" != "$BASE_DEFAULT" ]; then
-  [[ $base =~ ^http://(127\.0\.0\.1:[0-9]{1,5})$ ]] || fail "SNOTE_INSTALL_BASE is not allowed: $base"
+  [[ $base =~ ^http://(127\.0\.0\.1:[0123456789]{1,5})$ ]] || fail "SNOTE_INSTALL_BASE is not allowed: $base"
   seam_host="${BASH_REMATCH[1]}"
 fi
 if [ -n "$seam_host" ]; then proto_args=(--proto '=http' --proto-redir '=http'); else proto_args=(--proto '=https' --proto-redir '=https'); fi
@@ -96,7 +96,7 @@ if [ "$from_stdin" = 1 ]; then
   # refuses), into a file created exclusively in the scratch folder, and only then wait for snote's exit to free the run lock
   # (proof: test/packaging/direct-update-helper.test.ts).
   IFS= read -r -n 128 header || fail "the update from snote has no header line; nothing was installed"
-  [[ $header =~ ^([0-9a-f]{64})\ ([0-9]{1,6}(\.[0-9]{1,6}){2,3})$ ]] || fail "the update from snote has a bad header line; nothing was installed"
+  [[ $header =~ ^([0123456789abcdef]{64})\ ([0123456789]{1,6}(\.[0123456789]{1,6}){2,3})$ ]] || fail "the update from snote has a bad header line; nothing was installed"
   want_hash="${BASH_REMATCH[1]}"; ver="${BASH_REMATCH[2]}"; tarball="snote-$ver.tar.gz"
   ( set -C; head -c "$((MAX_TARBALL + 1))" > "$work/$tarball" ) || fail "the update from snote could not be written; nothing was installed"
   flock -x -w 10 9 || fail "snote is still running: quit it and press U again"
@@ -121,6 +121,8 @@ fetch() {
   wait "$cpid" || rc=$?
   cpid=""
   [ "$rc" = 0 ] || fail "download failed"
+  # #1085: curl before 8.4.0 ignores --max-filesize when the size is not announced (chunked), so check the bytes on disk too
+  [ -f "$out" ] && [ "$(wc -c < "$out")" -le "$max" ] || fail "download failed"
   eff="$(cat "$work/eff")"
   if [ -n "$seam_host" ]; then
     rest="${eff#http://}"; [ "$rest" != "$eff" ] || fail "download refused: not the test server"
@@ -144,11 +146,11 @@ LC_ALL=C tr -d '\0' < "$work/sums" | cmp -s - "$work/sums" || sums_bad "NUL byte
 [ "$(wc -c < "$work/sums")" -gt 0 ] && [ -z "$(tail -c 1 "$work/sums")" ] || sums_bad "no final newline"
 mapfile -t L < "$work/sums"
 [ "${#L[@]}" -eq 3 ] && [ "$(wc -l < "$work/sums")" -eq 3 ] || sums_bad "not 3 lines"
-[[ ${L[0]} =~ ^snote-assets\ ([0-9]{1,6}(\.[0-9]{1,6}){2,3})\ ([0-9a-f]{40})$ ]] || sums_bad "line 1"
+[[ ${L[0]} =~ ^snote-assets\ ([0123456789]{1,6}(\.[0123456789]{1,6}){2,3})\ ([0123456789abcdef]{40})$ ]] || sums_bad "line 1"
 ver="${BASH_REMATCH[1]}"
-[[ ${L[1]} =~ ^([0-9a-f]{64})\ \ ([A-Za-z0-9._-]+)$ ]] || sums_bad "line 2"
+[[ ${L[1]} =~ ^([0123456789abcdef]{64})\ \ ([ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]+)$ ]] || sums_bad "line 2"
 want_hash="${BASH_REMATCH[1]}"; want_name="${BASH_REMATCH[2]}"
-[[ ${L[2]} =~ ^[0-9a-f]{64}\ \ snote-install$ ]] || sums_bad "line 3"
+[[ ${L[2]} =~ ^[0123456789abcdef]{64}\ \ snote-install$ ]] || sums_bad "line 3"
 tarball="snote-$ver.tar.gz"
 [ "$want_name" = "$tarball" ] || fail "checksum mismatch: the list names $want_name, not $tarball"
 fi
@@ -161,7 +163,7 @@ got_hash="$(sha256sum < "$work/$tarball")"; got_hash="${got_hash%% *}"
 # --- 3. list before extracting: regular files and folders only, sane names, size and count caps -----------------------------
 tar -tvzf "$work/$tarball" --numeric-owner --quoting-style=escape > "$work/listing" 2> "$work/err" || fail "the download is not a valid archive"
 entries=0; total=0
-entry_re='^([-d])[rwx-]{9} [0-9]+/[0-9]+ +([0-9]+) [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} (.+)$'
+entry_re='^([-d])[rwx-]{9} [0123456789]+/[0123456789]+ +([0123456789]+) [0123456789]{4}-[0123456789]{2}-[0123456789]{2} [0123456789]{2}:[0123456789]{2} (.+)$'
 while IFS= read -r line; do
   [[ $line =~ $entry_re ]] || fail "the archive holds an entry that is not a plain file or folder; nothing was installed"
   size="${BASH_REMATCH[2]}"; name="${BASH_REMATCH[3]}"
@@ -273,11 +275,21 @@ run_lock=$q_lock
 if [ -x /usr/bin/flock ] && [ -f "\$run_lock" ] && [ ! -L "\$run_lock" ] && [ -w "\$run_lock" ]; then
   exec 9>>"\$run_lock" && /usr/bin/flock -s 9
 fi
+run_cli() {
 # Between the installer's two renames there is no app/cli.js: run the kept build.
 if [ ! -f $q_app/cli.js ] && [ -f $q_app.prev/cli.js ]; then
   exec env -u NODE_OPTIONS "\$node" $q_app.prev/cli.js "\$@"
 fi
 exec env -u NODE_OPTIONS "\$node" $q_app/cli.js "\$@"
+}
+# snote --focus-or-launch only focuses a window or starts a terminal and exits. It runs in a subshell with fd 9 closed, so the
+# terminal it starts gets no copy of the lock, while this shim keeps the shared lock until the launcher has exited, so a swap
+# waits until it has loaded and run (proof: test/packaging/direct-install.test.ts test 17).
+if [ "\${1-}" = --focus-or-launch ]; then
+  ( run_cli "\$@" ) 9>&-
+  exit
+fi
+run_cli "\$@"
 EOF
   chmod 755 "$tmp"
   mv_file "$tmp" "$shim"

@@ -161,7 +161,8 @@ type Spawn = (cmd: string, args: string[], opts: { stdio: ['pipe', 'inherit', 'i
   unref(): void;
 };
 
-const VERSION_TEXT = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+// #1086: the same 3- or 4-part form as the signed list (V), so a 4-part release is found and its install is known
+const VERSION_TEXT = new RegExp(`^${V}$`);
 const quit = (why: string) => ({ code: 1, line: `snote did not update: ${why}` });
 const FAILED = 'the update could not be downloaded and checked';
 
