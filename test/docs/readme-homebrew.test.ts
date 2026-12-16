@@ -41,7 +41,7 @@ describe('#445 Homebrew install and update text', () => {
     for (const line of [
       '`snote-<version>.tar.gz`',
       "compares it with the formula's `sha256`",
-      '`THIRD-PARTY-NOTICES`, `allowed_signers` and `SHA256SUMS`, and nothing else',
+      'and its icons `snote.svg` and `snote-256.png`, and nothing else',
       "The tarball holds the release's runtime files, `LICENSE`, `NOTICE`,",
       "our release check verifies our signature on the release's checksum lists",
       'It refuses the release on any difference',

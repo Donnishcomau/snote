@@ -1,6 +1,7 @@
 #!/bin/bash
-# Remove what packaging/omarchy/setup installed: the ~/.local/bin/snote shim
-# and the omarchy-snote-plugin build directory. Does not touch snote's own
+# Remove what packaging/omarchy/setup installed: the ~/.local/bin/snote shim,
+# the launcher entry and its two icons, and the omarchy-snote-plugin build
+# directory. Does not touch snote's own
 # data directory (~/.local/share/snote — notes cache, auth token) or the
 # plugin clone itself (remove that with
 # `omarchy plugin remove io.github.donnishcomau.snote-simplenote`).
@@ -28,6 +29,12 @@ is_legacy_shim() {
 
 log() { printf '==> %s\n' "$1"; }
 
+# other_shim is 1 when a shim that is not this installer's stays at $shim
+# (snote-install's, or another tool's): the launcher entry still starts it,
+# so the entry and icons stay too (#1).
+# proof: test/packaging/omarchy-setup-launcher-entry.test.ts
+other_shim=0
+
 # Only remove what we created, and never follow a symlink into deleting
 # something else. `rm`/`rm -rf` already only ever unlink the path they're
 # given — they don't recurse through a *destination* symlink the way
@@ -39,23 +46,54 @@ log() { printf '==> %s\n' "$1"; }
 # exec-line pattern, for the shim; "is a real directory, not a symlink"
 # for the build dir) and otherwise leaves the path untouched.
 if [ -L "$shim" ]; then
+  other_shim=1
   log "$shim is a symlink, which this installer never creates — leaving it in place"
 elif [ -e "$shim" ]; then
   if grep -qF "$shim_marker" "$shim" 2>/dev/null || is_legacy_shim "$shim"; then
     rm -f "$shim"
     log "removed $shim"
   else
+    other_shim=1
     log "$shim exists but doesn't look like snote's shim (no marker found) — leaving it in place"
   fi
 else
   log "$shim was not present"
 fi
 
+# The launcher entry and icons setup copied from the build (#1): each is removed
+# only when it is a plain file with the same bytes as the installed build's copy,
+# so a file a user or another tool put at that path is left in place. The copies
+# are read only from a real build folder, before it is removed below; with none
+# (the plugin folder is a symlink or absent) every file found is left in place.
+# proof: test/packaging/omarchy-setup-launcher-entry.test.ts
+remove_entry_file() {
+  local build="$1" copy="$1/$2" dest="$data_home/$3"
+  [ -e "$dest" ] || [ -L "$dest" ] || return 0
+  if [ "$other_shim" = 1 ]; then
+    log "$dest may belong to another snote install; leaving it in place"
+    return 0
+  fi
+  if [ -n "$build" ] && [ ! -L "$build" ] && [ -f "$copy" ] && [ ! -L "$copy" ] && [ -f "$dest" ] && [ ! -L "$dest" ] \
+    && cmp -s "$copy" "$dest"; then
+    if rm -f -- "$dest" 2>/dev/null; then log "removed $dest"; else log "could not remove $dest"; fi
+  else
+    log "$dest is not the copy snote installed; leaving it in place"
+  fi
+}
+remove_launcher_entry() {
+  remove_entry_file "$1" snote.desktop applications/snote.desktop
+  remove_entry_file "$1" snote.svg icons/hicolor/scalable/apps/snote.svg
+  remove_entry_file "$1" snote-256.png icons/hicolor/256x256/apps/snote.png
+}
+
 if [ -L "$app_dir" ]; then
+  remove_launcher_entry ""
   log "$app_dir is a symlink, which this installer never creates — leaving it in place"
 elif [ -d "$app_dir" ]; then
+  remove_launcher_entry "$app_dir/app"
   rm -rf "$app_dir"
   log "removed $app_dir"
 else
+  remove_launcher_entry ""
   log "$app_dir was not present"
 fi

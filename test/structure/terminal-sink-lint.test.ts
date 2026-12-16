@@ -230,10 +230,10 @@ describe('#221 R4: no raw terminal write outside the output guard', () => {
     }
   }, 60000);
 
-  it('3: WHEN `src/cli/main.tsx` is read THEN its one `process.stderr.write(` comes after `guardOutputStream(process.stdout)` and `guardOutputStream(process.stderr)`, and its only console reference outside comments is `const rawLog = io?.log ?? console.log;`', () => {
+  it('3: WHEN `src/cli/main.tsx` is read THEN its one `process.stderr.write(` comes after `guardOutputStream(process.stdout)` and `guardOutputStream(process.stderr, { plain: true })`, and its only console reference outside comments is `const rawLog = io?.log ?? console.log;`', () => {
     const src = readFileSync(join(process.cwd(), 'src/cli/main.tsx'), 'utf8');
     const out = src.indexOf('guardOutputStream(process.stdout)');
-    const err = src.indexOf('guardOutputStream(process.stderr)');
+    const err = src.indexOf('guardOutputStream(process.stderr, { plain: true })');
     expect(out).toBeGreaterThan(0);
     expect(err).toBeGreaterThan(0);
     expect(src.split('process.stderr.write(').length - 1).toBe(1);

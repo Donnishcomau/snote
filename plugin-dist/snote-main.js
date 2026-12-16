@@ -5,7 +5,7 @@ import {
   guardOutputStream,
   setPlainOutput,
   signupLink
-} from "./chunks/chunk-YVM5L75F.js";
+} from "./chunks/chunk-NEVL4BNV.js";
 import {
   copyToClipboard,
   editorFinishHint,
@@ -5793,7 +5793,7 @@ import { createHash as createHash2, randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "snote",
-  version: "0.2.14",
+  version: "0.2.15",
   description: "Simplenote client for Omarchy: keyboard-driven TUI on the official Simperium sync engine",
   license: "GPL-2.0-only",
   type: "module",
@@ -7226,13 +7226,14 @@ import * as fs4 from "node:fs";
 import * as path4 from "node:path";
 var TOMBSTONE_FILE = "tombstones.json";
 var MAX_TOMBSTONES_BYTES = 1024 * 1024;
+var MAX_TOMBSTONES_READ_BYTES = 8 * 1024 * 1024;
 function loadTombstones(dir) {
   const filePath = path4.join(dir, TOMBSTONE_FILE);
   let fd;
   try {
     fd = secureOpenForRead(filePath, { nonBlock: true });
     const st = fs4.fstatSync(fd);
-    if (!st.isFile() || st.size > MAX_TOMBSTONES_BYTES) {
+    if (!st.isFile() || st.size > MAX_TOMBSTONES_READ_BYTES) {
       return [];
     }
     const chunks = [];
@@ -7243,7 +7244,7 @@ function loadTombstones(dir) {
       if (n === 0) break;
       chunks.push(Buffer.from(chunk.subarray(0, n)));
       total += n;
-      if (total > MAX_TOMBSTONES_BYTES) {
+      if (total > MAX_TOMBSTONES_READ_BYTES) {
         return [];
       }
     }
@@ -7264,16 +7265,41 @@ function loadTombstones(dir) {
     if (fd !== void 0) fs4.closeSync(fd);
   }
 }
+function existingTombstonesHostile(dir) {
+  const filePath = path4.join(dir, TOMBSTONE_FILE);
+  let fd;
+  try {
+    fd = secureOpenForRead(filePath, { nonBlock: true });
+    const st = fs4.fstatSync(fd);
+    return st.isFile() && st.size > MAX_TOMBSTONES_READ_BYTES;
+  } catch (e) {
+    const code = e.code;
+    if (code === "ENOENT" || code === "ELOOP" || code === "ENOTDIR" || code === "ENXIO") {
+      return false;
+    }
+    return true;
+  } finally {
+    if (fd !== void 0) fs4.closeSync(fd);
+  }
+}
 function saveTombstones(dir, ids) {
+  if (existingTombstonesHostile(dir)) {
+    return;
+  }
+  const payload = JSON.stringify(ids);
+  if (Buffer.byteLength(payload, "utf8") > MAX_TOMBSTONES_BYTES) {
+    return;
+  }
   const filePath = path4.join(dir, TOMBSTONE_FILE);
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(ids));
 }
+var replayingDeletions = 0;
 function addTombstone(dir, id) {
+  if (replayingDeletions > 0) return;
   const list = loadTombstones(dir);
-  if (!list.includes(id)) {
-    list.push(id);
-  }
+  if (list.includes(id)) return;
+  list.push(id);
   saveTombstones(dir, list);
 }
 async function tombstonesToResend(ids, ghosts) {
@@ -7294,8 +7320,13 @@ async function resendDeletions(store, dir, ghosts, live = () => true) {
   const keep = await tombstonesToResend(ids, ghosts);
   if (!live()) return [];
   saveTombstones(dir, keep);
-  for (const id of keep) {
-    store.dispatch({ type: "DELETE_NOTE_FOREVER", noteId: id });
+  replayingDeletions++;
+  try {
+    for (const id of keep) {
+      store.dispatch({ type: "DELETE_NOTE_FOREVER", noteId: id });
+    }
+  } finally {
+    replayingDeletions--;
   }
   return keep;
 }
@@ -13245,7 +13276,7 @@ async function main(argv, io) {
         const stateDir2 = updateStateDir(kind, statusDir(process.env), dataDir);
         void runUpdateChecks({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, offPlugin: kind !== "plugin", run: homepageGuard() }).catch(() => {
         });
-        if (kind === "direct") return (await import("./chunks/direct-download-CYL364NR.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
+        if (kind === "direct") return (await import("./chunks/direct-download-GL32CNZK.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
         startUpdateWatch({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, run: homepageGuard() });
       })().catch(() => {
       });
@@ -13257,7 +13288,7 @@ async function main(argv, io) {
   let locked = false;
   setPlainOutput(screenReader);
   guardOutputStream(process.stdout);
-  guardOutputStream(process.stderr);
+  guardOutputStream(process.stderr, { plain: true });
   const { waitUntilExit, unmount, clear } = render_default(
     import_react24.default.createElement(Root, {
       dataDir,
@@ -13444,10 +13475,10 @@ async function main(argv, io) {
   if (locked) return 1;
   const handOff2 = handOffRequested();
   if (handOff2 === null) return 0;
-  const started = await (await import("./chunks/update-handoff-M2F7NCVY.js")).startHandOff({ kind: handOff2, saved, log });
+  const started = await (await import("./chunks/update-handoff-MBIVFQGE.js")).startHandOff({ kind: handOff2, saved, log });
   if (started.line !== "") log(started.line);
   return started.code;
 }
 
 // src/cli/index.ts
-(process.argv[2] === "--focus-or-launch" ? import("./chunks/focus-or-launch-W5IAQ567.js").then(({ focusOrLaunch, focusOrLaunchRequest }) => focusOrLaunch(focusOrLaunchRequest(process.argv.slice(2)) ?? "usage")) : main(process.argv.slice(2))).then((code) => process.exit(code));
+(process.argv[2] === "--focus-or-launch" ? import("./chunks/focus-or-launch-MWLW3HI7.js").then(({ focusOrLaunch, focusOrLaunchRequest }) => focusOrLaunch(focusOrLaunchRequest(process.argv.slice(2)) ?? "usage")) : main(process.argv.slice(2))).then((code) => process.exit(code));

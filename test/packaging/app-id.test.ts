@@ -10,10 +10,8 @@ import { acquireInstanceLock } from '../../src/core/instance-lock';
 import { APP_CLASS, focusOrLaunch, focusOrLaunchRequest, type FocusOrLaunchRequest } from '../../src/core/focus-or-launch';
 
 const ROOT = process.cwd();
-const OMARCHY_DESKTOP = 'packaging/omarchy/snote.desktop';
 const GENERIC_DESKTOP = 'packaging/snote.desktop';
 const LAUNCH_FILES = [
-  OMARCHY_DESKTOP,
   GENERIC_DESKTOP,
   'BarWidget.qml',
   'README.md',
@@ -59,8 +57,7 @@ function argsAfterLastSnote(execLine: string): string[] {
 }
 
 describe('single app id and launch-or-focus', () => {
-  it('1: WHEN both desktop entries are read THEN each has one Exec= line with the expected launch command', () => {
-    expect(execLines(OMARCHY_DESKTOP)).toEqual(['Exec=snote --focus-or-launch']);
+  it('1: WHEN the desktop entry is read THEN it has one Exec= line with the expected launch command', () => {
     expect(execLines(GENERIC_DESKTOP)).toEqual(['Exec=snote --focus-or-launch']);
   });
 
@@ -100,7 +97,7 @@ describe('single app id and launch-or-focus', () => {
   });
 
   it('4: WHEN each desktop Exec runs the launcher and the words it passes after snote (to omarchy-launch-tui as its first word snote, to xdg-terminal-exec after --app-id=org.omarchy.snote -e) go to main() against a held instance lock THEN main() exits non-zero, logs the lock refusal, and leaves the account folder unchanged', async () => {
-    for (const desktop of [OMARCHY_DESKTOP, GENERIC_DESKTOP]) {
+    for (const desktop of [GENERIC_DESKTOP]) {
       const lines = execLines(desktop);
       expect(lines, desktop).toHaveLength(1);
       expect(argsAfterLastSnote(lines[0] ?? ''), desktop).toEqual(['--focus-or-launch']);

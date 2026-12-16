@@ -1,0 +1,302 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Skryf agent API",
+    "version": "1",
+    "description": "Write, list and read. That is the whole surface and it is not growing: no retrieval, no ranking, no summarisation, no embeddings, no session state."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API key scoped to one blog."
+      }
+    },
+    "schemas": {
+      "AgentPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "unpublished"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "paths": {
+    "/api/agent/posts": {
+      "get": {
+        "operationId": "list-posts",
+        "summary": "The posts this key can see, oldest first, from an optional cursor.",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A cursor from a previous reply, opaque — do not construct or parse one. Omit it to start at the beginning."
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ETag of the last reply. An unchanged listing answers 304."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of posts, with a cursor only when the page is full. No cursor means the end of the list."
+          },
+          "304": {
+            "description": "The listing has not changed since that ETag."
+          },
+          "400": {
+            "description": "The cursor is not one. The body says which kind of wrong: malformed, or unknown for a post this blog no longer holds."
+          },
+          "401": {
+            "description": "No key, an unknown key or a revoked key — refused identically, because a distinguishable refusal tells whoever holds a stolen key that it was real."
+          },
+          "429": {
+            "description": "Throttled or over quota. Carries an honest Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds."
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "write-post",
+        "summary": "Leave a draft in the owner’s Posts. Nobody reads it until the owner publishes it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "draft": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "Required, and true: a key writes drafts only."
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "markdown": {
+                    "type": "string",
+                    "description": "Stored byte for byte."
+                  },
+                  "state": {
+                    "type": "string",
+                    "const": "draft",
+                    "description": "Optional; anything but draft is refused."
+                  }
+                },
+                "required": [
+                  "draft",
+                  "title",
+                  "markdown"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft, in the owner’s Posts. `url` is the owner’s editor for it, on the blog’s own address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "const": "draft"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, an unknown key or a revoked key — refused identically, because a distinguishable refusal tells whoever holds a stolen key that it was real."
+          },
+          "422": {
+            "description": "Not a draft: `draft` is missing or not true, or `state` is not draft. The body is {\"error\":\"a key writes drafts only: send \\\"draft\\\": true\",\"key\":\"draft\"}."
+          },
+          "429": {
+            "description": "Throttled or over quota, with an honest Retry-After. Or this key already has 50 drafts waiting, with no Retry-After: the next is accepted once the owner publishes, edits or deletes some. The body is {\"error\":\"This key has 50 drafts waiting. Publish, edit or delete some first.\",\"key\":\"drafts\"}.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/posts/{id}": {
+      "get": {
+        "operationId": "read-post",
+        "summary": "One post, by id, scoped to this key’s blog.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The post."
+          },
+          "401": {
+            "description": "No key, an unknown key or a revoked key — refused identically, because a distinguishable refusal tells whoever holds a stolen key that it was real."
+          },
+          "404": {
+            "description": "No such post here — including one belonging to another blog."
+          },
+          "429": {
+            "description": "Throttled or over quota. Carries an honest Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{id}/raw": {
+      "get": {
+        "operationId": "read-post-markdown",
+        "summary": "The same post as markdown, front matter intact, for a round trip.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/markdown, byte for byte as it was written."
+          },
+          "401": {
+            "description": "No key, an unknown key or a revoked key — refused identically, because a distinguishable refusal tells whoever holds a stolen key that it was real."
+          },
+          "404": {
+            "description": "No such post here."
+          },
+          "429": {
+            "description": "Throttled or over quota. Carries an honest Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mcp": {
+      "post": {
+        "operationId": "mcp",
+        "summary": "The MCP endpoint. JSON-RPC 2.0: initialize, tools/list, tools/call — the same three operations, over the same code path.",
+        "responses": {
+          "200": {
+            "description": "A JSON-RPC response."
+          },
+          "401": {
+            "description": "No key, an unknown key or a revoked key — refused identically, because a distinguishable refusal tells whoever holds a stolen key that it was real."
+          },
+          "429": {
+            "description": "Throttled or over quota. Carries an honest Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

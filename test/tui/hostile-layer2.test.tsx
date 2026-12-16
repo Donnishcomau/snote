@@ -420,10 +420,10 @@ describe('hostile layer 2 bytes on the wire', () => {
     }
   });
 
-  it('6: WHEN src/cli/main.tsx is read THEN it contains `guardOutputStream(process.stdout)`, `guardOutputStream(process.stderr)` and `isScreenReaderEnabled: screenReader`.', () => {
+  it('6: WHEN src/cli/main.tsx is read THEN it contains `guardOutputStream(process.stdout)`, `guardOutputStream(process.stderr, { plain: true })` and `isScreenReaderEnabled: screenReader`.', () => {
     const src = readFileSync(join(process.cwd(), 'src/cli/main.tsx'), 'utf8');
     expect(src).toContain('guardOutputStream(process.stdout)');
-    expect(src).toContain('guardOutputStream(process.stderr)');
+    expect(src).toContain('guardOutputStream(process.stderr, { plain: true })');
     expect(src).toContain('isScreenReaderEnabled: screenReader');
     // the corpus itself is non-empty, so a vacuous clean capture is visible
     expect(HOSTILE.osc52Bel.length).toBeGreaterThan(0);

@@ -165,6 +165,7 @@ type Spawn = (cmd: string, args: string[], opts: { stdio: ['pipe', 'inherit', 'i
 const VERSION_TEXT = new RegExp(`^${V}$`);
 const quit = (why: string) => ({ code: 1, line: `snote did not update: ${why}` });
 const FAILED = 'the update could not be downloaded and checked';
+const NOT_STARTED = 'the update script cannot run; run bash snote-install again';
 
 /** A regular file's text (no link, no FIFO: readRegularText), only when it is at most `cap` bytes; else ''. */
 const small = (file: string, cap: number): string => {
@@ -224,8 +225,8 @@ export function startDirectWatch(dataDir: string, home: string, watch: typeof im
 }
 
 /**
- * After y and a save that held: `<app>/update-helper` must be a regular file (not a link) whose real path is in the build;
- * then download, pipe `<sha256> <version>` and the verified bytes to it, and return once they are written: snote then
+ * After y and a save that held: `<app>/update-helper` must be a regular file (not a link) whose real path is in the build,
+ * and one this user can run (else nothing is downloaded); then download, pipe `<sha256> <version>` and the verified bytes to it, and return once they are written: snote then
  * exits, which frees the run lock the helper waits for. Every refusal is one fixed line, code 1.
  */
 export async function startDirectHandOff(o: { home: string; env: NodeJS.ProcessEnv; entry?: string; log?: (line: string) => void; run: Spawn; download?: typeof downloadVerified }): Promise<{ code: number; line: string }> {
@@ -238,6 +239,11 @@ export async function startDirectHandOff(o: { home: string; env: NodeJS.ProcessE
     // not found
   }
   if (!found || build === null) return quit('the update script was not found');
+  try {
+    fs.accessSync(helper, fs.constants.X_OK);
+  } catch {
+    return quit(NOT_STARTED);
+  }
   o.log?.('snote is downloading the update and checking its signature');
   const r = await (o.download ?? downloadVerified)({ runningVersion: build.version, allowedSignersPath: path.join(build.appDir, 'allowed_signers') });
   if (!r.ok) return quit(FAILED);
@@ -245,14 +251,14 @@ export async function startDirectHandOff(o: { home: string; env: NodeJS.ProcessE
     try {
       // detached: its own session and group, so the terminal closing as snote quits does not hang it up (proof: test/core/direct-update.test.ts)
       const child = o.run(helper, ['--from-stdin'], { stdio: ['pipe', 'inherit', 'inherit'], env: o.env, detached: true });
-      child.once('error', () => resolve(quit(FAILED)));
+      child.once('error', () => resolve(quit(NOT_STARTED)));
       child.stdin?.once('error', () => resolve(quit(FAILED)));
       child.stdin?.end(Buffer.concat([Buffer.from(`${createHash('sha256').update(r.bytes).digest('hex')} ${r.version}\n`), r.bytes]), (err?: Error | null) => {
         child.unref();
         resolve(err ? quit(FAILED) : { code: 0, line: '' });
       });
     } catch {
-      resolve(quit(FAILED));
+      resolve(quit(NOT_STARTED));
     }
   });
 }

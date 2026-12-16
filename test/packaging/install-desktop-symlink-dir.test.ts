@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
 const SCRIPT = join(process.cwd(), 'packaging', 'omarchy', 'install.sh');
-const DESKTOP = join(process.cwd(), 'packaging', 'omarchy', 'snote.desktop');
+const DESKTOP = join(process.cwd(), 'packaging', 'snote.desktop');
 // shell-gate.sh is private tooling, absent from the public export: test 5 skips there
 const GATE = join(process.cwd(), 'scripts', 'shell-gate.sh');
 const itWithGate = it.skipIf(!existsSync(GATE));
@@ -66,7 +66,7 @@ describe('install.sh and a desktop entry path that is a directory', () => {
     expect(readlinkSync(dest)).toBe(target);
   });
 
-  it('3: WHEN `applications/snote.desktop` is absent THEN install exits `0`, prints `installed`, and the file is a regular file whose bytes equal `packaging/omarchy/snote.desktop`', () => {
+  it('3: WHEN `applications/snote.desktop` is absent THEN install exits `0`, prints `installed`, and the file is a regular file whose bytes equal `packaging/snote.desktop`', () => {
     const { dest } = fresh();
     expect(existsSync(dest)).toBe(false);
     const r = install();
@@ -76,7 +76,7 @@ describe('install.sh and a desktop entry path that is a directory', () => {
     expect(readFileSync(dest).equals(readFileSync(DESKTOP))).toBe(true);
   });
 
-  it('4: WHEN `applications/snote.desktop` is a regular file holding `old` THEN install exits `0` and the file then holds the bytes of `packaging/omarchy/snote.desktop`', () => {
+  it('4: WHEN `applications/snote.desktop` is a regular file holding `old` THEN install exits `0` and the file then holds the bytes of `packaging/snote.desktop`', () => {
     const { dest } = fresh();
     writeFileSync(dest, 'old');
     const r = install();
@@ -140,5 +140,36 @@ describe('install.sh and a desktop entry path that is a directory', () => {
     const r = install();
     expect(r.status).toBe(1);
     expect(readdirSync(target)).toHaveLength(0);
+  });
+
+  // #4: the icon goes through the same refusals and temp-then-mv as the entry
+  it('9: WHEN `icons/hicolor/scalable/apps/snote.svg` is a symlink to the directory `apps/target` and install runs THEN it exits `1`, stderr is exactly one line containing `symlink to a directory`, `apps/target` holds `0` entries, and `apps` holds no `.snote.svg.` scratch file', () => {
+    fresh();
+    const apps = join(root, 'icons', 'hicolor', 'scalable', 'apps');
+    const target = join(apps, 'target');
+    mkdirSync(target, { recursive: true });
+    symlinkSync(target, join(apps, 'snote.svg'));
+    const r = install();
+    expect(r.status).toBe(1);
+    const lines = r.stderr.split('\n').filter(l => l.length > 0);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('symlink to a directory');
+    expect(readdirSync(target)).toHaveLength(0);
+    expect(readdirSync(apps).filter(n => n.startsWith('.snote.svg.'))).toHaveLength(0);
+  });
+
+  it('10: WHEN `icons/hicolor/scalable/apps/snote.svg` is a symlink to the file `victim.svg` holding `keep` THEN install exits `0`, `victim.svg` still holds `keep`, and `snote.svg` is a regular file whose bytes equal `packaging/icons/snote.svg`', () => {
+    fresh();
+    const apps = join(root, 'icons', 'hicolor', 'scalable', 'apps');
+    mkdirSync(apps, { recursive: true });
+    const victim = join(root, 'victim.svg');
+    writeFileSync(victim, 'keep');
+    const icon = join(apps, 'snote.svg');
+    symlinkSync(victim, icon);
+    const r = install();
+    expect(r.status).toBe(0);
+    expect(readFileSync(victim, 'utf8')).toBe('keep');
+    expect(lstatSync(icon).isSymbolicLink()).toBe(false);
+    expect(readFileSync(icon)).toEqual(readFileSync(join(process.cwd(), 'packaging', 'icons', 'snote.svg')));
   });
 });

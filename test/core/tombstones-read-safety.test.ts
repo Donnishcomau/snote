@@ -3,7 +3,16 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, it, expect, afterEach } from 'vitest';
 
-import { loadTombstones, saveTombstones, MAX_TOMBSTONES_BYTES } from '../../src/core/tombstones.js';
+import {
+  addTombstone,
+  loadTombstones,
+  saveTombstones,
+  resendDeletions,
+  trackDeletions,
+  MAX_TOMBSTONES_BYTES,
+  MAX_TOMBSTONES_READ_BYTES,
+} from '../../src/core/tombstones.js';
+import { makeStore } from '../../src/core/store.js';
 
 const made: string[] = [];
 
@@ -57,12 +66,14 @@ describe('tombstones read safety', () => {
     expect(loadTombstones(dir)).toEqual([]);
   });
 
-  it('5: oversized file (> MAX_TOMBSTONES_BYTES) returns []', () => {
+  it('5: valid queue over the write cap returns the ids', () => {
     const dir = makeTempDir();
-    const payload = JSON.stringify(Array.from({ length: 120_000 }, (_, i) => 'n' + i));
+    const ids = Array.from({ length: 120_000 }, (_, i) => 'n' + i);
+    const payload = JSON.stringify(ids);
     expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+    expect(Buffer.byteLength(payload)).toBeLessThanOrEqual(MAX_TOMBSTONES_READ_BYTES);
     fs.writeFileSync(path.join(dir, 'tombstones.json'), payload);
-    expect(loadTombstones(dir)).toEqual([]);
+    expect(loadTombstones(dir)).toEqual(ids);
   });
 
   it('6: valid regular file just under cap returns full array', () => {
@@ -76,5 +87,88 @@ describe('tombstones read safety', () => {
     const dir = makeTempDir();
     fs.mkdirSync(path.join(dir, 'tombstones.json'));
     expect(loadTombstones(dir)).toEqual([]);
+  });
+
+  it('8: addTombstone on a valid oversize queue keeps the ids and does not replace the file', () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const ids = Array.from({ length: 120_000 }, (_, i) => 'n' + i);
+    const payload = JSON.stringify(ids);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+
+    addTombstone(dir, 'new-id');
+
+    expect(fs.readFileSync(filePath).equals(before)).toBe(true);
+    expect(loadTombstones(dir)).toEqual(ids);
+  });
+
+  it('9: saveTombstones does not create or replace a queue over MAX_TOMBSTONES_BYTES', () => {
+    const huge = Array.from({ length: 120_000 }, (_, i) => 'n' + i);
+    expect(Buffer.byteLength(JSON.stringify(huge))).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+
+    const emptyDir = makeTempDir();
+    saveTombstones(emptyDir, huge);
+    expect(fs.existsSync(path.join(emptyDir, 'tombstones.json'))).toBe(false);
+
+    const keepDir = makeTempDir();
+    const keepPath = path.join(keepDir, 'tombstones.json');
+    fs.writeFileSync(keepPath, JSON.stringify(['keep-me']));
+    const before = fs.readFileSync(keepPath);
+    saveTombstones(keepDir, huge);
+    expect(fs.readFileSync(keepPath).equals(before)).toBe(true);
+    expect(loadTombstones(keepDir)).toEqual(['keep-me']);
+  });
+
+  it('10: resendDeletions on a valid oversize queue returns those ids', async () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const ids = Array.from({ length: 2_000 }, (_, i) => `id-${i}-` + 'x'.repeat(540));
+    const payload = JSON.stringify(ids);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+    expect(Buffer.byteLength(payload)).toBeLessThanOrEqual(MAX_TOMBSTONES_READ_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+    const store = makeStore({ stubClient: {} });
+
+    const kept = await resendDeletions(store, dir, {
+      get: async () => ({ version: 1 }),
+    });
+
+    expect(kept).toEqual(ids);
+    expect(fs.readFileSync(filePath).equals(before)).toBe(true);
+  });
+
+  it('11: a valid JSON array over the read cap returns [] and is not replaced', () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const payload = JSON.stringify(['x'.repeat(MAX_TOMBSTONES_READ_BYTES)]);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_READ_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+
+    expect(loadTombstones(dir)).toEqual([]);
+    addTombstone(dir, 'new-id');
+    expect(fs.readFileSync(filePath).equals(before)).toBe(true);
+  });
+
+  it('12: resendDeletions with trackDeletions on a valid oversize queue does not rewrite the file', async () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const ids = Array.from({ length: 2_000 }, (_, i) => `id-${i}-` + 'x'.repeat(540));
+    const payload = JSON.stringify(ids);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+    const store = makeStore({ stubClient: {} });
+    trackDeletions(store, dir);
+
+    const kept = await resendDeletions(store, dir, {
+      get: async () => ({ version: 1 }),
+    });
+
+    expect(kept).toEqual(ids);
+    expect(fs.readFileSync(filePath).equals(before)).toBe(true);
   });
 });

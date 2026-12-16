@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Bar widget for snote: a bar button that launches (or focuses) snote, a
@@ -18,7 +18,13 @@ BarWidget {
   id: root
   moduleName: "io.github.donnishcomau.snote-simplenote"
 
-  implicitWidth: button.implicitWidth
+  // On a left or right bar the slot spans the bar's width (root.barSize),
+  // as Omarchy's own icon buttons do; on a top or bottom bar it is the
+  // icon button's own width. root.vertical (bool) and root.barSize (int) are
+  // declared by Omarchy's BarWidget base, shell/Ui/BarWidget.qml (Omarchy
+  // v4.0.6 and 4.6.0); test/packaging/bar-vertical.test.ts test 4 reads them
+  // from the pinned Omarchy source (test/fixtures/omarchy-pin.json).
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
   implicitHeight: button.implicitHeight
 
   // "unknown" until the shim-file probe below finishes, then "available" or
@@ -43,8 +49,8 @@ BarWidget {
   readonly property bool snoteStale: versionStatus === "stale"
 
   // Drives the glyph's colour below: true while snote is missing or out
-  // of date (theme accent, Color.accent), false while it is installed and
-  // current (the host bar's own text colour, Color.foreground when no bar
+  // of date (theme accent, Commons.Color.accent), false while it is installed and
+  // current (the host bar's own text colour, Commons.Color.foreground when no bar
   // is bound). The bar button's foreground binding reads this and
   // re-evaluates whenever it flips.
   readonly property bool needsAttention: root.snoteStatus === "missing" || root.snoteStale
@@ -365,7 +371,7 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: "\uf249"
-    foreground: root.needsAttention ? Color.accent : (root.bar ? root.bar.barForeground : Color.foreground)
+    foreground: root.needsAttention ? Commons.Color.accent : (root.bar ? root.bar.barForeground : Commons.Color.foreground)
     tooltipText: root.tooltipMessage
     onTooltipHoveredChanged: if (tooltipHovered) { root.nowMs = Date.now(); root.reprobe() }
 

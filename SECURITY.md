@@ -130,8 +130,10 @@ screen.
 - The first click uses the Node.js that a standard Omarchy already has, through
   mise. Setup installs nothing but snote itself, downloads nothing and changes
   no mise config. Without Node.js 22 or newer it stops with a one-line message.
-- The first click writes only the plugin folder `~/.local/share/omarchy-snote-plugin`
-  (under `XDG_DATA_HOME` if set) and the `~/.local/bin/snote` shim. Each run of
+- The first click writes only the plugin folder `~/.local/share/omarchy-snote-plugin`,
+  the launcher entry `~/.local/share/applications/snote.desktop` and its icons
+  `snote.svg` and `snote.png` under `~/.local/share/icons/hicolor` (all under
+  `XDG_DATA_HOME` if set) and the `~/.local/bin/snote` shim. Each run of
   snote keeps Node's compile cache in `~/.cache/snote/compile-cache` (under
   `XDG_CACHE_HOME` if set).
 - `omarchy plugin update` installs the latest commit of the public repo, and
@@ -143,7 +145,8 @@ screen.
   release changed before your first install could pin a key that later updates
   then trust. From 0.2.12, every later bar update and every later direct
   install update is checked with the keys the installed snote has at that time.
-- Uninstall removes the app and the `~/.local/bin/snote` shim but leaves
+- Uninstall removes the app, the `~/.local/bin/snote` shim, and the launcher entry
+  and icons while they are still identical to the copies in the installed app, but leaves
   `~/.local/share/snote` (your token and notes cache), `~/.local/state/snote`
   (crash and report files) and `~/.cache/snote` (the compile cache): delete them
   by hand.
@@ -169,7 +172,8 @@ screen.
 - A Homebrew install (`brew install donnishcomau/snote/snote`, Linux and macOS) comes from our own tap. Its formula downloads
   the release tarball `snote-<version>.tar.gz`, and Homebrew compares it with the formula's `sha256` before it installs
   anything. The tarball holds the release's runtime files, `LICENSE`, `NOTICE`,
-  `THIRD-PARTY-NOTICES`, `allowed_signers` and `SHA256SUMS`, and nothing else.
+  `THIRD-PARTY-NOTICES`, `allowed_signers`, `SHA256SUMS`, the launcher entry `snote.desktop`,
+  and its icons `snote.svg` and `snote-256.png`, and nothing else.
   Before a release goes
   out, our release check verifies our signature on the release's checksum lists, then unpacks the tarball and compares
   every file with the signed checksums, byte for byte. It refuses the release on any difference. The formula's `sha256`

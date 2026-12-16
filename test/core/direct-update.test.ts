@@ -25,6 +25,7 @@ import { logout } from '../../src/core/token';
 const NOT_SAVED = 'snote did not update: your notes could not be saved';
 const NO_HELPER = 'snote did not update: the update script was not found';
 const FAILED = 'snote did not update: the update could not be downloaded and checked';
+const NOT_STARTED = 'snote did not update: the update script cannot run; run bash snote-install again';
 const DOWNLOADING = 'snote is downloading the update and checking its signature';
 const DIRECT_CHECK_FILE = 'direct-release-check.json';
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
@@ -253,7 +254,7 @@ describe('#30 L5c: the direct install update', () => {
     expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: fakeSpawn(calls), download: okDownload(bytes) })).toEqual({ code: 0, line: '' });
     expect(calls.map((c) => c.unrefs)).toEqual([1]);
     fs.chmodSync(helper, 0o600);
-    expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: spawn, download: okDownload(bytes) })).toEqual({ code: 1, line: FAILED });
+    expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: spawn, download: okDownload(bytes) })).toEqual({ code: 1, line: NOT_STARTED });
   });
 
   it('9: WHEN startDirectWatch starts the watch for a direct build (the entry in `~/.local/share/snote-app/app`, VERSION `0.2.11`) and the signed list says `0.2.12` THEN the watch runs with that VERSION and the home, the banner shows `0.2.11` -> `0.2.12` and the answer is saved in the data folder, not the home; a signed `0.2.11` (not newer) is saved too and shows no banner; with no VERSION no watch starts; and src/cli/main.tsx starts it for the direct kind, before the clone\'s watch', async () => {
@@ -305,7 +306,26 @@ describe('#30 L5c: the direct install update', () => {
     expect({ odd, saved: fs.existsSync(path.join(home, DIRECT_CHECK_FILE)), unsaved, viaLink }).toEqual({ odd: null, saved: false, unsaved: { version: '0.2.12' }, viaLink: { appDir: fs.realpathSync(app), version: '0.2.11' } });
   });
 
-  it('11: WHEN the installed VERSION, the saved check or the signed list holds a 4-part release version `0.3.0.1` THEN installedBuild gives that build, readSavedCheck gives it and directNewest gives and saves it; a 5-part `0.3.0.1.2` still gives null in all three (#1086)', async () => {
+  it('11: WHEN update-helper is a regular file in the build that this user cannot run (mode 0600) THEN the direct hand-off returns code 1 with the not-started line, logs no download line, downloads nothing and starts nothing; WHEN the helper can be run but does not start (a missing interpreter, or the starter throws) THEN, after the download, it returns that same line, not the download line', async () => {
+    const helper = path.join(app, 'update-helper');
+    const bytes = Buffer.from('verified tarball bytes');
+    const calls: Call[] = [];
+    const seen: unknown[] = [];
+    const lines: string[] = [];
+    fs.chmodSync(helper, 0o600);
+    const noRun = await startDirectHandOff({ home, env: {}, entry: entry(), log: (l) => lines.push(l), run: fakeSpawn(calls), download: okDownload(bytes, seen) });
+    expect({ noRun, lines, seen, calls }).toEqual({ noRun: { code: 1, line: NOT_STARTED }, lines: [], seen: [], calls: [] });
+    fs.rmSync(helper);
+    fs.writeFileSync(helper, '#!/nonexistent/interpreter\nexit 0\n', { mode: 0o700 });
+    const noInterp = await startDirectHandOff({ home, env: {}, entry: entry(), log: (l) => lines.push(l), run: spawn, download: okDownload(bytes, seen) });
+    const throws = (() => {
+      throw new Error('spawn EINVAL');
+    }) as never;
+    const thrown = await startDirectHandOff({ home, env: {}, entry: entry(), log: (l) => lines.push(l), run: throws, download: okDownload(bytes, seen) });
+    expect({ noInterp, thrown, lines, downloads: seen.length }).toEqual({ noInterp: { code: 1, line: NOT_STARTED }, thrown: { code: 1, line: NOT_STARTED }, lines: [DOWNLOADING, DOWNLOADING], downloads: 2 });
+  });
+
+  it('12: WHEN the installed VERSION, the saved check or the signed list holds a 4-part release version `0.3.0.1` THEN installedBuild gives that build, readSavedCheck gives it and directNewest gives and saves it; a 5-part `0.3.0.1.2` still gives null in all three (#1086)', async () => {
     fs.writeFileSync(path.join(app, 'VERSION'), '0.3.0.1\n');
     const build = installedBuild(entry(), home);
     const file = path.join(home, DIRECT_CHECK_FILE);

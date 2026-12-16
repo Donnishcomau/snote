@@ -1,9 +1,13 @@
 [Desktop Entry]
+Type=Application
 Version=1.0
 Name=snote
+GenericName=Simplenote client
 Comment=Simplenote notes in the terminal
 Exec=snote --focus-or-launch
-Terminal=false
-Type=Application
 Icon=snote
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=notes;simplenote;
+StartupWMClass=org.omarchy.snote
 StartupNotify=true

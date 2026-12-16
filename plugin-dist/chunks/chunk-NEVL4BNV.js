@@ -27,17 +27,18 @@ var plain = false;
 function setPlainOutput(on) {
   plain = on;
 }
-function keepCsi(params, final) {
-  if (plain && final === "m") return false;
+function keepCsi(params, final, asPlain) {
+  if (asPlain && final === "m") return false;
   if (final === "h" || final === "l") {
     return params.startsWith("?") && params.slice(1).split(";").every((m) => MODES_KEPT.has(m));
   }
   return DISPLAY_FINALS.has(final) && /^[0-9;:]*$/.test(params);
 }
-function createFilter() {
+function createFilter(alwaysPlain = false) {
   let held = "";
   let inString = false;
   return (input) => {
+    const pl = plain || alwaysPlain;
     const s = held + input;
     held = "";
     let out = "";
@@ -64,7 +65,7 @@ function createFilter() {
           break;
         }
         const next = s[i + 1];
-        if (!plain && next === "]" && s.startsWith(SIGNUP_LINK, i)) {
+        if (!pl && next === "]" && s.startsWith(SIGNUP_LINK, i)) {
           out += SIGNUP_LINK;
           i += SIGNUP_LINK.length;
           continue;
@@ -89,15 +90,15 @@ function createFilter() {
           i = j;
           continue;
         }
-        if (next === "[" && keepCsi(s.slice(i + 2, j), s[j])) out += s.slice(i, j + 1);
+        if (next === "[" && keepCsi(s.slice(i + 2, j), s[j], pl)) out += s.slice(i, j + 1);
         i = j + 1;
         continue;
       }
       if (C1_STRING_INTRODUCERS.has(c)) {
         inString = true;
       } else if (c >= 32 ? c < 127 || c > 159 : c === 9 || c === 10 || c === 13) {
-        const flag = plain ? keptFlagAt(s, i) : 0;
-        if (!plain) out += s[i];
+        const flag = pl ? keptFlagAt(s, i) : 0;
+        if (!pl) out += s[i];
         else if (flag > 0) {
           out += s.slice(i, i + flag);
           i += flag - 1;
@@ -109,9 +110,9 @@ function createFilter() {
     return out;
   };
 }
-function guardOutputStream(stream) {
+function guardOutputStream(stream, opts = {}) {
   const original = stream.write.bind(stream);
-  const filter = createFilter();
+  const filter = createFilter(opts.plain === true);
   const decoder = new StringDecoder("utf8");
   stream.write = (chunk, ...args) => {
     const encoding = typeof args[0] === "string" ? args[0] : "utf8";

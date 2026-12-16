@@ -583,8 +583,9 @@ export async function main(
   // NodeJS.WriteStream is the guard's MinimalOutputStream at the boundary.
   guardOutputStream(process.stdout);
   // stderr needs the same guard: Ink's patchConsole and debug
-  // logs write server-supplied text there.
-  guardOutputStream(process.stderr);
+  // logs write server-supplied text there. #350: it carries only
+  // console text, so it is plain output in both modes (no SGR, CR or bidi).
+  guardOutputStream(process.stderr, { plain: true });
 
   const { waitUntilExit, unmount, clear } = render(
     React.createElement(Root, {

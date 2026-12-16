@@ -13,6 +13,8 @@ import type { State } from './store';
 const TOMBSTONE_FILE = 'tombstones.json';
 
 export const MAX_TOMBSTONES_BYTES = 1024 * 1024;
+/** #1418: parse a valid queue over the write cap; refuse only a hostile file. */
+export const MAX_TOMBSTONES_READ_BYTES = 8 * 1024 * 1024;
 
 interface GhostVersions {
   get(id: string): Promise<{ version?: number }>;
@@ -22,11 +24,11 @@ export function loadTombstones(dir: string): string[] {
   const filePath = path.join(dir, TOMBSTONE_FILE);
   let fd: number | undefined;
 
-  // #1404: read regular tombstone files up to MAX_TOMBSTONES_BYTES via a single descriptor
+  // #1418: read a valid queue up to MAX_TOMBSTONES_READ_BYTES (write cap is smaller)
   try {
     fd = secureOpenForRead(filePath, { nonBlock: true });
     const st = fs.fstatSync(fd);
-    if (!st.isFile() || st.size > MAX_TOMBSTONES_BYTES) {
+    if (!st.isFile() || st.size > MAX_TOMBSTONES_READ_BYTES) {
       return [];
     }
 
@@ -38,7 +40,7 @@ export function loadTombstones(dir: string): string[] {
       if (n === 0) break;
       chunks.push(Buffer.from(chunk.subarray(0, n)));
       total += n;
-      if (total > MAX_TOMBSTONES_BYTES) {
+      if (total > MAX_TOMBSTONES_READ_BYTES) {
         return [];
       }
     }
@@ -61,18 +63,53 @@ export function loadTombstones(dir: string): string[] {
   }
 }
 
-export function saveTombstones(dir: string, ids: string[]): void {
+/**
+ * #1418: a file over the read cap is not a queue we will parse. Do not
+ * replace it with a short list.
+ */
+function existingTombstonesHostile(dir: string): boolean {
   const filePath = path.join(dir, TOMBSTONE_FILE);
+  let fd: number | undefined;
+  try {
+    fd = secureOpenForRead(filePath, { nonBlock: true });
+    const st = fs.fstatSync(fd);
+    return st.isFile() && st.size > MAX_TOMBSTONES_READ_BYTES;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    // Missing or not a regular file: saveTombstones may replace. Any
+    // other error (EACCES, EMFILE) must not be treated as empty.
+    if (code === 'ENOENT' || code === 'ELOOP' || code === 'ENOTDIR' || code === 'ENXIO') {
+      return false;
+    }
+    return true;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
 
+export function saveTombstones(dir: string, ids: string[]): void {
+  if (existingTombstonesHostile(dir)) {
+    return;
+  }
+
+  const payload = JSON.stringify(ids);
+  if (Buffer.byteLength(payload, 'utf8') > MAX_TOMBSTONES_BYTES) {
+    return;
+  }
+
+  const filePath = path.join(dir, TOMBSTONE_FILE);
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(ids));
 }
 
+/** #1418: resendDeletions must not re-enter addTombstone for each id it replays. */
+let replayingDeletions = 0;
+
 export function addTombstone(dir: string, id: string): void {
+  if (replayingDeletions > 0) return;
   const list = loadTombstones(dir);
-  if (!list.includes(id)) {
-    list.push(id);
-  }
+  if (list.includes(id)) return;
+  list.push(id);
   saveTombstones(dir, list);
 }
 
@@ -106,8 +143,13 @@ export async function resendDeletions(
   if (!live()) return []; // #1135: a sign-in stopped during the wait writes and sends nothing
   saveTombstones(dir, keep);
 
-  for (const id of keep) {
-    store.dispatch({ type: 'DELETE_NOTE_FOREVER', noteId: id } as A.ActionType);
+  replayingDeletions++;
+  try {
+    for (const id of keep) {
+      store.dispatch({ type: 'DELETE_NOTE_FOREVER', noteId: id } as A.ActionType);
+    }
+  } finally {
+    replayingDeletions--;
   }
 
   return keep;

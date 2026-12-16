@@ -67,8 +67,8 @@ export function setPlainOutput(on: boolean): void {
 }
 
 /** Is `ESC [ <params> <final>` one of the kept CSI forms? */
-function keepCsi(params: string, final: string): boolean {
-  if (plain && final === 'm') return false;
+function keepCsi(params: string, final: string, asPlain: boolean): boolean {
+  if (asPlain && final === 'm') return false;
   if (final === 'h' || final === 'l') {
     return params.startsWith('?') && params.slice(1).split(';').every((m) => MODES_KEPT.has(m));
   }
@@ -76,10 +76,11 @@ function keepCsi(params: string, final: string): boolean {
 }
 
 /** A filter with its own state: feed it chunks in order, it returns what may be written. */
-function createFilter(): (input: string) => string {
+function createFilter(alwaysPlain = false): (input: string) => string {
   let held = ''; // unfinished ESC sequence from the end of the previous chunk
   let inString = false; // inside a string sequence, dropping until its terminator
   return (input) => {
+    const pl = plain || alwaysPlain; // #350: a stream wrapped with { plain: true } is plain in both modes
     const s = held + input;
     held = '';
     let out = '';
@@ -106,7 +107,7 @@ function createFilter(): (input: string) => string {
           break;
         }
         const next = s[i + 1]!;
-        if (!plain && next === ']' && s.startsWith(SIGNUP_LINK, i)) { // #600: the one kept link, whole
+        if (!pl && next === ']' && s.startsWith(SIGNUP_LINK, i)) { // #600: the one kept link, whole
           out += SIGNUP_LINK;
           i += SIGNUP_LINK.length;
           continue;
@@ -131,7 +132,7 @@ function createFilter(): (input: string) => string {
           i = j; // a control byte cut the CSI: drop it so far, filter that byte
           continue;
         }
-        if (next === '[' && keepCsi(s.slice(i + 2, j), s[j]!)) out += s.slice(i, j + 1);
+        if (next === '[' && keepCsi(s.slice(i + 2, j), s[j]!, pl)) out += s.slice(i, j + 1);
         i = j + 1;
         continue;
       }
@@ -139,8 +140,8 @@ function createFilter(): (input: string) => string {
         inString = true;
       } else if (c >= 0x20 ? c < 0x7f || c > 0x9f : c === 0x09 || c === 0x0a || c === 0x0d) {
         // #663: plain mode drops CR and every shown-invisible code point (the one shared list; a pair is one code point)
-        const flag = plain ? keptFlagAt(s, i) : 0; // #663 rev2: a kept flag (England, Scotland, Wales) stays whole
-        if (!plain) out += s[i];
+        const flag = pl ? keptFlagAt(s, i) : 0; // #663 rev2: a kept flag (England, Scotland, Wales) stays whole
+        if (!pl) out += s[i];
         else if (flag > 0) { out += s.slice(i, i + flag); i += flag - 1; }
         else if (s.codePointAt(i)! > 0xffff && isShownInvisible(s.codePointAt(i)!)) i += 1;
         else if (!(c === 0x0d || isShownInvisible(c))) out += s[i];
@@ -163,10 +164,14 @@ interface MinimalOutputStream {
 /**
  * Wrap a writable stream so every chunk passes through one filter (state
  * kept for this stream) before the real `write`. Returns the same stream.
+ * #350: `{ plain: true }` makes this stream plain output whatever
+ * `setPlainOutput` says (main() wraps stderr so: console text there keeps no
+ * SGR, conceal included, no CR and no bidi control in either mode).
+ * proof: test/tui/stderr-guard.test.tsx tests 2 to 4
  */
-export function guardOutputStream<T extends MinimalOutputStream>(stream: T): T {
+export function guardOutputStream<T extends MinimalOutputStream>(stream: T, opts: { plain?: boolean } = {}): T {
   const original = stream.write.bind(stream);
-  const filter = createFilter();
+  const filter = createFilter(opts.plain === true);
   const decoder = new StringDecoder('utf8');
   stream.write = (chunk: unknown, ...args: unknown[]): unknown => {
     const encoding = typeof args[0] === 'string' ? args[0] : 'utf8';

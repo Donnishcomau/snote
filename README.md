@@ -44,7 +44,7 @@ A one-click bar button is available through the Omarchy plugin marketplace:
 omarchy plugin add https://github.com/donnishcomau/snote --enable
 ```
 
-The first click copies the pre-built snote from this plugin's own clone (no build step) and adds a `~/.local/bin/snote` shim; later clicks launch or focus it. Remove it with:
+The first click copies the pre-built snote from this plugin's own clone (no build step) and adds a `~/.local/bin/snote` shim and the snote entry in the app launcher, with its icons; later clicks launch or focus it, and each setup or update adds the entry again if it is missing. Remove it with:
 
 ```
 ~/.config/omarchy/plugins/io.github.donnishcomau.snote-simplenote/packaging/omarchy/uninstall
@@ -53,7 +53,7 @@ omarchy plugin remove io.github.donnishcomau.snote-simplenote
 
 A pacman package recipe lives at `packaging/aur/PKGBUILD`, and building from a source checkout (`npm ci`, then `npm run build`, then `sh packaging/omarchy/install.sh` for the desktop launcher) is documented in `docs/INSTALL.md`.
 
-Without the plugin, download the installer to a file and run it: `curl -fL -o snote-install https://github.com/donnishcomau/snote/releases/latest/download/snote-install`, then `bash snote-install`. This installer is for Linux only; on a Mac, use "Install on macOS (Homebrew)" below. It writes only `~/.local/share/snote-app` and the `~/.local/bin/snote` shim, needs no administrator rights and never touches your notes in `~/.local/share/snote`; to remove it, delete those two. It refuses to run while the plugin's snote is installed. It checks the download against the release's checksum list only, not its signature, so a first install trusts the release it gets (trust on first use; see `SECURITY.md`).
+Without the plugin, download the installer to a file and run it: `curl -fL -o snote-install https://github.com/donnishcomau/snote/releases/latest/download/snote-install`, then `bash snote-install`. This installer is for Linux only; on a Mac, use "Install on macOS (Homebrew)" below. It writes only `~/.local/share/snote-app`, the `~/.local/bin/snote` shim, the launcher entry `~/.local/share/applications/snote.desktop` and its icons `~/.local/share/icons/hicolor/scalable/apps/snote.svg` and `~/.local/share/icons/hicolor/256x256/apps/snote.png`, needs no administrator rights and never touches your notes in `~/.local/share/snote`; to remove it, delete those five. It refuses to run while the plugin's snote is installed. It checks the download against the release's checksum list only, not its signature, so a first install trusts the release it gets (trust on first use; see `SECURITY.md`).
 
 Run `snote --check` to print the editor, data dir, terminal size and whether `wl-copy` and `omarchy-launch-tui` were found. snote draws only the 16 ANSI colours of your terminal theme.
 

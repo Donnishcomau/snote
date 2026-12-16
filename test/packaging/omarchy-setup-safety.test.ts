@@ -337,7 +337,7 @@ describe('packaging/omarchy/setup and uninstall: symlink-redirect safety', () =>
     expect(readFileSync(victimFile, 'utf8')).toBe('[Desktop Entry]\nName=Victim\n');
     expect(lstatSync(dest).isSymbolicLink()).toBe(false);
     const source = readFileSync(
-      join(process.cwd(), 'packaging', 'omarchy', 'snote.desktop'),
+      join(process.cwd(), 'packaging', 'snote.desktop'),
       'utf8'
     );
     expect(readFileSync(dest, 'utf8')).toBe(source);

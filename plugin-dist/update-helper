@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # snote direct installer (issues #60, #339, #340; proof: test/packaging/direct-install.test.ts). Installs snote from the newest GitHub
 # release under your home folder. It ships as the release asset snote-install: download it to a file, then run it with bash.
-# It writes only ~/.local/share/snote-app and ~/.local/bin/snote, needs no administrator rights, and never touches ~/.local/share/snote
+# It writes only ~/.local/share/snote-app, ~/.local/bin/snote and the launcher entry ~/.local/share/applications/snote.desktop with its
+# two icons under ~/.local/share/icons/hicolor, needs no administrator rights, and never touches ~/.local/share/snote
 # (your notes). It downloads ASSETS.SHA256SUMS, then the tarball that list names, and installs only when the tarball's SHA-256 equals the
 # one on its line. That catches a broken or cut-off download; it does not catch a tampered release, because it does not check a signature
-# (the installer never checks the signature). To remove snote: delete ~/.local/bin/snote and ~/.local/share/snote-app.
+# (the installer never checks the signature). To remove snote: delete ~/.local/bin/snote, ~/.local/share/snote-app, the entry and the icons.
 # #30 L5c (#340 #342): shipped in the build as update-helper, run by snote as `update-helper --from-stdin` after a confirmed update.
 # Then it downloads nothing and reads no SNOTE_INSTALL_BASE: stdin is a pipe carrying one header line `<sha256> <version>` and
 # then the release tarball snote has verified with its signature; the helper hashes the file it wrote, before and after
@@ -78,13 +79,14 @@ cpid=""
 bpid=""
 bwd=""
 shim_tmp=""
+entry_tmp=""
 # Every way out also kills the start check's process group and its watchdog (bpid, bwd: set while bounded runs), so an interrupt
 # during the check leaves no build running (proof: test/packaging/direct-install.test.ts).
 cleanup() {
   [ -z "$cpid" ] || kill "$cpid" 2>/dev/null || true
   [ -z "$bpid" ] || kill -9 -- "-$bpid" 2>/dev/null || true
   [ -z "$bwd" ] || kill "$bwd" 2>/dev/null || true
-  rm -rf -- "$work"; [ -z "$shim_tmp" ] || rm -f -- "$shim_tmp"
+  rm -rf -- "$work"; [ -z "$shim_tmp" ] || rm -f -- "$shim_tmp"; [ -z "$entry_tmp" ] || rm -f -- "$entry_tmp"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -121,9 +123,8 @@ fetch() {
   wait "$cpid" || rc=$?
   cpid=""
   [ "$rc" = 0 ] || fail "download failed"
-  # #1085: curl before 8.4.0 ignores --max-filesize when the size is not announced (chunked), so check the bytes on disk too
-  [ -f "$out" ] && [ "$(wc -c < "$out")" -le "$max" ] || fail "download failed"
   eff="$(cat "$work/eff")"
+  ascii_only() { local LC_ALL=C; eff="${eff//[^ -~]/_}"; }; ascii_only   # shown in the refusals below: every byte outside printable ASCII becomes _, byte by byte in every locale (LC_ALL=C), so no control byte reaches the terminal, and a host with one is refused
   if [ -n "$seam_host" ]; then
     rest="${eff#http://}"; [ "$rest" != "$eff" ] || fail "download refused: not the test server"
   else
@@ -136,6 +137,8 @@ fetch() {
   else
     case "$host" in github.com|release-assets.githubusercontent.com|objects.githubusercontent.com) ;; *) fail "download refused: unexpected host $host" ;; esac
   fi
+  # #1085: curl before 8.4.0 ignores --max-filesize when the size is not announced (chunked), so check the bytes on disk too
+  [ -f "$out" ] && [ "$(wc -c < "$out")" -le "$max" ] || fail "download failed"
 }
 
 # --- 1. the checksum list: strict form, exactly three LF lines (a download only; --from-stdin has the header of step 0) --------
@@ -311,6 +314,35 @@ if [ -e "$app_dir" ]; then
 fi
 mv_dir "$work/x" "$app_dir"
 write_shim
+
+# --- 6. launcher entry and icons (#60; proof: test/packaging/direct-launcher-entry.test.ts) ------------------------------------
+# Copies the entry and both icons from the build just installed into ~/.local/share (never XDG_DATA_HOME). A missing source
+# (an older build) is skipped silently; a symlink or folder at a target is left untouched; any failure writes one stderr line
+# and never changes the exit code.
+install_entry_file() {
+  local src="$app_dir/$1" dest="$data_home/$2" dir
+  [ -f "$src" ] && [ ! -L "$src" ] || return 0
+  dir="$(dirname -- "$dest")"
+  if ! ( umask 022; mkdir -p -- "$dir" ) 2>/dev/null; then
+    echo "snote install: could not write $dest" >&2
+    return 0
+  fi
+  if [ -L "$dest" ] || [ -d "$dest" ]; then
+    echo "snote install: left $dest unchanged (it is a symlink or a folder)" >&2
+    return 0
+  fi
+  if entry_tmp="$(mktemp "$dir/.snote-entry.XXXXXX" 2>/dev/null)" && cp -- "$src" "$entry_tmp" 2>/dev/null \
+    && chmod 644 "$entry_tmp" && ( mv_file "$entry_tmp" "$dest" ) 2>/dev/null; then
+    entry_tmp=""
+  else
+    [ -z "$entry_tmp" ] || rm -f -- "$entry_tmp" 2>/dev/null || true
+    entry_tmp=""
+    echo "snote install: could not write $dest" >&2
+  fi
+}
+install_entry_file snote.desktop applications/snote.desktop
+install_entry_file snote.svg icons/hicolor/scalable/apps/snote.svg
+install_entry_file snote-256.png icons/hicolor/256x256/apps/snote.png
 
 echo "snote $ver is installed: run snote"
 case ":$PATH:" in

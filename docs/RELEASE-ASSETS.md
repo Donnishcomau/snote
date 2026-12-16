@@ -44,3 +44,22 @@ the release gate run on the Linux release host.
 
 The README installer command checks the tarball against `ASSETS.SHA256SUMS` only. That catches a broken or cut-off download. It does not catch a
 tampered release, because the installer does not check the signature. The release gate checks the signature before the upload.
+
+## The omarchy-pkgs recipe
+
+`packaging/omarchy-pkgs/PKGBUILD` is the recipe the Omarchy package repository (omarchy-pkgs) builds as `pkgbuilds/snote/PKGBUILD`. It
+downloads the tarball, `ASSETS.SHA256SUMS` and `ASSETS.SHA256SUMS.sig` of the release, checks the signature with the two release keys written in
+the recipe, checks that line 1 names its `pkgver` and that the tarball's SHA-256 is the one the signed list names, and only then unpacks and
+installs. It builds nothing and runs no network command after the download.
+
+1. The recipe's key lines are the key lines of `packaging/release/allowed_signers`, in the same order (a test keeps them equal), so a key change
+   edits both in one commit. A new signing key must be in the omarchy-pkgs recipe, merged there, before the first release signed with it;
+   until then that release's package update fails to build and nothing is shipped.
+2. Each release, once omarchy-pkgs holds the package, save its `pkgbuilds/snote/PKGBUILD` into a new empty folder and run
+   `bash packaging/omarchy-pkgs/check-upstream.sh <that file>`. It must exit 0: the two may differ only in `pkgver`, `pkgrel` and the
+   `sha256sums` values, the lines the update bot changes. Any other difference (a key line, `prepare()`, a download address) stops the release
+   report until it is explained.
+3. The recipe's `pkgver` is 0.3.0, the first release whose tarball holds `snote.desktop` and the icons it installs (v0.2.13's signed set
+   verifies with the recipe but has no app entry, so its package step fails). From 0.3.0 on, `pkgver` is the `version` of `package.json` (a
+   test keeps them so), and the version bump moves both in one commit. Do not open the omarchy-pkgs pull request before the v0.3.0 release
+   and its four asset files are published: until then the recipe's downloads fail and nothing is built.

@@ -123,4 +123,30 @@ describe('#876: the PKGBUILD builds the checked-out commit and downloads nothing
     const again = prepare(join(c.aur, 'PKGBUILD'), c.aur, c.src);
     expect([again.status === 0, cmd, again.stderr]).toEqual([false, 'makepkg -Cfsi', `PKGBUILD: src/snote-${PKGVER} is left from an earlier build; run ${cmd} to build from an empty folder\n`]);
   });
+
+  it('8: (#1052) WHEN the checked-out commit\'s package.json version is not digits and dots (it holds an escape sequence and a bell) THEN prepare() exits non-zero, says `but the checked-out commit is snote (not a version number)` and prints no byte outside printable ASCII and the line feed', () => {
+    const c = makeClone('1.0.0\\u001b]52;c;QQ==\\u0007');
+    const r = spawnSync('bash', ['-c', 'source "$1" && startdir=$2 && srcdir=$3 && prepare', 'prepare', join(c.aur, 'PKGBUILD'), c.aur, c.src], {
+      cwd: c.aur, env: env(), encoding: 'buffer', timeout: 10000,
+    });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr.toString('latin1')).toContain(`pkgver is ${PKGVER}, but the checked-out commit is snote (not a version number)`);
+    expect([...r.stderr].every((b) => b === 0x0a || (b >= 0x20 && b <= 0x7e)), JSON.stringify(r.stderr.toString('latin1'))).toBe(true);
+  }, 20000);
+
+  it('9: (#1052 L5) WHEN the checked-out commit\'s package.json version is written with non-ASCII digits (fullwidth, Arabic-Indic) THEN prepare() says `(not a version number)` under C.UTF-8 and under the first of a fixed short list of UTF-8 locales where a bash `[0-9]` range takes those digits (when the host has one), and the version check names the ten ASCII digits, not a range', () => {
+    const line = readFileSync(PKGBUILD, 'utf8').split('\n').find((l) => l.includes('(not a version number)')) ?? '';
+    expect(line).toContain('[0123456789]');
+    expect(line).not.toMatch(/\[0-9\]/);
+    const wide = ['en_US.UTF-8', 'en_US.utf8', 'en_GB.UTF-8'].find((loc) => spawnSync('bash', ['-c', `[[ $'\\uff11' =~ ^[0-9]$ ]]`], { env: { PATH: process.env.PATH, LC_ALL: loc }, timeout: 5000 }).status === 0);
+    const clones = ['\\uff11.0.0', '1.\\u0663.0'].map((ver) => ({ ver, c: makeClone(ver) }));
+    for (const loc of wide ? ['C.UTF-8', wide] : ['C.UTF-8']) {
+      for (const { ver, c } of clones) {
+        const src = mkdtempSync(join(c.aur, 'src-'));
+        const r = prepare(join(c.aur, 'PKGBUILD'), c.aur, src, { LC_ALL: loc });
+        expect(r.status, `${loc} ${ver}`).not.toBe(0);
+        expect(r.stderr, `${loc} ${ver}`).toContain('but the checked-out commit is snote (not a version number)');
+      }
+    }
+  }, 30000);
 });

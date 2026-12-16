@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { bundle } from '../../scripts/build.mjs';
 
 const PKG_PATH = join(process.cwd(), 'package.json');
-const DESKTOP_PATH = join(process.cwd(), 'packaging', 'omarchy', 'snote.desktop');
+const DESKTOP_PATH = join(process.cwd(), 'packaging', 'snote.desktop');
 const LICENSE_PATH = join(process.cwd(), 'LICENSE');
 
 const LIMIT = 40 * 1024 * 1024;
@@ -54,7 +54,7 @@ describe('install size gate', () => {
     expect(help.stdout).toContain('usage: snote');
   });
 
-  it('3: WHEN the sizes of the bundle, packaging/omarchy/snote.desktop and LICENSE are added THEN each of the three is above 0 and the sum is below LIMIT, which equals 40 * 1024 * 1024', () => {
+  it('3: WHEN the sizes of the bundle, packaging/snote.desktop and LICENSE are added THEN each of the three is above 0 and the sum is below LIMIT, which equals 40 * 1024 * 1024', () => {
     expect(LIMIT).toBe(40 * 1024 * 1024);
     expect(statSync(outfile).size).toBeGreaterThan(0);
     expect(statSync(DESKTOP_PATH).size).toBeGreaterThan(0);

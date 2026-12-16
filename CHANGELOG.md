@@ -3,6 +3,28 @@
 All notable changes to snote are documented here. Versions follow [Semantic
 Versioning](https://semver.org/).
 
+## 0.2.15
+
+This is a security fix release. An oversize deletion queue is kept
+and resent instead of treated as empty, and the Omarchy bar widget
+uses a qualified color name. Your notes, in the app and on the
+server, are not changed by the upgrade.
+
+### Security fixes
+
+- Before 0.2.15, a deletion-queue file larger than 1 MiB was treated
+  as empty. Adding a deletion then replaced that file with one id, so
+  earlier deletions were no longer recorded. The queue is now read up
+  to 8 MiB, kept, and resent. A file larger than 8 MiB is left unread
+  and is not replaced. A new write still cannot exceed 1 MiB.
+
+### Other changes
+
+- On Omarchy, the bar widget names its accent and foreground colors
+  through the Commons module. The colors on screen are the same. A
+  store check that flagged an unqualified color name no longer
+  matches.
+
 ## 0.2.14
 
 This is a login fix release. Login now asks for your password first,

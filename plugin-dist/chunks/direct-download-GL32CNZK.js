@@ -103,6 +103,7 @@ async function downloadVerified(o) {
 var VERSION_TEXT = new RegExp(`^${V}$`);
 var quit = (why) => ({ code: 1, line: `snote did not update: ${why}` });
 var FAILED = "the update could not be downloaded and checked";
+var NOT_STARTED = "the update script cannot run; run bash snote-install again";
 var small = (file, cap) => {
   const t = readRegularText(file) ?? "";
   return Buffer.byteLength(t) <= cap ? t : "";
@@ -153,13 +154,18 @@ async function startDirectHandOff(o) {
   } catch {
   }
   if (!found || build === null) return quit("the update script was not found");
+  try {
+    fs.accessSync(helper, fs.constants.X_OK);
+  } catch {
+    return quit(NOT_STARTED);
+  }
   o.log?.("snote is downloading the update and checking its signature");
   const r = await (o.download ?? downloadVerified)({ runningVersion: build.version, allowedSignersPath: path.join(build.appDir, "allowed_signers") });
   if (!r.ok) return quit(FAILED);
   return new Promise((resolve) => {
     try {
       const child = o.run(helper, ["--from-stdin"], { stdio: ["pipe", "inherit", "inherit"], env: o.env, detached: true });
-      child.once("error", () => resolve(quit(FAILED)));
+      child.once("error", () => resolve(quit(NOT_STARTED)));
       child.stdin?.once("error", () => resolve(quit(FAILED)));
       child.stdin?.end(Buffer.concat([Buffer.from(`${createHash("sha256").update(r.bytes).digest("hex")} ${r.version}
 `), r.bytes]), (err) => {
@@ -167,7 +173,7 @@ async function startDirectHandOff(o) {
         resolve(err ? quit(FAILED) : { code: 0, line: "" });
       });
     } catch {
-      resolve(quit(FAILED));
+      resolve(quit(NOT_STARTED));
     }
   });
 }

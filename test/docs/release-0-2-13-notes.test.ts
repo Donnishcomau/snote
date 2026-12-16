@@ -14,8 +14,8 @@ describe('0.2.13 release notes and CHANGELOG entry', () => {
     expect(notes).toContain(refusal);
   });
 
-  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings are `## 0.2.13` then `## 0.2.12`, and the 0.2.13 entry holds the blog-send refusal notice', () => {
-    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.14').slice(0, 2)).toEqual(['## 0.2.13', '## 0.2.12']);
+  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings other than `## 0.2.15` and `## 0.2.14` are `## 0.2.13` then `## 0.2.12`, and the 0.2.13 entry holds the blog-send refusal notice', () => {
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.15' && h !== '## 0.2.14').slice(0, 2)).toEqual(['## 0.2.13', '## 0.2.12']);
     expect(entry.startsWith('## 0.2.13\n')).toBe(true);
     expect(flat(entry)).toContain(refusal);
   });

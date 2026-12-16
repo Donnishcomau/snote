@@ -122,6 +122,11 @@ async function buildPluginDist(outDir, opts = {}) {
   for (const name of ['LICENSE', 'NOTICE']) fs.copyFileSync(path.join(repoRoot, name), path.join(outDir, name));
   // #30 L5c: the direct installer travels in the build as update-helper, which a direct install's snote runs with --from-stdin
   fs.copyFileSync(path.join(repoRoot, 'packaging', 'direct', 'install'), path.join(outDir, 'update-helper'));
+  // #60: the launcher entry and icons travel with the build so the direct installer adds them;
+  // snote-256.png is image data only (the 256 px raster of snote.svg, S2 #4), no code; its bytes are pinned by direct-launcher-entry test 5
+  fs.copyFileSync(path.join(repoRoot, 'packaging', 'snote.desktop'), path.join(outDir, 'snote.desktop'));
+  fs.copyFileSync(path.join(repoRoot, 'packaging', 'icons', 'snote.svg'), path.join(outDir, 'snote.svg'));
+  fs.copyFileSync(path.join(repoRoot, 'packaging', 'icons', 'snote-256.png'), path.join(outDir, 'snote-256.png'));
 
   writeSha256Sums(outDir);
 }

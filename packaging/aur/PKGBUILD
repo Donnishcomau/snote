@@ -1,6 +1,6 @@
 # Maintainer: qteamdon <201689496+qteamdon@users.noreply.github.com>
 pkgname=snote
-pkgver=0.2.14
+pkgver=0.2.15
 pkgrel=1
 pkgdesc="Simplenote client for Omarchy (terminal UI)"
 arch=('any')
@@ -26,6 +26,7 @@ prepare() {
   tar -xf "$srcdir/snote-$pkgver.tar" -C "$srcdir" || return 1
   local v
   v=$(node -p 'require(process.argv[1]).version' "$srcdir/snote-$pkgver/package.json") || return 1
+  [[ $v =~ ^[0123456789]+(\.[0123456789]+)*$ ]] || v="(not a version number)"   # the digits listed, not a range: a range also takes non-ASCII digits in some UTF-8 locales
   [[ $v == "$pkgver" ]] || { echo "PKGBUILD: pkgver is $pkgver, but the checked-out commit is snote $v" >&2; return 1; }
 }
 

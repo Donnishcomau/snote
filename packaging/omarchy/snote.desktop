@@ -1,9 +1,0 @@
-[Desktop Entry]
-Version=1.0
-Name=Simplenote
-Comment=Simplenote notes in the terminal
-Exec=snote --focus-or-launch
-Terminal=false
-Type=Application
-Icon=accessories-text-editor
-StartupNotify=true
