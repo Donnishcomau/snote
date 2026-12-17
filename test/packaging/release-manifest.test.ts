@@ -22,7 +22,15 @@ const put = (file: string, text: string): void => {
 };
 const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
 const manifest = (tree: string, sha: string) =>
-  spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
+  spawnSync('bash', ['scripts/release-manifest.sh', tree, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
+const withUmask022 = <T>(fn: () => T): T => {
+  const old = process.umask(0o022);
+  try {
+    return fn();
+  } finally {
+    process.umask(old);
+  }
+};
 const check = (file: string, ...args: string[]) =>
   spawnSync(process.execPath, [join(root, 'scripts', 'check-allowed-signers.mjs'), file, ...args], { encoding: 'utf8', timeout: 10000 });
 
@@ -227,9 +235,10 @@ describe('issue #68: release tooling', () => {
     chmodSync(join(bin, 'sha256sum'), 0o755);
     const tree = join(work, 'tree10');
     put(join(tree, 'ok.txt'), 'ok\n');
-    const ran = spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
+    const ran = spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), 'tree10', '9.9.9', sha], {
       encoding: 'utf8',
       timeout: 10000,
+      cwd: work,
       env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
     });
     const temps = (dir: string): string[] => readdirSync(dir).filter((n) => n.startsWith('SHA256SUMS.') && n !== 'SHA256SUMS.sig');
@@ -242,7 +251,7 @@ describe('issue #68: release tooling', () => {
     });
     const plain = join(work, 'tree10-plain');
     put(join(plain, 'ok.txt'), 'ok\n');
-    const wrote = spawnSync('bash', ['-c', 'umask 022; exec bash "$1" "$2" "$3" "$4"', 'bash', join(root, 'scripts', 'release-manifest.sh'), plain, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
+    const wrote = withUmask022(() => spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), 'tree10-plain', '9.9.9', sha], { encoding: 'utf8', timeout: 10000, cwd: work }));
     expect({ status: wrote.status, mode: statSync(join(plain, 'SHA256SUMS')).mode & 0o777, temps: temps(plain) }).toEqual({ status: 0, mode: 0o644, temps: [] });
   }, 20000);
   it('11: WHEN a stand-in `mv` on PATH puts a link to an outside 0600 file at the temp name just before the rename THEN release-manifest.sh exits `1`, says `SHA256SUMS is not a plain file after the rename`, the outside file keeps its bytes and mode 0600 and no `SHA256SUMS.*` temp file is left; WHEN a stand-in `mktemp` or `chmod` would put that link at a `SHA256SUMS.*` temp name THEN it is never asked to (the temp file comes from one exclusive open, with no chmod): exit `0`, `SHA256SUMS` is a plain file and the outside file keeps its bytes and mode 0600 (#1126)', () => {
@@ -265,11 +274,12 @@ describe('issue #68: release tooling', () => {
       chmodSync(join(bin, tool), 0o755);
       const tree = join(work, `tree11-${tool}`);
       put(join(tree, 'ok.txt'), 'ok\n');
-      const ran = spawnSync('bash', ['-c', 'umask 022; exec bash "$1" "$2" "$3" "$4"', 'bash', join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
+      const ran = withUmask022(() => spawnSync('bash', [join(root, 'scripts', 'release-manifest.sh'), `tree11-${tool}`, '9.9.9', sha], {
         encoding: 'utf8',
         timeout: 10000,
+        cwd: work,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },
-      });
+      }));
       return {
         tool,
         status: ran.status,

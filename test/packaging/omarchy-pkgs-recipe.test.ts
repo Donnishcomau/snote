@@ -179,7 +179,8 @@ function expectRefused(s: Set, r: ReturnType<typeof runRecipe>, says: string) {
 }
 
 function sourced(expr: string): string {
-  return ok('bash', ['-c', `source "$1" && ${expr}`, 'recipe', RECIPE_PATH], ROOT).trim();
+  // relative recipe path; cwd ROOT so this still runs if vitest's cwd is not the repo (#1055)
+  return ok('bash', ['-c', `source "$1" && ${expr}`, 'recipe', 'packaging/omarchy-pkgs/PKGBUILD'], ROOT).trim();
 }
 
 describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
@@ -317,7 +318,7 @@ describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
     const check = (text: string | null) => {
       const f = join(dir, `PKGBUILD-${++n}`);
       if (text !== null) writeFileSync(f, text);
-      return sh('bash', [join(ROOT, 'packaging/omarchy-pkgs/check-upstream.sh'), f], dir);
+      return sh('bash', ['packaging/omarchy-pkgs/check-upstream.sh', f], ROOT);
     };
     const sums = `sha256sums=('${'1'.repeat(64)}'\n            '${'2'.repeat(64)}'\n            '${'3'.repeat(64)}')`;
     const bumped = RECIPE.replace(/^pkgver=.*$/m, 'pkgver=9.9.9').replace(/^pkgrel=.*$/m, 'pkgrel=4').replace(/^sha256sums=\([^)]*\)/m, sums);
