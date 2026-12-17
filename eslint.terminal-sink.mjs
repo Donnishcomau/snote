@@ -30,7 +30,7 @@ import { FS_WRITE_EXTENSIONS } from './eslint.fs-write.mjs';
 // key on process, tty.WriteStream, and the exceptions covering whole files (test 2 pins each
 // excepted site by its source line instead).
 
-export const R4_PLUGIN_NAME = 'snote-r4';
+export const R4_PLUGIN_NAME = 'snote-terminal-sink';
 export const R4_PLUGIN = { rules: { console: SELECTOR_RULE, 'stdout-write': SELECTOR_RULE, 'stderr-write': SELECTOR_RULE } };
 
 const WRITE_MEMBERS = 'write|end|writev|_write|_writev';

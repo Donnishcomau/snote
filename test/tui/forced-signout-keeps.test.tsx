@@ -246,14 +246,14 @@ describe('a forced sign-out keeps unsynced changes', () => {
     expect(server!.getObject('test-app', 'note', 'n1')?.data.content).toBe('unsynced');
   });
 
-  it('4: WHEN a different account signs in after a forced sign-out THEN the first account\'s files stay byte-identical, the server receives `0` changes for its note and the notice reads `Unsynced changes from the previous account are kept on disk: test@example.com`, and, with the colliding emails `o\'brien@example.com` and `o_brien@example.com`, the first account folder is named in the second account notice', { timeout: 20000 }, async () => {
+  it('4: WHEN a different account signs in after a forced sign-out THEN the first account\'s files stay byte-identical, the server receives `0` changes for its note and the notice reads `Unsent changes kept on disk: test@example.com`, and, with the colliding emails `o\'brien@example.com` and `o_brien@example.com`, the first account folder is named in the second account notice', { timeout: 20000 }, async () => {
     const r = await start(true);
     const acct = await addWork(r, EMAIL);
     await forceSignOut(r);
     const before = snapshot(acct);
     server!.ignoreInitConnections = 0;
     await signIn(r, OTHER);
-    await waitForFrame(r.lastFrame, 'Unsynced changes from the previous account are kept on disk: test@example.com');
+    await waitForFrame(r.lastFrame, 'Unsent changes kept on disk: test@example.com');
     await vi.waitFor(() => {
       if (server!.openSockets.size !== 1) throw new Error('no connection for the new account yet');
     }, { timeout: 5000, interval: 10 });
@@ -268,11 +268,11 @@ describe('a forced sign-out keeps unsynced changes', () => {
     await forceSignOut(r2);
     server!.ignoreInitConnections = 0;
     await signIn(r2, COLLIDE_B);
-    await waitForFrame(r2.lastFrame, (f) => flat(f).includes('Unsynced changes from the previous account are kept on disk: o_brien@example.com'));
+    await waitForFrame(r2.lastFrame, (f) => flat(f).includes('Unsent changes kept on disk: o_brien@example.com'));
     expect(fs.readdirSync(dir).filter((n) => fs.statSync(path.join(dir, n)).isDirectory()).length).toBe(2);
   });
 
-  it('5: WHEN another folder is named with an escape byte and a symlinked folder holds an `unsynced.json` THEN the notice shows `evilred@example.com` (the name without its escape sequence), no escape byte and not the symlinked folder', { timeout: 20000 }, async () => {
+  it('5: WHEN another folder is named with an escape byte and a symlinked folder holds an `unsynced.json` THEN the notice counts all three kept folders, the symlinked folder `linked@example.com` included (#1057): `Unsent changes kept in 3 account folders (README: Sync and data)` on screen in full, no partial list of names and no escape byte (#1057 fix 1: changed requirement, product decision 1057-notice-pm.md)', { timeout: 20000 }, async () => {
     const r = await start(true);
     await addWork(r, EMAIL);
     await forceSignOut(r);
@@ -284,14 +284,16 @@ describe('a forced sign-out keeps unsynced changes', () => {
     dirs.push(outside);
     fs.writeFileSync(path.join(outside, 'unsynced.json'), '{"y":2}');
     fs.symlinkSync(outside, path.join(dir, 'linked@example.com'));
-    expect(keptChangesNotice(dir, OTHER)).toBe(`Unsynced changes from the previous account are kept on disk: ${shownName}, test@example.com`);
+    const several = 'Unsent changes kept in 3 account folders (README: Sync and data)';
+    expect(keptChangesNotice(dir, OTHER)).toBe(several);
     server!.ignoreInitConnections = 0;
     await signIn(r, OTHER);
-    const frame = await waitForFrame(r.lastFrame, (f) => f.includes('kept on disk: ') && f.includes(shownName) && f.includes('test@example.com'));
+    const frame = await waitForFrame(r.lastFrame, several);
     fs.rmSync(outside, { recursive: true, force: true });
-    expect(frame).toContain(`kept on disk: ${shownName}, test@example.com`);
-    expect(frame).not.toContain('\u001b');
+    expect(frame).toContain(several);
     expect(frame).not.toContain('linked@example.com');
+    expect(frame).not.toContain(shownName);
+    expect(frame).not.toContain('\u001b');
   });
 
   it('6: WHEN the user logs out themselves (`L`, then `logout` and Enter) with the same files THEN the data folder is `[]` and the login screen shows no `Signed out by the server`', { timeout: 20000 }, async () => {

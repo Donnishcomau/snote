@@ -83,6 +83,8 @@ type Flagged<T> = T & { __reconnectFix?: boolean };
  * catch-up reply's changes are still being applied.
  */
 const openNetworkQueues = new WeakMap<object, Set<string>>();
+/** #1139: per channel, resolves once its first catch-up (or index) is applied; never on the 4 s fallback. */
+const firstCatchUps = new WeakMap<object, Promise<void>>();
 
 /**
  * Wrap one method of `obj` so the original call ALWAYS happens on a later
@@ -159,6 +161,16 @@ function installOnChannel(channel: ChannelLike | undefined): void {
   const open = openNetworkQueues.get(networkQueue) ?? new Set<string>();
   openNetworkQueues.set(networkQueue, open);
   const countOpen = (): number => open.size;
+  // #1139: the channel's first 'ready' whose queues drained, kept so a late caller (the list, mounted after it) still sees it
+  const once = (channel as { once?: (event: string, fn: () => void) => unknown }).once;
+  if (typeof once === 'function') {
+    firstCatchUps.set(channel as object, new Promise((resolve) => {
+      once.call(channel, 'ready', () => {
+        const check = (): void => void (open.size === 0 ? resolve() : setTimeout(check, 10));
+        setTimeout(check, 10);
+      });
+    }));
+  }
 
   // Ids whose network queue drained ('finish') since the last purge. Their
   // `localQueue.sent[id]` entries may be stale: nothing ever calls
@@ -426,6 +438,16 @@ export function whenCatchUpApplied(client: unknown, bucketName: string, fallback
       setTimeout(check, 10);
     });
   });
+}
+
+/**
+ * #1139: resolves once the named bucket's FIRST catch-up (or index) has been applied, even when called after it was:
+ * the 'ready' was seen by installSimperiumReconnectFix. No fallback timer. At once without such a channel.
+ */
+export function whenFirstCatchUpApplied(client: unknown, bucketName: string): Promise<void> {
+  const buckets = ((client ?? {}) as { buckets?: Array<{ name?: string; channel?: unknown }> }).buckets ?? [];
+  const channel = buckets.find((b) => b?.name === bucketName)?.channel;
+  return (channel && firstCatchUps.get(channel as object)) || Promise.resolve();
 }
 
 export default installSimperiumReconnectFix;

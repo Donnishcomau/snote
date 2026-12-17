@@ -28,7 +28,7 @@ type Scope = {
 };
 const scope = (): Promise<Scope> => import(pathToFileURL(join(process.cwd(), 'eslint.process-scope.mjs')).href);
 
-const RULE_IDS = ['snote-r1/child-process-import', 'snote-r1/websocket-import', 'snote-r1/spawn-limits'];
+const RULE_IDS = ['snote-process-scope/child-process-import', 'snote-process-scope/websocket-import', 'snote-process-scope/spawn-limits'];
 const EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts'];
 const hits = (messages: { ruleId: string | null }[], id?: string): number =>
   messages.filter((m) => (id ? m.ruleId === id : RULE_IDS.includes(m.ruleId ?? ''))).length;
@@ -86,12 +86,12 @@ const TS_FORMS = [
   "export type T = typeof import('MOD');\n",
 ];
 const MODULES: [string, string][] = [
-  ['node:child_process', 'snote-r1/child-process-import'],
-  ['child_process', 'snote-r1/child-process-import'],
-  ['websocket', 'snote-r1/websocket-import'],
-  ['websocket/lib/W3CWebSocket', 'snote-r1/websocket-import'],
-  ['ws', 'snote-r1/websocket-import'],
-  ['ws/lib/websocket.js', 'snote-r1/websocket-import'],
+  ['node:child_process', 'snote-process-scope/child-process-import'],
+  ['child_process', 'snote-process-scope/child-process-import'],
+  ['websocket', 'snote-process-scope/websocket-import'],
+  ['websocket/lib/W3CWebSocket', 'snote-process-scope/websocket-import'],
+  ['ws', 'snote-process-scope/websocket-import'],
+  ['ws/lib/websocket.js', 'snote-process-scope/websocket-import'],
 ];
 const CLEAN = [
   "import { readFileSync } from 'node:fs';\nexport const f = (p) => readFileSync(p);\n",
@@ -103,7 +103,7 @@ const CLEAN = [
 ];
 
 describe('#219 R1: websocket and child_process are scoped, every spawn is limited', () => {
-  it('1: WHEN `src` and `vendor` are linted with the repo config THEN no file has an error of `snote-r1/child-process-import`, `snote-r1/websocket-import` or `snote-r1/spawn-limits`, the effective config of every source file has noInlineConfig on and each rule on except for the pinned exceptions, and where `scripts/publish-export.sh` exists its INCLUDE list holds `eslint.process-scope.mjs`', async () => {
+  it('1: WHEN `src` and `vendor` are linted with the repo config THEN no file has an error of `snote-process-scope/child-process-import`, `snote-process-scope/websocket-import` or `snote-process-scope/spawn-limits`, the effective config of every source file has noInlineConfig on and each rule on except for the pinned exceptions, and where `scripts/publish-export.sh` exists its INCLUDE list holds `eslint.process-scope.mjs`', async () => {
     const g = await scope();
     const eslint = new ESLint({ cwd: process.cwd() });
     const results = await eslint.lintFiles(['src', 'vendor']);
@@ -116,9 +116,9 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
     expect(g.WEBSOCKET_ALLOWED.map((e) => e.path)).toEqual([]);
     expect(g.SPAWN_LIMITS_EXEMPT.map((e) => e.path)).toEqual(['src/core/editor.ts']);
     const off: Record<string, string[]> = {
-      'snote-r1/child-process-import': g.CHILD_PROCESS_ALLOWED.map((e) => e.path),
-      'snote-r1/websocket-import': g.WEBSOCKET_ALLOWED.map((e) => e.path),
-      'snote-r1/spawn-limits': g.SPAWN_LIMITS_EXEMPT.map((e) => e.path),
+      'snote-process-scope/child-process-import': g.CHILD_PROCESS_ALLOWED.map((e) => e.path),
+      'snote-process-scope/websocket-import': g.WEBSOCKET_ALLOWED.map((e) => e.path),
+      'snote-process-scope/spawn-limits': g.SPAWN_LIMITS_EXEMPT.map((e) => e.path),
     };
     const wrong: string[] = [];
     for (const file of sourceFiles()) {
@@ -156,9 +156,9 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
       const [res] = await eslint.lintText(code, { filePath: join(process.cwd(), file) });
       return res.messages;
     };
-    expect(hits(await scratch("const w = require('websocket');\nexport default w;\n"), 'snote-r1/websocket-import')).toBeGreaterThan(0);
-    expect(hits(await scratch("export const f = async () => await import('websocket');\n"), 'snote-r1/websocket-import')).toBeGreaterThan(0);
-    expect(hits(await scratch("import * as cp from 'node:child_process';\nexport default cp;\n"), 'snote-r1/child-process-import')).toBeGreaterThan(0);
+    expect(hits(await scratch("const w = require('websocket');\nexport default w;\n"), 'snote-process-scope/websocket-import')).toBeGreaterThan(0);
+    expect(hits(await scratch("export const f = async () => await import('websocket');\n"), 'snote-process-scope/websocket-import')).toBeGreaterThan(0);
+    expect(hits(await scratch("import * as cp from 'node:child_process';\nexport default cp;\n"), 'snote-process-scope/child-process-import')).toBeGreaterThan(0);
     const missed: string[] = [];
     let forms = 0;
     for (const dir of ['src/core', 'vendor/simplenote/utils']) {
@@ -182,11 +182,11 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
     expect(forms).toBeGreaterThan(900);
   }, 120000);
 
-  it('3: WHEN a spawn call has no `timeout`, or an execFile, exec or spawnSync call has no `maxBuffer`, or sets `timeout: 0`, `maxBuffer: Infinity` or `maxBuffer: 2097152` THEN `snote-r1/spawn-limits` reports it, and a call with a literal `timeout` and a `maxBuffer` of `1048576` has no error', async () => {
+  it('3: WHEN a spawn call has no `timeout`, or an execFile, exec or spawnSync call has no `maxBuffer`, or sets `timeout: 0`, `maxBuffer: Infinity` or `maxBuffer: 2097152` THEN `snote-process-scope/spawn-limits` reports it, and a call with a literal `timeout` and a `maxBuffer` of `1048576` has no error', async () => {
     const eslint = new ESLint({ cwd: process.cwd() });
     const lint = async (call: string): Promise<number> => {
       const [res] = await eslint.lintText(`export const f = () => ${call};\n`, { filePath: join(process.cwd(), 'src/core/zz-spawn.ts') });
-      return hits(res.messages, 'snote-r1/spawn-limits');
+      return hits(res.messages, 'snote-process-scope/spawn-limits');
     };
     const bad = [
       "execFile('git', [], cb)",
@@ -225,29 +225,29 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
     expect(flagged).toEqual([]);
   }, 60000);
 
-  it('4: WHEN an `eslint-disable-next-line`, `eslint-disable-line`, `eslint-disable` or `eslint snote-r1/websocket-import: off` directive sits by a websocket import in a file under src/ THEN the import is still reported', async () => {
+  it('4: WHEN an `eslint-disable-next-line`, `eslint-disable-line`, `eslint-disable` or `eslint snote-process-scope/websocket-import: off` directive sits by a websocket import in a file under src/ THEN the import is still reported', async () => {
     const eslint = new ESLint({ cwd: process.cwd() });
     const forms = [
-      "// eslint-disable-next-line snote-r1/websocket-import\nimport { w3cwebsocket } from 'websocket';\nexport const w = w3cwebsocket;\n",
-      "import { w3cwebsocket } from 'websocket'; // eslint-disable-line snote-r1/websocket-import\nexport const w = w3cwebsocket;\n",
+      "// eslint-disable-next-line snote-process-scope/websocket-import\nimport { w3cwebsocket } from 'websocket';\nexport const w = w3cwebsocket;\n",
+      "import { w3cwebsocket } from 'websocket'; // eslint-disable-line snote-process-scope/websocket-import\nexport const w = w3cwebsocket;\n",
       "/* eslint-disable */\nimport { w3cwebsocket } from 'websocket';\nexport const w = w3cwebsocket;\n",
-      "/* eslint snote-r1/websocket-import: off */\nimport { w3cwebsocket } from 'websocket';\nexport const w = w3cwebsocket;\n",
+      "/* eslint snote-process-scope/websocket-import: off */\nimport { w3cwebsocket } from 'websocket';\nexport const w = w3cwebsocket;\n",
     ];
     for (const [i, code] of forms.entries()) {
       const [res] = await eslint.lintText(code, { filePath: join(process.cwd(), 'src/core/zz-directive.ts') });
-      expect(hits(res.messages, 'snote-r1/websocket-import'), `directive form ${i}`).toBeGreaterThan(0);
+      expect(hits(res.messages, 'snote-process-scope/websocket-import'), `directive form ${i}`).toBeGreaterThan(0);
     }
   }, 30000);
 
-  it('5: WHEN `src/core/editor.ts` spawns the user\'s editor THEN it is allowed without a timeout: `snote-r1/spawn-limits` is off for that one file, its exception says `interactive by design`, the config comment names `test/structure/network-process-lint.test.ts`, and every exception still needs its rule', async () => {
+  it('5: WHEN `src/core/editor.ts` spawns the user\'s editor THEN it is allowed without a timeout: `snote-process-scope/spawn-limits` is off for that one file, its exception says `interactive by design`, the config comment names `test/structure/network-process-lint.test.ts`, and every exception still needs its rule', async () => {
     const g = await scope();
     const eslint = new ESLint({ cwd: process.cwd() });
     const cfg = async (file: string): Promise<Record<string, unknown[]>> =>
       ((await eslint.calculateConfigForFile(file)) as { rules: Record<string, unknown[]> }).rules;
-    expect((await cfg('src/core/editor.ts'))['snote-r1/spawn-limits']?.[0]).toBe(0);
-    expect((await cfg('src/core/clipboard.ts'))['snote-r1/spawn-limits']?.[0]).toBe(2);
-    expect((await cfg('src/core/update-check.ts'))['snote-r1/spawn-limits']?.[0]).toBe(2);
-    expect((await cfg('src/core/websocket-provider.ts'))['snote-r1/websocket-import']?.[0]).toBe(2);
+    expect((await cfg('src/core/editor.ts'))['snote-process-scope/spawn-limits']?.[0]).toBe(0);
+    expect((await cfg('src/core/clipboard.ts'))['snote-process-scope/spawn-limits']?.[0]).toBe(2);
+    expect((await cfg('src/core/update-check.ts'))['snote-process-scope/spawn-limits']?.[0]).toBe(2);
+    expect((await cfg('src/core/websocket-provider.ts'))['snote-process-scope/websocket-import']?.[0]).toBe(2);
     expect(g.SPAWN_LIMITS_EXEMPT[0]?.reason).toContain('interactive by design');
     const text = readFileSync(join(process.cwd(), 'eslint.process-scope.mjs'), 'utf8');
     expect(text).toContain('Interactive by design');
@@ -276,7 +276,7 @@ describe('#219 R1: websocket and child_process are scoped, every spawn is limite
           ],
         });
         const [r] = await strict.lintFiles([e.path]);
-        expect(hits(r.messages, `snote-r1/${rule}`), `${e.path} ${rule}`).toBeGreaterThan(0);
+        expect(hits(r.messages, `snote-process-scope/${rule}`), `${e.path} ${rule}`).toBeGreaterThan(0);
       }
     }
   }, 60000);

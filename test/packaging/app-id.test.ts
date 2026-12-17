@@ -27,7 +27,7 @@ const FOCUS_PREFIXES: Record<string, string[]> = {
 // Runs the launcher with no snote window open and the given terminal launcher as the only one on PATH; returns the
 // words that terminal launcher received.
 async function launchedWords(request: FocusOrLaunchRequest, terminal: 'omarchy-launch-tui' | 'xdg-terminal-exec'): Promise<string[]> {
-  const bin = mkdtempSync(join(tmpdir(), 'snote-app-id-launch-'));
+  const bin = mkdtempSync(join(tmpdir(), 'snote-app-class-launch-'));
   const log = join(bin, 'log');
   const savedPath = process.env.PATH;
   try {
@@ -110,7 +110,7 @@ describe('single app id and launch-or-focus', () => {
       const argv = tui.slice(1);
       expect(xdg.slice(3), desktop).toEqual(argv);
 
-      const xdgRoot = mkdtempSync(join(tmpdir(), 'snote-app-id-'));
+      const xdgRoot = mkdtempSync(join(tmpdir(), 'snote-app-class-'));
       const dataDir = join(xdgRoot, 'snote');
       const acctDir = join(dataDir, 'a@b.c');
       const prevXdg = process.env.XDG_DATA_HOME;

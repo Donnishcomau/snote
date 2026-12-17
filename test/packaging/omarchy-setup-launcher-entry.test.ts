@@ -77,7 +77,7 @@ const lines = (text: string): string[] => text.split('\n').filter((l) => l !== '
 const tempNames = (s: Sandbox): string[] =>
   [ENTRY, SVG, PNG].flatMap((rel) => {
     const dir = join(at(s, rel), '..');
-    return existsSync(dir) && lstatSync(dir).isDirectory() ? readdirSync(dir).filter((n) => n.startsWith('.snote-entry.')) : [];
+    return existsSync(dir) && lstatSync(dir).isDirectory() ? readdirSync(dir).filter((n) => n.startsWith('.snote-launcher-tmp.')) : [];
   });
 
 describe('packaging/omarchy/setup and uninstall: the launcher entry and icons (#1, #61)', () => {
@@ -167,7 +167,7 @@ describe('packaging/omarchy/setup and uninstall: the launcher entry and icons (#
     expect(existsSync(join(s.xdg, 'icons'))).toBe(false);
   }, TIMEOUT);
 
-  it('5: WHEN `icons` is a file, or `applications` a dangling link THEN setup exits `0`, one `snote setup: could not write` line per file not written, the other files added, no `.snote-entry.` file left', () => {
+  it('5: WHEN `icons` is a file, or `applications` a dangling link THEN setup exits `0`, one `snote setup: could not write` line per file not written, the other files added, no `.snote-launcher-tmp.` file left', () => {
     const a = existingInstall();
     shipWithEntry(a, '0.3.0');
     writeFileSync(join(a.xdg, 'icons'), 'not a folder\n');

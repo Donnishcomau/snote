@@ -242,12 +242,13 @@ describe('issue #68: release tooling', () => {
     });
     const plain = join(work, 'tree10-plain');
     put(join(plain, 'ok.txt'), 'ok\n');
-    const wrote = spawnSync('bash', ['-c', 'umask 022; exec bash "$0" "$@"', join(root, 'scripts', 'release-manifest.sh'), plain, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
+    const wrote = spawnSync('bash', ['-c', 'umask 022; exec bash "$1" "$2" "$3" "$4"', 'bash', join(root, 'scripts', 'release-manifest.sh'), plain, '9.9.9', sha], { encoding: 'utf8', timeout: 10000 });
     expect({ status: wrote.status, mode: statSync(join(plain, 'SHA256SUMS')).mode & 0o777, temps: temps(plain) }).toEqual({ status: 0, mode: 0o644, temps: [] });
   }, 20000);
   it('11: WHEN a stand-in `mv` on PATH puts a link to an outside 0600 file at the temp name just before the rename THEN release-manifest.sh exits `1`, says `SHA256SUMS is not a plain file after the rename`, the outside file keeps its bytes and mode 0600 and no `SHA256SUMS.*` temp file is left; WHEN a stand-in `mktemp` or `chmod` would put that link at a `SHA256SUMS.*` temp name THEN it is never asked to (the temp file comes from one exclusive open, with no chmod): exit `0`, `SHA256SUMS` is a plain file and the outside file keeps its bytes and mode 0600 (#1126)', () => {
     const sha = '0123456789abcdef0123456789abcdef01234567';
-    const which = (tool: string): string => spawnSync('sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).stdout.trim();
+    const which = (tool: 'mv' | 'chmod' | 'mktemp'): string =>
+      spawnSync('sh', ['-c', 'command -v -- "$1"', 'sh', tool], { encoding: 'utf8' }).stdout.trim();
     const stand = {
       // replace the temp-name argument with the link, then run the real tool
       mv: (o: string) => `#!/bin/sh\nfor a; do case "$a" in SHA256SUMS.*) rm -f -- "$a"; ln -s '${o}' "$a";; esac; done\nexec '${which('mv')}' "$@"\n`,
@@ -264,7 +265,7 @@ describe('issue #68: release tooling', () => {
       chmodSync(join(bin, tool), 0o755);
       const tree = join(work, `tree11-${tool}`);
       put(join(tree, 'ok.txt'), 'ok\n');
-      const ran = spawnSync('bash', ['-c', 'umask 022; exec bash "$0" "$@"', join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
+      const ran = spawnSync('bash', ['-c', 'umask 022; exec bash "$1" "$2" "$3" "$4"', 'bash', join(root, 'scripts', 'release-manifest.sh'), tree, '9.9.9', sha], {
         encoding: 'utf8',
         timeout: 10000,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}` },

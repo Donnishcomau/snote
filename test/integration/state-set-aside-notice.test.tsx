@@ -44,7 +44,7 @@ const servers: FakeSimperiumServer[] = [];
 const open: Array<ReturnType<typeof buildStore>> = [];
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'snote-563-'));
+  dir = mkdtempSync(join(tmpdir(), 'snote-set-aside-notice-'));
   resetProblemSignal();
 });
 

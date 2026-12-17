@@ -37,7 +37,7 @@ describe('parseAssets', () => {
   ];
   it.each(bad)('2: WHEN the list has %s THEN null', (_n, b) => expect(parseAssets(b)).toBeNull());
   it('3: WHEN line 2 is version-like with a metacharacter in place of a dot THEN null (literal match)', () => {
-    for (const n of ['snote-0x2x13.tar.gz', 'snote-0.2.13xtar.gz', 'snote-0.2.13.tarxgz'])
+    for (const n of ['snote-0x2.13.tar.gz', 'snote-0.2x13.tar.gz', 'snote-0.2.13xtar.gz', 'snote-0.2.13.tarxgz'])
       expect(parseAssets(list(`snote-assets 0.2.13 ${C}`, `${H}  ${n}`, `${I}  snote-install`))).toBeNull();
   });
 });

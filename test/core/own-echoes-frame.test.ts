@@ -19,7 +19,7 @@ const ADD_MK = { o: 'd', v: '=11\t+%0AMK' };
 const OTHER = { id: 'n1', ccids: ['other-ccid'], sv: 3, ev: 4, o: 'M', v: { tags: { o: 'r', v: ['x'] } } };
 
 function setup(local: Record<string, unknown>) {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-f195-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-own-echoes-'));
   dirs.push(dir);
   writeFileSync(join(dir, 'sent-changes.json'), JSON.stringify({ n1: 'echo-ccid' }));
   const message = new EventEmitter();

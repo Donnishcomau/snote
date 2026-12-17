@@ -17,7 +17,7 @@ describe('#629 a throwing save callback does not stop the others', () => {
   let tmp: string;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-629-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-save-persist-'));
     resetProblemSignal();
   });
 

@@ -27,7 +27,7 @@ describe('bench-terminal', () => {
   });
 
   it('2: WHEN runBench(dir, onFrame) resolves for the 200 notes THEN onFrame was called exactly 1 time with a string that contains "200 notes" and "Preview: Note 199 title"', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t170-2-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-term-2-'));
     writeBenchState(tmpDir, 200);
 
     const onFrame = vi.fn();
@@ -41,7 +41,7 @@ describe('bench-terminal', () => {
   });
 
   it('3: WHEN that frame is split into lines THEN no line is longer than 120 characters and at least 1 line is longer than 100 characters', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t170-3-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-term-3-'));
     writeBenchState(tmpDir, 200);
 
     const onFrame = vi.fn();
@@ -56,7 +56,7 @@ describe('bench-terminal', () => {
   });
 
   it('4: WHEN runBench(dir) is called without a second argument THEN it resolves with notes 200 and matches 2', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t170-4-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-term-4-'));
     writeBenchState(tmpDir, 200);
 
     const r = await runBench(tmpDir);
@@ -66,7 +66,7 @@ describe('bench-terminal', () => {
   });
 
   it('5: WHEN runBench(emptyDir) is called for an empty temp dir with an onFrame spy THEN it rejects with "no state.json" and the spy was called 0 times', async () => {
-    emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t170-5-'));
+    emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-term-5-'));
 
     const onFrame = vi.fn();
     await expect(runBench(emptyDir, onFrame)).rejects.toThrow('no state.json');

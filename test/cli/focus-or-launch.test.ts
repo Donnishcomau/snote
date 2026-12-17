@@ -42,7 +42,7 @@ function lines(): string[] {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'snote-focus-or-launch-'));
+  dir = mkdtempSync(join(tmpdir(), 'snote-focus-launch-'));
   bin = join(dir, 'bin');
   log = join(dir, 'log');
   mkdirSync(bin);
@@ -143,7 +143,7 @@ describe('#1022 snote --focus-or-launch', () => {
     let bundleDir: string;
     let outfile: string;
     beforeAll(async () => {
-      bundleDir = mkdtempSync(join(tmpdir(), 'snote-focus-or-launch-bundle-'));
+      bundleDir = mkdtempSync(join(tmpdir(), 'snote-focus-launch-bundle-'));
       outfile = join(bundleDir, 'snote.js');
       await bundle({ entry: 'src/cli/index.ts', outfile });
     }, 20000);

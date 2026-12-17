@@ -51,7 +51,7 @@ async function startServer(): Promise<FakeSimperiumServer> {
   return s;
 }
 function openC(server: FakeSimperiumServer, dir?: string): { c: Built; dir: string } {
-  const d = dir ?? mkdtempSync(join(tmpdir(), 'snote-f325-'));
+  const d = dir ?? mkdtempSync(join(tmpdir(), 'snote-stale-change-'));
   if (!dir) dirs.push(d);
   const c = buildStore({ dataDir: d, appId: APP_ID, server: server.url, noteEditDelayMs: 10 }, { email: EMAIL, token: TOKEN }, () => {});
   open.push(c);

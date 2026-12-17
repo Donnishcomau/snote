@@ -32,7 +32,7 @@ type Run = { code: number | null; out: string; ms: number; armedMs: number | und
 // ms: from before the mkdtemp to 'close'; armedMs: from the moment the kill timer was armed to 'close' (child start-up not counted)
 function run(argv: string[], killAfterMs: number, armOn?: RegExp): Promise<Run> {
   const start = Date.now();
-  const tmp = mkdtempSync(join(tmpdir(), 'snote-990script-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'snote-update-script-'));
   dirs.push(tmp);
   return new Promise((done) => {
     const { SNOTE_LIVE_UPDATE: _drop, ...rest } = process.env;

@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 function live(args: string[], killAfterMs: number, armOn?: { pattern: RegExp; seen: () => void }): Promise<{ code: number | null; out: string }> {
-  const tmp = mkdtempSync(join(tmpdir(), 'snote-836reason-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'snote-update-reason-'));
   dirs.push(tmp);
   return new Promise((done) => {
     const child = spawn(process.execPath, args, { env: { ...process.env, NODE_OPTIONS: NO_NETWORK, SNOTE_LIVE_UPDATE: '1', TMPDIR: tmp }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });

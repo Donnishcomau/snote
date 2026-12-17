@@ -51,7 +51,7 @@ interface Rel { version: string; signer?: Key; ns?: string; files?: Record<strin
 
 /** A bare origin with the given tagged releases, a clone that fetched every tag, the installed allowed_signers. */
 function makeFixture(releases: Rel[]): Fixture {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-68b-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-release-verify-'));
   roots.push(root);
   const main = makeKey(root, 'main');
   const installed = path.join(root, 'installed-allowed_signers');
@@ -135,7 +135,7 @@ describe('#68b2 release verifier', () => {
     fx.large = makeFixture([{ version: '0.2.9', files: nine }]);
   }, HOOK_MS);
   beforeAll(() => {
-    const root0 = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-68b-k-'));
+    const root0 = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-release-verify-k-'));
     roots.push(root0);
     attackerKey = makeKey(root0, 'attacker');
     fx.attacker = makeFixture([{ version: '0.2.9', signer: attackerKey, files: { 'packaging/release/allowed_signers': attackerKey.line } }]);

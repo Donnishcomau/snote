@@ -57,14 +57,14 @@ describe('#816 debug is bundled for Node only', () => {
     expect(debugFiles(splitStart)).toContain('node_modules/debug/src/node.js');
   });
 
-  it("3: WHEN `debugFactory('snote-t816')('hello')` is bundled with `bundle` and run with DEBUG `snote-t816` and DEBUG_COLORS `no` THEN stderr holds `snote-t816 hello` and stdout is empty; run without DEBUG THEN stderr is empty", async () => {
+  it("3: WHEN `debugFactory('snote-debug-ns')('hello')` is bundled with `bundle` and run with DEBUG `snote-debug-ns` and DEBUG_COLORS `no` THEN stderr holds `snote-debug-ns hello` and stdout is empty; run without DEBUG THEN stderr is empty", async () => {
     const dir = tmp('bundle-debug-run-');
     const out = path.join(dir, 'probe.mjs');
-    await bundle({ contents: "import debugFactory from 'debug';\ndebugFactory('snote-t816')('hello');\n", outfile: out });
+    await bundle({ contents: "import debugFactory from 'debug';\ndebugFactory('snote-debug-ns')('hello');\n", outfile: out });
     const env: NodeJS.ProcessEnv = { ...process.env, DEBUG_COLORS: 'no' };
     delete env.DEBUG;
-    const on = spawnSync(process.execPath, [out], { encoding: 'utf8', env: { ...env, DEBUG: 'snote-t816' } });
-    expect({ status: on.status, stdout: on.stdout, logged: on.stderr.includes('snote-t816 hello') }).toEqual({ status: 0, stdout: '', logged: true });
+    const on = spawnSync(process.execPath, [out], { encoding: 'utf8', env: { ...env, DEBUG: 'snote-debug-ns' } });
+    expect({ status: on.status, stdout: on.stdout, logged: on.stderr.includes('snote-debug-ns hello') }).toEqual({ status: 0, stdout: '', logged: true });
     const off = spawnSync(process.execPath, [out], { encoding: 'utf8', env });
     expect({ status: off.status, stderr: off.stderr }).toEqual({ status: 0, stderr: '' });
   });

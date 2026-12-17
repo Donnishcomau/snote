@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import { acquireInstanceLock } from './instance-lock';
-import { secureMkdir, secureOpenForRead, secureWriteFileSync } from './secure-fs';
+import { secureMkdir, secureOpenForRead, secureRename, secureUnlink, secureWriteFileSync } from './secure-fs';
 import { accountDir, hasKept, loadToken } from './token';
 
 // #109 — the account id: each account folder holds `account.json`
@@ -127,14 +127,48 @@ export function resolveAccountDir(root: string, email: string, server?: string):
   const found = recordedFolders(root, email, want),
     own = found.find((d) => fs.existsSync(path.join(d, 'instance.lock')) || hasKept(d)) ?? found[0];
   if (own) return own;
-  const suffix = createHash('sha256').update(want.email + '\n' + want.server).digest('hex').slice(0, 12);
-  let dir = accountDir(root, email);
-  for (let i = 0; i < 4; i++) {
+  for (const dir of madeNames(root, email, want)) {
     const id = readAccountId(dir);
     if (!id || sameIdentity(id, want)) return dir;
-    dir = dir + '~' + suffix;
   }
   throw Error(NO_DIR);
+}
+
+// The names this build gives a folder for `want`, in the order it tries them: accountDir, then
+// `~<first 12 hex of sha256(email + "\n" + server)>` added up to three times.
+const madeNames = (root: string, email: string, want: AccountIdentity): string[] => {
+  const s = '~' + createHash('sha256').update(want.email + '\n' + want.server).digest('hex').slice(0, 12),
+    n = [accountDir(root, email)];
+  while (n.length < 4) n.push(n[n.length - 1] + s);
+  return n;
+};
+
+// #1051: a folder an older build named from a server text with a user name and password keeps that
+// text's hash in its name. At start-up, before a folder is locked for the run, each folder recorded for the
+// saved identity whose name this build does not make is renamed to the first made name with nothing there,
+// under its own instance lock (a running snote's folder stays); the lock file moves with it and is removed.
+// A held lock, no free name or a failed rename leaves the folder as it is. proof: test/core/account-folder-rename.test.ts
+function renameOldFolders(root: string, email: string, server?: string): void {
+  const want = identityOf(email, server),
+    names = madeNames(root, email, want);
+  for (const dir of recordedFolders(root, email, want)) {
+    const to = names.find((n) => !fs.lstatSync(n, { throwIfNoEntry: false }));
+    if (names.includes(dir) || !to) continue;
+    let lock: { release: () => void };
+    try {
+      lock = acquireInstanceLock(dir);
+    } catch {
+      continue;
+    }
+    try {
+      secureRename(dir, to);
+      secureUnlink(path.join(to, 'instance.lock'));
+    } catch {
+      // kept as it is
+    } finally {
+      lock.release();
+    }
+  }
 }
 
 function writeAccountId(folder: string, id: AccountIdentity): void {
@@ -192,6 +226,7 @@ export function recordAccountId(folder: string, email: string, server?: string):
 export async function recordSavedAccountId(root: string): Promise<void> {
   const saved = await loadToken(root);
   if (!saved) return;
+  renameOldFolders(root, saved.email, saved.server);
   let lock: { release: () => void };
   let folder: string;
   try {

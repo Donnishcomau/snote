@@ -15,6 +15,11 @@ const TOMBSTONE_FILE = 'tombstones.json';
 export const MAX_TOMBSTONES_BYTES = 1024 * 1024;
 /** #1418: parse a valid queue over the write cap; refuse only a hostile file. */
 export const MAX_TOMBSTONES_READ_BYTES = 8 * 1024 * 1024;
+/** #1434: notice when a new tombstone would exceed the write cap. proof: test/core/tombstones-read-safety.test.ts */
+export const TOMBSTONE_QUEUE_FULL = 'could not record the deletion: the list is full';
+/** #1434: notice when the queue is unreadable. proof: test/core/tombstones-read-safety.test.ts */
+export const TOMBSTONE_QUEUE_UNREADABLE = 'could not record the deletion: the list cannot be read';
+export type TombstoneSaveResult = true | typeof TOMBSTONE_QUEUE_FULL | typeof TOMBSTONE_QUEUE_UNREADABLE;
 
 interface GhostVersions {
   get(id: string): Promise<{ version?: number }>;
@@ -87,30 +92,31 @@ function existingTombstonesHostile(dir: string): boolean {
   }
 }
 
-export function saveTombstones(dir: string, ids: string[]): void {
+export function saveTombstones(dir: string, ids: string[]): TombstoneSaveResult {
   if (existingTombstonesHostile(dir)) {
-    return;
+    return TOMBSTONE_QUEUE_UNREADABLE;
   }
 
   const payload = JSON.stringify(ids);
   if (Buffer.byteLength(payload, 'utf8') > MAX_TOMBSTONES_BYTES) {
-    return;
+    return TOMBSTONE_QUEUE_FULL;
   }
 
   const filePath = path.join(dir, TOMBSTONE_FILE);
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(ids));
+  return true;
 }
 
 /** #1418: resendDeletions must not re-enter addTombstone for each id it replays. */
 let replayingDeletions = 0;
 
-export function addTombstone(dir: string, id: string): void {
-  if (replayingDeletions > 0) return;
+export function addTombstone(dir: string, id: string): TombstoneSaveResult {
+  if (replayingDeletions > 0) return true;
   const list = loadTombstones(dir);
-  if (list.includes(id)) return;
+  if (list.includes(id)) return true;
   list.push(id);
-  saveTombstones(dir, list);
+  return saveTombstones(dir, list);
 }
 
 export async function tombstonesToResend(
@@ -164,7 +170,12 @@ export function trackDeletions(
 
   store.dispatch = ((action: A.ActionType): A.ActionType => {
     if (action.type === 'DELETE_NOTE_FOREVER' && live()) {
-      addTombstone(dir, (action as { noteId: string }).noteId);
+      // #1434: skip the reducer when the new id is not on disk. proof: test/core/tombstones-read-safety.test.ts
+      const recorded = addTombstone(dir, (action as { noteId: string }).noteId);
+      if (recorded !== true) {
+        publishProblem(recorded);
+        return action;
+      }
     }
     return originalDispatch(action);
   }) as typeof store.dispatch;

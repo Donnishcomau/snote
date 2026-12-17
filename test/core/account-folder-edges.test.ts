@@ -178,7 +178,7 @@ describe('account folder edges: the legacy move and the recorded server', () => 
     expect(folders()).toEqual(['a@b.co']);
   });
 
-  it("8: WHEN `a@b.co` records a@b.co on `ws://127.0.0.1:8` and `a@b.co~<first 12 hex of sha256(\"a@b.co\\nwss://user:pw@host.example/x\")>` (as an older build named it) records a@b.co on `wss://user:pw@host.example/x` and holds `unsynced.json` (text `MINE`) THEN start-up (prepareDataDir with resolveAccountDir, then recordSavedAccountId, token saved on that server) and resolveAccountDir for that server and for `wss://host.example/x` all choose that folder, and after `recordAccountId` its `account.json` holds neither `user` nor `pw`, `unsynced.json` reads `MINE` and no third `a@b.co` folder exists", async () => {
+  it("8: WHEN `a@b.co` records a@b.co on `ws://127.0.0.1:8` and `a@b.co~<first 12 hex of sha256(\"a@b.co\\nwss://user:pw@host.example/x\")>` (as an older build named it) records a@b.co on `wss://user:pw@host.example/x` and holds `unsynced.json` (text `MINE`) THEN start-up (prepareDataDir with resolveAccountDir, then recordSavedAccountId, token saved on that server) moves `state.json` into that folder and then renames it to `a@b.co~<first 12 hex of sha256(\"a@b.co\\nwss://host.example/x\")>` (#1051), resolveAccountDir for that server and for `wss://host.example/x` both choose the renamed folder, and after `recordAccountId` its `account.json` holds neither `user` nor `pw`, `unsynced.json` reads `MINE` and no third `a@b.co` folder exists", async () => {
     const RAW = 'wss://user:pw@host.example/x';
     const old = 'a@b.co~' + createHash('sha256').update('a@b.co\n' + RAW).digest('hex').slice(0, 12);
     fs.mkdirSync(path.join(root, 'a@b.co'));
@@ -191,18 +191,22 @@ describe('account folder edges: the legacy move and the recorded server', () => 
     fs.writeFileSync(path.join(root, 'state.json'), 'ROOT');
 
     expect(await prepareDataDir(root, resolveAccountDir)).toEqual(['state.json']);
-    await recordSavedAccountId(root);
     expect(fs.readdirSync(folder).sort()).toEqual(['account.json', 'state.json', 'unsynced.json']);
-    expect(fs.readFileSync(path.join(folder, 'state.json'), 'utf8')).toBe('ROOT');
-    expect(resolveAccountDir(root, 'a@b.co', RAW)).toBe(folder);
-    expect(resolveAccountDir(root, 'a@b.co', 'wss://host.example/x')).toBe(folder);
-    recordAccountId(folder, 'a@b.co', RAW);
+    await recordSavedAccountId(root);
+    // #1051: renamed to the name this build makes for the identity without the user name and password
+    const moved = path.join(root, 'a@b.co~' + createHash('sha256').update('a@b.co\nwss://host.example/x').digest('hex').slice(0, 12));
+    expect(folders()).toEqual(['a@b.co', path.basename(moved)].sort());
+    expect(fs.readdirSync(moved).sort()).toEqual(['account.json', 'state.json', 'unsynced.json']);
+    expect(fs.readFileSync(path.join(moved, 'state.json'), 'utf8')).toBe('ROOT');
+    expect(resolveAccountDir(root, 'a@b.co', RAW)).toBe(moved);
+    expect(resolveAccountDir(root, 'a@b.co', 'wss://host.example/x')).toBe(moved);
+    recordAccountId(moved, 'a@b.co', RAW);
 
-    const text = fs.readFileSync(path.join(folder, 'account.json'), 'utf8');
+    const text = fs.readFileSync(path.join(moved, 'account.json'), 'utf8');
     expect(text).not.toContain('user');
     expect(text).not.toContain('pw');
-    expect(fs.readFileSync(path.join(folder, 'unsynced.json'), 'utf8')).toBe('MINE');
-    expect(folders()).toEqual(['a@b.co', old]);
+    expect(fs.readFileSync(path.join(moved, 'unsynced.json'), 'utf8')).toBe('MINE');
+    expect(folders()).toEqual(['a@b.co', path.basename(moved)].sort());
   });
 
   it("9: WHEN `a@b.co` records a@b.co on `wss://host.example/x` and `a@b.co~<old suffix>` (as an older build named it) records a@b.co on the userinfo form of that URL with `unsynced.json` (text `MINE`) and a@b.co signs in on either form THEN the second folder is chosen before and after the sign-in, no account.json under the root holds `user` or `pw`, the second folder still holds only `account.json` and `unsynced.json` reading `MINE`, `a@b.co` still holds only `account.json`, and keptChangesNotice for the chosen folder is null; and once the second folder holds no kept change, `a@b.co` is chosen", () => {

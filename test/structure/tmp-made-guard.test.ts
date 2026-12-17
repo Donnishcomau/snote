@@ -59,7 +59,7 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     let kept: string | undefined;
     try {
       process.env[MADE_LIST_ENV] = list;
-      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard1-'));
+      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard1-'));
       expect(leftMade(list)).toEqual([kept]);
       fs.rmSync(kept, { recursive: true, force: true });
       expect(leftMade(list)).toEqual([]);
@@ -75,7 +75,7 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     try {
       const teardown = setup();
       list = process.env[MADE_LIST_ENV]!;
-      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard2-'));
+      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard2-'));
       const message = runTeardown(teardown);
       const code = process.exitCode;
       expect(message).toContain('temp dirs made by tests and left behind by this run');
@@ -94,10 +94,10 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     try {
       process.env[MADE_LIST_ENV] = list;
       made.push(await new Promise<string>((resolve, reject) => {
-        fs.mkdtemp(path.join(os.tmpdir(), 'snote-guard3cb-'), (err, dir) => (err ? reject(err) : resolve(dir)));
+        fs.mkdtemp(path.join(os.tmpdir(), 'snote-tmpguard3cb-'), (err, dir) => (err ? reject(err) : resolve(dir)));
       }));
-      made.push(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'snote-guard3p-')));
-      made.push(await mkdtempNamed(path.join(os.tmpdir(), 'snote-guard3n-')));
+      made.push(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'snote-tmpguard3p-')));
+      made.push(await mkdtempNamed(path.join(os.tmpdir(), 'snote-tmpguard3n-')));
       expect(leftMade(list)).toEqual([...made].sort());
       const fns = [fs, fs.promises].flatMap((o) => Object.entries(o).filter(([k, v]) => k.startsWith('mkdtemp') && typeof v === 'function'));
       expect(fns.length).toBeGreaterThanOrEqual(3);
@@ -116,10 +116,10 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     try {
       const teardown = setup();
       list = process.env[MADE_LIST_ENV]!;
-      victim = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard4v-'));
+      victim = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard4v-'));
       fs.chmodSync(list, 0o755);
-      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard4x-'))).toThrow(`not a private dir of this user (0700, not a link): ${list}`);
-      expect(entries('snote-guard4x-')).toEqual([]);
+      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard4x-'))).toThrow(`not a private dir of this user (0700, not a link): ${list}`);
+      expect(entries('snote-tmpguard4x-')).toEqual([]);
       const message = runTeardown(teardown);
       expect(message).toContain(`the temp dir list folder is not a private dir of this user (not read, not removed): ${list}`);
       expect(process.exitCode).toBe(1);
@@ -139,7 +139,7 @@ describe('#319 the run fails on a made temp dir left behind', () => {
       expect(fs.existsSync(victim)).toBe(true);
       expect(fs.existsSync(target)).toBe(true);
     } finally {
-      rmAll([victim, list, list2, target, ...entries('snote-guard4x-')]);
+      rmAll([victim, list, list2, target, ...entries('snote-tmpguard4x-')]);
     }
   });
 
@@ -150,7 +150,7 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     try {
       const teardown = setup();
       list = process.env[MADE_LIST_ENV]!;
-      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard5-'));
+      kept = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard5-'));
       home = path.join(os.tmpdir(), 'snote-test-home-' + process.env[RUN_ID_ENV] + '-guard5');
       fs.mkdirSync(home);
       const message = runTeardown(teardown);
@@ -187,10 +187,10 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     let list: string | undefined;
     let link: string | undefined;
     try {
-      target = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard7t-'));
+      target = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard7t-'));
       const teardown = setup();
       list = process.env[MADE_LIST_ENV]!;
-      link = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard7-'));
+      link = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard7-'));
       fs.rmSync(link, { recursive: true, force: true });
       fs.symlinkSync(target, link);
       const message = runTeardown(teardown);
@@ -208,19 +208,19 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     let holder: string | undefined;
     let list: string | undefined;
     try {
-      holder = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard8h-'));
+      holder = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard8h-'));
       const victim = path.join(holder, 'victim.txt');
       fs.writeFileSync(victim, 'victim\n');
       list = makeMadeList();
       fs.symlinkSync(victim, path.join(list, `${process.pid}.txt`));
       process.env[MADE_LIST_ENV] = list;
-      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard8x-'))).toThrow(/ELOOP/);
-      expect(entries('snote-guard8x-')).toEqual([]);
+      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard8x-'))).toThrow(/ELOOP/);
+      expect(entries('snote-tmpguard8x-')).toEqual([]);
       setEnv(MADE_LIST_ENV, listEnv);
       expect(fs.readFileSync(victim, 'utf8')).toBe('victim\n');
     } finally {
       setEnv(MADE_LIST_ENV, listEnv);
-      rmAll([list, holder, ...entries('snote-guard8x-')]);
+      rmAll([list, holder, ...entries('snote-tmpguard8x-')]);
     }
   });
 
@@ -230,15 +230,15 @@ describe('#319 the run fails on a made temp dir left behind', () => {
       process.env[MADE_LIST_ENV] = list;
       fs.chmodSync(list, 0o755);
       const cbErr = await new Promise<unknown>((resolve) => {
-        fs.mkdtemp(path.join(os.tmpdir(), 'snote-guard9cb-'), (err) => resolve(err));
+        fs.mkdtemp(path.join(os.tmpdir(), 'snote-tmpguard9cb-'), (err) => resolve(err));
       });
       expect(String(cbErr)).toContain(`not a private dir of this user (0700, not a link): ${list}`);
-      await expect(fs.promises.mkdtemp(path.join(os.tmpdir(), 'snote-guard9p-'))).rejects.toThrow(`not a private dir of this user (0700, not a link): ${list}`);
-      await expect(mkdtempNamed(path.join(os.tmpdir(), 'snote-guard9n-'))).rejects.toThrow(`not a private dir of this user (0700, not a link): ${list}`);
-      expect(entries('snote-guard9')).toEqual([]);
+      await expect(fs.promises.mkdtemp(path.join(os.tmpdir(), 'snote-tmpguard9p-'))).rejects.toThrow(`not a private dir of this user (0700, not a link): ${list}`);
+      await expect(mkdtempNamed(path.join(os.tmpdir(), 'snote-tmpguard9n-'))).rejects.toThrow(`not a private dir of this user (0700, not a link): ${list}`);
+      expect(entries('snote-tmpguard9')).toEqual([]);
     } finally {
       setEnv(MADE_LIST_ENV, listEnv);
-      rmAll([list, ...entries('snote-guard9')]);
+      rmAll([list, ...entries('snote-tmpguard9')]);
     }
   });
 
@@ -283,8 +283,8 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     try {
       const teardown = setup();
       list = process.env[MADE_LIST_ENV]!;
-      const stuck = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard12a-'));
-      const other = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard12b-'));
+      const stuck = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard12a-'));
+      const other = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard12b-'));
       const home = path.join(os.tmpdir(), 'snote-test-home-' + process.env[RUN_ID_ENV] + '-guard12a');
       const home2 = path.join(os.tmpdir(), 'snote-test-home-' + process.env[RUN_ID_ENV] + '-guard12b');
       fs.mkdirSync(home);
@@ -317,7 +317,7 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     const realReaddir = fs.readdirSync;
     const readdirSpy = vi.spyOn(fs, 'readdirSync');
     try {
-      holder = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard13-'));
+      holder = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard13-'));
       const shut = holder;
       readdirSpy.mockImplementation(((p: fs.PathLike, o?: unknown) => {
         if (String(p) === shut) throw fsError('EACCES', `scandir ${shut}`);
@@ -341,12 +341,12 @@ describe('#319 the run fails on a made temp dir left behind', () => {
     const list = makeMadeList();
     try {
       process.env[MADE_LIST_ENV] = list;
-      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-guard14\n-'))).toThrow('the temp dir guard cannot list a path that holds a newline');
-      expect(entries('snote-guard14')).toEqual([]);
+      expect(() => fs.mkdtempSync(path.join(os.tmpdir(), 'snote-tmpguard14\n-'))).toThrow('the temp dir guard cannot list a path that holds a newline');
+      expect(entries('snote-tmpguard14')).toEqual([]);
       expect(fs.readdirSync(list)).toEqual([]);
     } finally {
       setEnv(MADE_LIST_ENV, listEnv);
-      rmAll([list, ...entries('snote-guard14')]);
+      rmAll([list, ...entries('snote-tmpguard14')]);
     }
   });
 });

@@ -242,4 +242,63 @@ describe('a network change never drops a note\'s unsent local text', () => {
       expect(pendingCount(b.store.getState().simperium)).toBe(0);
     }, { timeout: 8000, interval: 25 });
   }, 30000);
+
+  // F670b: the rebase model with the catch-up reply 4 s late, so the edit leaves at the old version after the 2 s edit
+  // delay, the server rebases it, its transform drops the edit, and it acknowledges a version without it
+  const lateRebase = (change: (s: FakeSimperiumServer) => void) => {
+    const server = new FakeSimperiumServer();
+    server.staleSvModel = 'rebase';
+    return restartIntoLateCatchUpWith(server, change, 4000);
+  };
+
+  it('9: WHEN (rebase model) the catch-up reply comes 4 s after the restart, so the whole-note replace was sent at the old version and the server acknowledged it without the local text THEN the store and the server hold both texts as the conflict block, once, and nothing is pending', async () => {
+    const { server, second } = await lateRebase((srv) => srv.serverChange('note', 'perf-49', note('COMPLETELY REPLACED BY SERVER', 1700000049)));
+    second.store.dispatch(editNote('perf-49' as never, { content: 'COMPLETELY REPLACED BY LOCAL' }) as never);
+    const both = conflictBlock('COMPLETELY REPLACED BY LOCAL', 'COMPLETELY REPLACED BY SERVER');
+    await vi.waitFor(() => {
+      expect(server.getObject(APP_ID, 'note', 'perf-49')?.data.content).toBe(both);
+      expect(content(second, 'perf-49')).toBe(both);
+      expect(pendingCount(second.store.getState().simperium)).toBe(0);
+    }, { timeout: 12000, interval: 25 });
+    expect(holding(second, 'BY LOCAL')).toBe(1);
+  }, 30000);
+
+  it('10: WHEN the same with a tag the user added THEN the conflict block and the tag are both on the store and the server', async () => {
+    const { server, second } = await lateRebase((srv) => srv.serverChange('note', 'perf-49', note('COMPLETELY REPLACED BY SERVER', 1700000049)));
+    second.store.dispatch(editNote('perf-49' as never, { content: 'COMPLETELY REPLACED BY LOCAL', tags: ['work', 'mine'] }) as never);
+    const both = conflictBlock('COMPLETELY REPLACED BY LOCAL', 'COMPLETELY REPLACED BY SERVER');
+    await vi.waitFor(() => {
+      const s = server.getObject(APP_ID, 'note', 'perf-49')?.data as { content?: string; tags?: string[] };
+      expect(s.content).toBe(both);
+      expect([...(s.tags ?? [])].sort()).toEqual(['mine', 'work']);
+      expect(content(second, 'perf-49')).toBe(both);
+      expect([...(second.store.getState().data.notes.get('perf-49' as never)?.tags ?? [])].sort()).toEqual(['mine', 'work']);
+      expect(pendingCount(second.store.getState().simperium)).toBe(0);
+    }, { timeout: 12000, interval: 25 });
+  }, 30000);
+
+  it('11: WHEN the same with only a tag added while the server replaced the text THEN the tag is on the store and the server and the text is the server\'s', async () => {
+    const { server, second } = await lateRebase((srv) => srv.serverChange('note', 'perf-49', note('COMPLETELY REPLACED BY SERVER', 1700000049)));
+    second.store.dispatch(editNote('perf-49' as never, { tags: ['work', 'mine'] }) as never);
+    await vi.waitFor(() => {
+      const s = server.getObject(APP_ID, 'note', 'perf-49')?.data as { content?: string; tags?: string[] };
+      expect(s.content).toBe('COMPLETELY REPLACED BY SERVER');
+      expect([...(s.tags ?? [])].sort()).toEqual(['mine', 'work']);
+      expect([...(second.store.getState().data.notes.get('perf-49' as never)?.tags ?? [])].sort()).toEqual(['mine', 'work']);
+      expect(content(second, 'perf-49')).toBe('COMPLETELY REPLACED BY SERVER');
+      expect(pendingCount(second.store.getState().simperium)).toBe(0);
+    }, { timeout: 12000, interval: 25 });
+  }, 30000);
+
+  it('12: WHEN the same but the server placed the whole edit (the user appended a line, the catch-up appended another) THEN both lines are kept, there is no conflict block and no extra version', async () => {
+    const { server, second } = await lateRebase((srv) => srv.serverChange('note', 'perf-49', note('Note 49\nbody 49\nSERVER LINE', 1700000049)));
+    second.store.dispatch(editNote('perf-49' as never, { content: 'Note 49\nbody 49\nLOCAL LINE' }) as never);
+    await vi.waitFor(() => {
+      const s = String(server.getObject(APP_ID, 'note', 'perf-49')?.data.content);
+      expect(s.split('\n').sort()).toEqual(['LOCAL LINE', 'Note 49', 'SERVER LINE', 'body 49']);
+      expect(content(second, 'perf-49')).toBe(s);
+      expect(pendingCount(second.store.getState().simperium)).toBe(0);
+    }, { timeout: 12000, interval: 25 });
+    expect(server.getObject(APP_ID, 'note', 'perf-49')?.version).toBe(3);
+  }, 30000);
 });

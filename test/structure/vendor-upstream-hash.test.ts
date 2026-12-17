@@ -7,7 +7,8 @@
  * writer, that it writes nothing from a clone without that commit, and that a copy run never overwrites a STUBS file
  * (snote's own stubs of upstream modules, hashed only). Tests 7 to 9 run real git on a fixture clone (no network): the
  * writer's git ignores replace refs, never lazy-fetches (which would run the clone's core.sshCommand) and inherits no GIT_*.
- * Test 10 pins the git 2.44 floor of --hashes: an older git ignores GIT_NO_LAZY_FETCH, so it is refused (#854,).
+ * Tests 10 to 12 pin the git 2.44 floor of --hashes: an older git ignores GIT_NO_LAZY_FETCH, so it is refused (#854,).
+ * Test 13 pins vendor/simplenote/UPSTREAM_COMMIT to the UPSTREAM_COMMIT of scripts/vendor.sh, which every hash above is read at.
  * Tests 7 to 9 read the host's git version once: below 2.44 each pins that refusal instead; tests 6 and 8 check why they exited 1 (#827).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -227,7 +228,7 @@ describe('#615 a vendored file that differs from upstream carries the change not
       rmSync(t, { recursive: true, force: true });
     }
   });
-  it('10: WHEN scripts/vendor.sh --hashes runs with a git that reports version 2.43.7 or prints no version THEN it exits 1, says it needs git 2.44 or later and that nothing was written, and leaves UPSTREAM_SHA256.json byte for byte as it was; with a git that reports 2.44.0 or 3.0.0 it writes the pinned hashes', () => {
+  const runGitVer = (versions: string[]): { want: Record<string, string>; runs: [number | null, boolean, string][] } => {
     const t = mkdtempSync(join(tmpdir(), 'snote-vendor-gitver-'));
     try {
       mkdirSync(join(t, 'scripts'));
@@ -240,24 +241,31 @@ describe('#615 a vendored file that differs from upstream carries the change not
         put(join(t, 'up'), f, `trunk ${f}\n`);
         want[f.slice(4)] = hex(`upstream ${f}\n`);
       }
-      const run = (version: string): [number | null, boolean, string] => {
+      const runs = versions.map((version): [number | null, boolean, string] => {
         const r = spawnSync('bash', [join(t, 'scripts', 'vendor.sh'), '--hashes', join(t, 'up')], { encoding: 'utf8', timeout: 2500, env: stubGit(t, join(t, 'objects'), '', version) });
-        return [r.status, /needs git 2\.44 or later.*nothing written/.test(r.stderr), readFileSync(json, 'utf8')];
-      };
-      const old = run('git version 2.43.7');
-      const none = run('');
-      const writes = (version: string): [number | null, unknown] => {
-        const [status, , text] = run(version);
-        return [status, JSON.parse(text)];
-      };
-      expect({ old, none, floor: writes('git version 2.44.0'), newer: writes('git version 3.0.0') }).toEqual({
-        old: [1, true, '{"before": "this run"}\n'],
-        none: [1, true, '{"before": "this run"}\n'],
-        floor: [0, want],
-        newer: [0, want],
+        return [r.status, floorSaid(r.stderr), readFileSync(json, 'utf8')];
       });
+      return { want, runs };
     } finally {
       rmSync(t, { recursive: true, force: true });
     }
+  };
+  it('10: WHEN scripts/vendor.sh --hashes runs with a git that reports version 2.43.7 or prints no version THEN it exits 1, says it needs git 2.44 or later and that nothing was written, and leaves UPSTREAM_SHA256.json byte for byte as it was', () => {
+    const { runs: [old, none] } = runGitVer(['git version 2.43.7', '']);
+    expect({ old, none }).toEqual({
+      old: [1, true, '{"before": "this run"}\n'],
+      none: [1, true, '{"before": "this run"}\n'],
+    });
+  });
+  it('11: WHEN scripts/vendor.sh --hashes runs with a git that reports version 2.44.0 THEN it exits 0 and writes the pinned hashes', () => {
+    const { want, runs: [[status, floor, text]] } = runGitVer(['git version 2.44.0']);
+    expect({ status, floor, hashes: JSON.parse(text) }).toEqual({ status: 0, floor: false, hashes: want });
+  });
+  it('12: WHEN scripts/vendor.sh --hashes runs with a git that reports version 3.0.0 THEN it exits 0 and writes the pinned hashes', () => {
+    const { want, runs: [[status, floor, text]] } = runGitVer(['git version 3.0.0']);
+    expect({ status, floor, hashes: JSON.parse(text) }).toEqual({ status: 0, floor: false, hashes: want });
+  });
+  it('13: WHEN vendor/simplenote/UPSTREAM_COMMIT is read THEN it is the UPSTREAM_COMMIT pinned in scripts/vendor.sh and a newline', () => {
+    expect({ pin: PIN.length, file: readFileSync(join(ROOT, 'UPSTREAM_COMMIT'), 'utf8') }).toEqual({ pin: 40, file: `${PIN}\n` });
   });
 });

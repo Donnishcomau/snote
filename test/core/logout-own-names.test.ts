@@ -15,7 +15,7 @@ describe('#628 logout removes the lock files by exact name', () => {
   let sub: string;
 
   beforeEach(async () => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-628-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-logout-names-'));
     dir = path.join(tmp, 'data');
     fs.mkdirSync(dir);
     await saveToken(dir, { email: 'a@b.co', token: 'tok' });

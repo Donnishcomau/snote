@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Store } from 'redux';
 
 import type { State } from '../core/store';
@@ -12,12 +12,23 @@ import { sortLabel, noteKeyAction } from '../core/note-keys';
 import { connectionWord, offlineReason, type ConnectionWord } from '../core/connection-word';
 import { connectFailure, hasOpenSocket } from '../core/websocket-provider';
 import { syncClock } from '../core/last-sync';
+import { whenFirstCatchUpApplied } from '../core/simperium-reconnect-fix';
 
 export function useAppState(store: Store<State>) {
   const [noteEntries, setNoteEntries] = useState<{ id: EntityId; note: Note }[]>([]);
   const selectedIdRef = useRef<EntityId | null>(null);
   const openedRef = useRef<EntityId | null>(null);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [selectedIndex, setSelectedIndexRaw] = useState(0);
+  // #1139: T89's follow-by-id starts once the note channel's first catch-up is applied or the user moves;
+  // until then the selection stays on its row, so caught-up notes cannot push it out of view. proof: test/integration/catchup-list-top.test.tsx
+  const followRef = useRef(false);
+  const listRef = useRef<{ id: EntityId }[]>([]); // the list render() last built, committed or not
+  const indexRef = useRef(0);
+  indexRef.current = selectedIndex;
+  const setSelectedIndex: typeof setSelectedIndexRaw = useCallback((i) => {
+    followRef.current = true;
+    setSelectedIndexRaw(i);
+  }, []);
   const [connected, setConnected] = useState(false);
   const [word, setWord] = useState<ConnectionWord>('connecting');
   const [pending, setPending] = useState(0);
@@ -43,8 +54,19 @@ export function useAppState(store: Store<State>) {
 
   useEffect(() => {
     if (externalSelectRef.current !== null) return; // a reselect is in flight; do not fight it
+    if (!followRef.current) return; // #1139
     selectedIdRef.current = noteEntries[selectedIndex]?.id ?? null;
   }, [noteEntries, selectedIndex]);
+
+  useEffect(() => {
+    let live = true;
+    void whenFirstCatchUpApplied((store as { client?: unknown }).client, 'note').then(() => {
+      if (!live || followRef.current) return;
+      followRef.current = true; // pinned at once, not in an effect: the next store update must already follow it
+      if (externalSelectRef.current === null) selectedIdRef.current = listRef.current[Math.min(indexRef.current, listRef.current.length - 1)]?.id ?? null;
+    });
+    return () => { live = false; };
+  }, [store]);
 
   useEffect(() => {
     // #649: connected with nothing pending means the sync is current; the minute tick moves the time on
@@ -91,6 +113,7 @@ export function useAppState(store: Store<State>) {
         inCollection(e.note, state.ui.collection, q !== '')
       );
       setNoteEntries(filtered);
+      listRef.current = filtered;
       setInTrash(inTrashNow);
       setSortLabelStr(sortLabel(state));
       // a locally created note opens itself (meta.nextNoteToOpen);
@@ -109,15 +132,15 @@ export function useAppState(store: Store<State>) {
         const at = filtered.findIndex((e) => e.id === ext);
         if (at >= 0) {
           selectedIdRef.current = ext;
-          setSelectedIndex(at);
+          setSelectedIndexRaw(at);
           externalSelectRef.current = null;
         }
       } else {
         const at = filtered.findIndex((e) => e.id === selectedIdRef.current);
         if (at >= 0) {
-          setSelectedIndex(at);
+          setSelectedIndexRaw(at);
         } else {
-          setSelectedIndex((i) => Math.max(0, Math.min(i, filtered.length - 1)));
+          setSelectedIndexRaw((i) => Math.max(0, Math.min(i, filtered.length - 1)));
         }
       }
       setConnected(state.simperium.connected);
@@ -148,6 +171,7 @@ export function useAppState(store: Store<State>) {
   // start (or clear) a reselect by id; setExternalSelect(null) aborts it
   const setExternalSelect = (id: EntityId | null) => {
     externalSelectRef.current = id;
+    if (id !== null) followRef.current = true; // #1139: a reselect is the user's choice
   };
 
   return { noteEntries, selectedIndex, setSelectedIndex, setExternalSelect, connected, word, reason, synced, pending, allTagNames, query, setQuery, tagNames, collection, inTrash, sortLabelStr };

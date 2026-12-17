@@ -113,7 +113,7 @@ describe('issue #79 the notice reaches the screen channel through the real store
       { id: 'n1', data: { content: 'line1', creationDate: now, deleted: 0, modificationDate: now, systemTags: [], tags: [] }, version: 1 },
     ]);
     server.ignoreInitConnections = 2;
-    const dir = mkdtempSync(join(tmpdir(), 'snote-79-'));
+    const dir = mkdtempSync(join(tmpdir(), 'snote-auth-ignored-'));
     dirs.push(dir);
     const built = buildStore(
       { dataDir: dir, appId: 'test-app', server: server.url, noteEditDelayMs: 10, authWatchdogMs: WINDOW },

@@ -324,7 +324,7 @@ describe('#1126: vendor.sh refuses a link planted after its early check', () => 
     const fn = /^mkdirs\(\) \{\n[\s\S]*?\n\}\n/m.exec(SCRIPT)?.[0] ?? 'echo "no mkdirs() in vendor.sh" >&2; exit 3';
     const root = join(work, 'v12-fn');
     mkdirSync(root);
-    const r = spawnSync('bash', ['-c', `${fn}\nROOT=$1; mkdirs "$2"`, 'bash', root, 'made'], { encoding: 'utf8', timeout: 2000, cwd: root });
+    const r = spawnSync('bash', ['-c', 'eval "$1"; ROOT=$2; mkdirs "$3"', 'bash', fn, root, 'made'], { encoding: 'utf8', timeout: 2000, cwd: root });
     expect({ status: r.status, outside: /made is outside .*; nothing written/.test(r.stderr), made: readdirSync(root) }).toEqual({ status: 1, outside: true, made: [] });
   });
 

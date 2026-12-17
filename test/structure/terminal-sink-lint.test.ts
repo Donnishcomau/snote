@@ -30,7 +30,7 @@ type Scope = {
 };
 const scope = (): Promise<Scope> => import(pathToFileURL(join(process.cwd(), 'eslint.terminal-sink.mjs')).href);
 
-const RULE_IDS = ['snote-r4/console', 'snote-r4/stdout-write', 'snote-r4/stderr-write'];
+const RULE_IDS = ['snote-terminal-sink/console', 'snote-terminal-sink/stdout-write', 'snote-terminal-sink/stderr-write'];
 const EXTENSIONS = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts'];
 const hits = (messages: { ruleId: string | null }[], id?: string): number =>
   messages.filter((m) => (id ? m.ruleId === id : RULE_IDS.includes(m.ruleId ?? ''))).length;
@@ -147,7 +147,7 @@ const SITES: Record<string, string[]> = {
 };
 
 describe('#221 R4: no raw terminal write outside the output guard', () => {
-  it('1: WHEN `src` and `vendor` are linted with the repo config THEN no file has an error of `snote-r4/console`, `snote-r4/stdout-write` or `snote-r4/stderr-write`, the effective config of every source file has noInlineConfig on and each rule on except `src/core/output-guard.ts` and the pinned exceptions, and where `scripts/publish-export.sh` exists its INCLUDE list holds `eslint.terminal-sink.mjs`', async () => {
+  it('1: WHEN `src` and `vendor` are linted with the repo config THEN no file has an error of `snote-terminal-sink/console`, `snote-terminal-sink/stdout-write` or `snote-terminal-sink/stderr-write`, the effective config of every source file has noInlineConfig on and each rule on except `src/core/output-guard.ts` and the pinned exceptions, and where `scripts/publish-export.sh` exists its INCLUDE list holds `eslint.terminal-sink.mjs`', async () => {
     const g = await scope();
     const eslint = new ESLint({ cwd: process.cwd() });
     const results = await eslint.lintFiles(['src', 'vendor']);
@@ -166,7 +166,7 @@ describe('#221 R4: no raw terminal write outside the output guard', () => {
       const cfg = (await eslint.calculateConfigForFile(file)) as { rules: Record<string, unknown[]>; linterOptions?: { noInlineConfig?: boolean } };
       if (cfg.linterOptions?.noInlineConfig !== true) wrong.push(`inline config allowed in ${file}`);
       for (const id of RULE_IDS) {
-        const rule = id.slice('snote-r4/'.length);
+        const rule = id.slice('snote-terminal-sink/'.length);
         const exempt = file === g.OUTPUT_GUARD_FILE || g.TERMINAL_EXCEPTIONS.some((e) => e.path === file && e.rules.includes(rule));
         const severity = cfg.rules[id]?.[0];
         const ok = exempt ? severity === undefined || severity === 0 : severity === 2;
@@ -221,10 +221,10 @@ describe('#221 R4: no raw terminal write outside the output guard', () => {
           ],
         });
         const [r] = await strict.lintFiles([e.path]);
-        expect(hits(r.messages, `snote-r4/${rule}`), `${e.path} ${rule}`).toBeGreaterThan(0);
+        expect(hits(r.messages, `snote-terminal-sink/${rule}`), `${e.path} ${rule}`).toBeGreaterThan(0);
         // the exception covers the whole file: pin the exact sites (count and text), so a stray call passes no lint
         const lines = readFileSync(join(process.cwd(), e.path), 'utf8').split('\n');
-        const sites = r.messages.filter((m) => m.ruleId === `snote-r4/${rule}`).map((m) => (lines[m.line - 1] ?? '').trim());
+        const sites = r.messages.filter((m) => m.ruleId === `snote-terminal-sink/${rule}`).map((m) => (lines[m.line - 1] ?? '').trim());
         expect(sites, `${e.path} ${rule} sites`).toEqual(SITES[`${e.path} ${rule}`]);
       }
     }
@@ -251,9 +251,9 @@ describe('#221 R4: no raw terminal write outside the output guard', () => {
         const typed = ['ts', 'tsx', 'mts', 'cts'].includes(ext);
         const cases: [string, string, string][] = [];
         for (const stream of ['stdout', 'stderr']) {
-          for (const f of [...STREAM_FORMS, ...(typed ? STREAM_TS_FORMS : [])]) cases.push([f.split('S').join(stream), `snote-r4/${stream}-write`, stream]);
+          for (const f of [...STREAM_FORMS, ...(typed ? STREAM_TS_FORMS : [])]) cases.push([f.split('S').join(stream), `snote-terminal-sink/${stream}-write`, stream]);
         }
-        for (const f of CONSOLE_FORMS) cases.push([f, 'snote-r4/console', 'console']);
+        for (const f of CONSOLE_FORMS) cases.push([f, 'snote-terminal-sink/console', 'console']);
         for (const [i, [code, id]] of cases.entries()) {
           forms += 1;
           const messages = await lintAs(eslint, code, `${dir}/zz-form.${ext}`);
@@ -270,18 +270,18 @@ describe('#221 R4: no raw terminal write outside the output guard', () => {
     expect(forms).toBeGreaterThan(1000);
   }, 180000);
 
-  it('5: WHEN a scratch file adds `console.log(note.content)` under `src/tui/`, or an `eslint-disable-next-line`, `eslint-disable-line`, `eslint-disable` or `eslint snote-r4/console: off` directive sits by it THEN lint reports it, and the output guard file itself is not reported', async () => {
+  it('5: WHEN a scratch file adds `console.log(note.content)` under `src/tui/`, or an `eslint-disable-next-line`, `eslint-disable-line`, `eslint-disable` or `eslint snote-terminal-sink/console: off` directive sits by it THEN lint reports it, and the output guard file itself is not reported', async () => {
     const eslint = new ESLint({ cwd: process.cwd() });
     const body = 'export const f = (note: { content: string }) => {\n  console.log(note.content);\n};\n';
-    expect(hits(await lintAs(eslint, body, 'src/tui/zz-scratch.ts'), 'snote-r4/console')).toBeGreaterThan(0);
+    expect(hits(await lintAs(eslint, body, 'src/tui/zz-scratch.ts'), 'snote-terminal-sink/console')).toBeGreaterThan(0);
     const directives = [
-      'export const f = (note: { content: string }) => {\n  // eslint-disable-next-line snote-r4/console\n  console.log(note.content);\n};\n',
-      body.replace('console.log(note.content);', 'console.log(note.content); // eslint-disable-line snote-r4/console'),
+      'export const f = (note: { content: string }) => {\n  // eslint-disable-next-line snote-terminal-sink/console\n  console.log(note.content);\n};\n',
+      body.replace('console.log(note.content);', 'console.log(note.content); // eslint-disable-line snote-terminal-sink/console'),
       `/* eslint-disable */\n${body}`,
-      `/* eslint snote-r4/console: off */\n${body}`,
+      `/* eslint snote-terminal-sink/console: off */\n${body}`,
     ];
     for (const [i, code] of directives.entries()) {
-      expect(hits(await lintAs(eslint, code, 'src/tui/zz-scratch.ts'), 'snote-r4/console'), `directive form ${i}`).toBeGreaterThan(0);
+      expect(hits(await lintAs(eslint, code, 'src/tui/zz-scratch.ts'), 'snote-terminal-sink/console'), `directive form ${i}`).toBeGreaterThan(0);
     }
     expect(hits(await lintAs(eslint, body, 'src/core/output-guard.ts'))).toBe(0);
   }, 30000);

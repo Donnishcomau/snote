@@ -19,7 +19,7 @@ describe('bench', () => {
   });
 
   it('1: WHEN writeBenchState(dir, 200) has run THEN the dir holds only state.json, the loaded data.notes.size is 200, and the note bench-42 has a content starting with "Note 42 title\\needle42 " and the modificationDate 1700000042', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t17-1-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-run-1-'));
     writeBenchState(tmpDir, 200);
 
     const files = fs.readdirSync(tmpDir);
@@ -36,7 +36,7 @@ describe('bench', () => {
   });
 
   it('2: WHEN runBench(dir) resolves for those 200 notes THEN notes is 200, matches is 2, startMs and rssMb are finite numbers above 0 and searchMs is a finite number of at least 0', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t17-2-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-run-2-'));
     writeBenchState(tmpDir, 200);
 
     const r = await runBench(tmpDir);
@@ -52,7 +52,7 @@ describe('bench', () => {
   });
 
   it('3: WHEN runBench(dir) is called for an empty temp dir THEN the promise rejects with an error containing "no state.json"', async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-t17-3-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-bench-run-3-'));
 
     await expect(runBench(tmpDir)).rejects.toThrow('no state.json');
   });

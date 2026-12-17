@@ -54,35 +54,17 @@ export async function saveToken(
 export async function loadToken(
   dir: string,
 ): Promise<{ email: string; token: string; server?: string } | null> {
-  const filePath = path.join(dir, 'auth.json');
-  let raw: string;
+  // #1057: one read-and-parse step and one shape check, to pay the start bytes of the kept-changes notice. The same
+  // answers as before: null for a missing or unreadable file, bad JSON, a value that is not an object with a string
+  // `email` and a string `token`; `server` only when it is a string. proof: test/core/load-token-shapes.test.ts
+  let p: { email?: unknown; token?: unknown; server?: unknown } | null;
   try {
-    raw = fs.readFileSync(filePath, 'utf8');
+    p = JSON.parse(fs.readFileSync(path.join(dir, 'auth.json'), 'utf8'));
   } catch {
     return null;
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (
-    parsed === null ||
-    typeof parsed !== 'object' ||
-    !('email' in parsed) ||
-    !('token' in parsed) ||
-    typeof (parsed as { email: unknown }).email !== 'string' ||
-    typeof (parsed as { token: unknown }).token !== 'string'
-  ) {
-    return null;
-  }
-  const server = (parsed as { server?: unknown }).server;
-  return {
-    email: (parsed as { email: string }).email,
-    token: (parsed as { token: string }).token,
-    ...(typeof server === 'string' ? { server } : {}),
-  };
+  if (typeof p?.email !== 'string' || typeof p.token !== 'string') return null;
+  return { email: p.email, token: p.token, ...(typeof p.server === 'string' ? { server: p.server } : {}) };
 }
 
 // exactly the files snote itself writes — the per-folder set swept on
@@ -301,9 +283,10 @@ export function keptElsewhereCount(root: string, ownFolder: string): number {
  * notice (null when nothing is kept in this account). `dir` is the signed-in
  * account's own folder, chosen by the caller (resolveAccountDir). Nothing kept anywhere:
  * today's full logout sweep, so no cached notes stay on a signed-out machine.
+ * #1057 fix 2: "anywhere" is what that sweep would delete (real sub-folders, keptElsewhereCount); a link it leaves alone does not stop it.
  */
 export function signOutByServer(root: string, dir: string): string | null {
-  if (!hasKept(dir) && keptChangesNotice(root, dir) === null) {
+  if (!hasKept(dir) && keptElsewhereCount(root, dir) === 0) {
     try {
       logoutNow(root);
     } catch (e) {
@@ -319,10 +302,16 @@ export function signOutByServer(root: string, dir: string): string | null {
 
 /**
  * the notice for kept changes of another account. Scans the direct
- * sub-folders of `root` (real folders only, a symlink is never followed) for
+ * sub-folders of `root` and of links to folders in it (#1057, below) for
  * something kept (`hasKept`); it reads no file. The signed-in account's own folder (`ownFolder`, chosen by the caller with
  * #109's resolveAccountDir; this file never imports account-id) is skipped. Null when there is none; the folder
- * names pass through the terminal sanitiser.
+ * names pass through the terminal sanitiser. The own folder is also skipped when a link in `root` points at it.
+ * #1057: an entry that is a link to a folder is named too. Only that one link is looked through (stat), then hasKept's
+ * lstat of the kept files and listing of a real `drafts` folder inside; no file is read and nothing is written, moved or
+ * removed through it, a link inside it does not count,
+ * and a link that is dangling, loops, or points at a file or at the own folder is passed over.
+ * #1057 fix 1: one row; one folder is named, several are counted with the README section that says where they are.
+ * proof: test/core/kept-notice-links.test.ts
  */
 export function keptChangesNotice(root: string, ownFolder: string): string | null {
   const own = path.basename(ownFolder);
@@ -333,13 +322,23 @@ export function keptChangesNotice(root: string, ownFolder: string): string | nul
   } catch {
     return null;
   }
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === own) continue;
-    if (hasKept(path.join(root, entry.name))) kept.push(sanitizeForTerminal(entry.name));
+  let o: fs.Stats | undefined;
+  try {
+    o = fs.statSync(ownFolder);
+  } catch {
+    /* no own folder yet, or a looping link: nothing to compare */
   }
-  return kept.length === 0
-    ? null
-    : `Unsynced changes from the previous account are kept on disk: ${kept.sort().join(', ')}`;
+  for (const entry of entries) {
+    const sub = path.join(root, entry.name);
+    try {
+      const s = fs.statSync(sub);
+      if (s.isDirectory() && entry.name !== own && (s.ino !== o?.ino || s.dev !== o.dev) && hasKept(sub)) kept.push(sanitizeForTerminal(entry.name));
+    } catch {
+      /* a dangling or looping link, or an unreadable folder: not named */
+    }
+  }
+  if (kept.length === 0) return null;
+  return kept.length === 1 ? `Unsent changes kept on disk: ${kept[0]}` : `Unsent changes kept in ${kept.length} account folders (README: Sync and data)`;
 }
 
 /**

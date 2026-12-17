@@ -11,8 +11,14 @@ import {
   trackDeletions,
   MAX_TOMBSTONES_BYTES,
   MAX_TOMBSTONES_READ_BYTES,
+  TOMBSTONE_QUEUE_FULL,
+  TOMBSTONE_QUEUE_UNREADABLE,
 } from '../../src/core/tombstones.js';
 import { makeStore } from '../../src/core/store.js';
+import { currentProblem, resetProblemSignal } from '../../src/core/problem-signal.js';
+import { makeNote } from '../tui/fixtures.js';
+import type { EntityId } from '@vendor/types';
+import type * as A from '@vendor/state/action-types';
 
 const made: string[] = [];
 
@@ -22,8 +28,13 @@ function makeTempDir(): string {
   return d;
 }
 
+function eid(id: string): EntityId {
+  return id as unknown as EntityId;
+}
+
 describe('tombstones read safety', () => {
   afterEach(() => {
+    resetProblemSignal();
     for (const d of made.splice(0)) {
       fs.rmSync(d, { recursive: true, force: true });
     }
@@ -98,7 +109,7 @@ describe('tombstones read safety', () => {
     fs.writeFileSync(filePath, payload);
     const before = fs.readFileSync(filePath);
 
-    addTombstone(dir, 'new-id');
+    expect(addTombstone(dir, 'new-id')).toBe(TOMBSTONE_QUEUE_FULL);
 
     expect(fs.readFileSync(filePath).equals(before)).toBe(true);
     expect(loadTombstones(dir)).toEqual(ids);
@@ -149,7 +160,7 @@ describe('tombstones read safety', () => {
     const before = fs.readFileSync(filePath);
 
     expect(loadTombstones(dir)).toEqual([]);
-    addTombstone(dir, 'new-id');
+    expect(addTombstone(dir, 'new-id')).toBe(TOMBSTONE_QUEUE_UNREADABLE);
     expect(fs.readFileSync(filePath).equals(before)).toBe(true);
   });
 
@@ -170,5 +181,54 @@ describe('tombstones read safety', () => {
 
     expect(kept).toEqual(ids);
     expect(fs.readFileSync(filePath).equals(before)).toBe(true);
+  });
+
+  it('13: WHEN trackDeletions ran and tombstones.json is a valid queue over the write cap, DELETE_NOTE_FOREVER for a new id THEN data.notes still has that note, the file bytes are unchanged, and currentProblem() is TOMBSTONE_QUEUE_FULL', () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const ids = Array.from({ length: 120_000 }, (_, i) => 'n' + i);
+    const payload = JSON.stringify(ids);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+
+    const store = makeStore({ stubClient: {} });
+    store.dispatch({
+      type: 'IMPORT_NOTE_WITH_ID',
+      noteId: eid('keep-me'),
+      note: makeNote('keep-me', 'Keep me'),
+    } as A.ActionType);
+    trackDeletions(store, dir);
+    store.dispatch({ type: 'DELETE_NOTE_FOREVER', noteId: eid('keep-me') } as A.ActionType);
+
+    expect({
+      has: store.getState().data.notes.has(eid('keep-me')),
+      file: fs.readFileSync(filePath).equals(before),
+      notice: currentProblem(),
+    }).toEqual({ has: true, file: true, notice: TOMBSTONE_QUEUE_FULL });
+  });
+
+  it('14: WHEN trackDeletions ran and tombstones.json is over the read cap, DELETE_NOTE_FOREVER for a new id THEN data.notes still has that note, the file bytes are unchanged, and currentProblem() is TOMBSTONE_QUEUE_UNREADABLE', () => {
+    const dir = makeTempDir();
+    const filePath = path.join(dir, 'tombstones.json');
+    const payload = JSON.stringify(['x'.repeat(MAX_TOMBSTONES_READ_BYTES)]);
+    expect(Buffer.byteLength(payload)).toBeGreaterThan(MAX_TOMBSTONES_READ_BYTES);
+    fs.writeFileSync(filePath, payload);
+    const before = fs.readFileSync(filePath);
+
+    const store = makeStore({ stubClient: {} });
+    store.dispatch({
+      type: 'IMPORT_NOTE_WITH_ID',
+      noteId: eid('keep-me'),
+      note: makeNote('keep-me', 'Keep me'),
+    } as A.ActionType);
+    trackDeletions(store, dir);
+    store.dispatch({ type: 'DELETE_NOTE_FOREVER', noteId: eid('keep-me') } as A.ActionType);
+
+    expect({
+      has: store.getState().data.notes.has(eid('keep-me')),
+      file: fs.readFileSync(filePath).equals(before),
+      notice: currentProblem(),
+    }).toEqual({ has: true, file: true, notice: TOMBSTONE_QUEUE_UNREADABLE });
   });
 });

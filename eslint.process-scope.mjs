@@ -25,7 +25,7 @@ import { FS_WRITE_EXTENSIONS } from './eslint.fs-write.mjs';
 // own options, non-literal caps (shifts, Number.MAX_SAFE_INTEGER, +Infinity), a timeout whose value
 // is undefined or NaN, and editor.ts being exempt file-wide.
 
-export const R1_PLUGIN_NAME = 'snote-r1';
+export const R1_PLUGIN_NAME = 'snote-process-scope';
 export const R1_PLUGIN = { rules: { 'child-process-import': SELECTOR_RULE, 'websocket-import': SELECTOR_RULE, 'spawn-limits': SELECTOR_RULE } };
 
 /** Every selector that names `source` as a module: import, export from, export *, dynamic import, require, import = require, import('x') as a type. */

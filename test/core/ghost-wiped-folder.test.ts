@@ -20,7 +20,7 @@ describe('#895 no ghost write after a sign-out', () => {
   let tmp: string;
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-895g-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-ghost-folder-'));
   });
 
   afterEach(() => {

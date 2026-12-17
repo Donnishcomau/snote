@@ -33,6 +33,8 @@ FILES=(
 STUBS=(lib/state/index.ts lib/state/persistence.ts lib/state/analytics/actions.ts lib/state/electron/actions.ts
   lib/state/simperium/actions.ts lib/state/simperium/functions/change-announcer.ts
   lib/state/simperium/functions/tab-close-confirmation.ts lib/utils/platform.ts)
+# any other argument would fall through to the copy run, which overwrites vendor/simplenote: refuse it, writing nothing (#1293)
+case ${1:-} in ''|--diff|--hashes) ;; *) echo "vendor.sh: unknown argument $1 (use none, --diff or --hashes <clone>); nothing written" >&2; exit 1;; esac
 # ROOT is physical: cd -P sets PWD to the physical path, and the x keeps $( ) from dropping a newline at its end; CDPATH
 # is cleared so a relative $0 is not looked up elsewhere
 ROOT=$(CDPATH= cd -P -- "$(dirname -- "$0")/.." && printf '%sx' "$PWD"); ROOT=${ROOT%x}
@@ -40,7 +42,7 @@ ROOT=$(CDPATH= cd -P -- "$(dirname -- "$0")/.." && printf '%sx' "$PWD"); ROOT=${
 case ${TMPDIR:-/tmp} in /*) ;; *) echo "vendor.sh: TMPDIR must be an absolute path; nothing written" >&2; exit 1;; esac
 # a symlinked destination would be written through: refuse before the clone, writing nothing (#412)
 refuse_link() { if [[ -L $1 ]]; then echo "vendor.sh: $1 is a symlink; nothing written" >&2; exit 1; fi; }
-for f in "${FILES[@]}"; do d="$ROOT/vendor/simplenote/${f#lib/}"; while [[ $d != "$ROOT" && $d != / ]]; do refuse_link "$d"; d=$(dirname "$d"); done; done
+for f in "${FILES[@]}"; do d="$ROOT/vendor/simplenote/${f#lib/}"; while [[ $d != "$ROOT" && $d != / ]]; do refuse_link "$d"; d=${d%/*}; d=${d:-/}; done; done
 for d in "$ROOT/vendor/simplenote/UPSTREAM_COMMIT" "$ROOT/vendor/simplenote/UPSTREAM_SHA256.json" "$ROOT/dist" "$ROOT/dist/upstream.diff"; do refuse_link "$d"; done
 # the checks above run before the clone; every write after it goes through put (#1126). In a subshell, put enters DEST's
 # folder with cd -P and goes on only when PWD (which cd -P sets to the physical path) is that folder's expected path (ROOT
@@ -81,15 +83,17 @@ mkdirs() {
 }
 # write UPSTREAM_SHA256.json (sorted keys, 2-space JSON), one entry per FILES and STUBS path, from the git objects of UPSTREAM_COMMIT in the clone $1 (its working tree is not read; git runs with no inherited GIT_* variable, no lazy fetch (GIT_NO_LAZY_FETCH needs git 2.44 or later: --hashes refuses an older git, and the copy run's own fresh clone is a full clone with nothing to fetch) and no replace refs; the clone must be one made by git clone, as a copied or downloaded .git is not checked); a path that commit lacks writes nothing
 write_hashes() {
-  node -e 'const fs = require("fs"), c = require("crypto"), run = require("child_process"); const [dir, pin, out, ...files] = process.argv.slice(1); const o = {}; const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))), GIT_NO_LAZY_FETCH: "1", GIT_NO_REPLACE_OBJECTS: "1", GIT_TERMINAL_PROMPT: "0" };
-    for (const f of [...files].sort((a, b) => (a.slice(4) < b.slice(4) ? -1 : 1))) { let blob; try { blob = run.execFileSync("git", ["-C", dir, "cat-file", "blob", pin + ":" + f], { env, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 }); } catch { console.error("vendor.sh: " + dir + " has no " + pin + ":" + f + "; nothing written"); process.exit(1); } o[f.slice(4)] = c.createHash("sha256").update(blob).digest("hex"); }
-    fs.writeFileSync(out, JSON.stringify(o, null, 2) + "\n");' "$1" "$UPSTREAM_COMMIT" "$2" "${FILES[@]}" "${STUBS[@]}"
+  node -e 'const fs = require("fs"), c = require("crypto"), run = require("child_process"); const [dir, pin, out, tail, ...files] = process.argv.slice(1); const o = {}; const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))), GIT_NO_LAZY_FETCH: "1", GIT_NO_REPLACE_OBJECTS: "1", GIT_TERMINAL_PROMPT: "0" };
+    for (const f of [...files].sort((a, b) => (a.slice(4) < b.slice(4) ? -1 : 1))) { let blob; try { blob = run.execFileSync("git", ["-C", dir, "cat-file", "blob", pin + ":" + f], { env, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 }); } catch { console.error("vendor.sh: " + dir + " has no " + pin + ":" + f + "; " + tail); process.exit(1); } o[f.slice(4)] = c.createHash("sha256").update(blob).digest("hex"); }
+    fs.writeFileSync(out, JSON.stringify(o, null, 2) + "\n");' "$1" "$UPSTREAM_COMMIT" "$2" "$3" "${FILES[@]}" "${STUBS[@]}"
 }
 if [[ ${1:-} == --hashes ]]; then
   [[ -d ${2:-} ]] || { echo "vendor.sh: --hashes needs an upstream checkout folder" >&2; exit 1; }; [[ $(git version) =~ ^git\ version\ ([0-9]+)\.([0-9]+) ]] && (( BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] >= 2044 )) || { echo "vendor.sh: --hashes needs git 2.44 or later (GIT_NO_LAZY_FETCH); nothing written" >&2; exit 1; }
-  h=$(mktemp); write_hashes "$2" "$h" || { rm -f "$h"; exit 1; }; put "$h" "$ROOT/vendor/simplenote/UPSTREAM_SHA256.json"; rm -f "$h"; echo "Wrote UPSTREAM_SHA256.json ($(( ${#FILES[@]} + ${#STUBS[@]} )) files) from $2"; exit 0
+  h=$(mktemp); write_hashes "$2" "$h" "nothing written" || { rm -f "$h"; exit 1; }; put "$h" "$ROOT/vendor/simplenote/UPSTREAM_SHA256.json"; rm -f "$h"; echo "Wrote UPSTREAM_SHA256.json ($(( ${#FILES[@]} + ${#STUBS[@]} )) files) from $2"; exit 0
 fi
 WORK=$(mktemp -d)
+# remove WORK on every exit; a copy run that stops after its first write says so, not "nothing written" (#1294)
+wrote=0; trap 'rc=$?; rm -rf "$WORK"; (( rc == 0 || wrote == 0 )) || echo "vendor.sh: stopped after writing into vendor/simplenote (git status shows what changed)" >&2' EXIT
 git clone -q "$UPSTREAM_REPO" "$WORK/up"
 if [[ ${1:-} == --diff ]]; then
   for f in "${FILES[@]}"; do
@@ -101,9 +105,12 @@ if [[ ${1:-} == --diff ]]; then
   echo "Full diff written to dist/upstream.diff"; rm -rf "$WORK"; exit 0
 fi
 git -C "$WORK/up" checkout -q "$UPSTREAM_COMMIT"
+# the copy loop would take the bytes a link in the checkout points at: refuse a linked FILES path or folder there, writing nothing (#1296)
+for f in "${FILES[@]}"; do d="$WORK/up/$f"; while [[ $d != "$WORK/up" ]]; do refuse_link "$d"; d=${d%/*}; done; done
+wrote=1
 for f in "${FILES[@]}"; do
   dest="$ROOT/vendor/simplenote/${f#lib/}"; mkdirs "${dest%/*}"; put "$WORK/up/$f" "$dest"
 done
 u=$(mktemp "$WORK/pin.XXXXXX"); echo "$UPSTREAM_COMMIT" > "$u"; put "$u" "$ROOT/vendor/simplenote/UPSTREAM_COMMIT"
-j=$(mktemp "$WORK/json.XXXXXX"); write_hashes "$WORK/up" "$j"; put "$j" "$ROOT/vendor/simplenote/UPSTREAM_SHA256.json"
+j=$(mktemp "$WORK/json.XXXXXX"); write_hashes "$WORK/up" "$j" "UPSTREAM_SHA256.json not written"; put "$j" "$ROOT/vendor/simplenote/UPSTREAM_SHA256.json"
 rm -rf "$WORK"; echo "Vendored ${#FILES[@]} files at $UPSTREAM_COMMIT"

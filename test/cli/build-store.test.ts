@@ -46,7 +46,7 @@ describe('buildStore', () => {
   beforeEach(async () => {
     server = new FakeSimperiumServer();
     await server.start();
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-t111-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-build-store-'));
     const now = Date.now();
     server.seedBucket('test-app', 'note', [
       {

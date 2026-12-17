@@ -22,7 +22,7 @@ export interface PinnedCert {
 
 /** Generate a fresh EC P-256 key and one-day self-signed certificate for IP 127.0.0.1. */
 export function makePinnedCert(): PinnedCert {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-pinned-tls-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-tls-pin-'));
   try {
     const keyPath = join(dir, 'key.pem');
     const certPath = join(dir, 'cert.pem');

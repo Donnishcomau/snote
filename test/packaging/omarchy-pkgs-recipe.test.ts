@@ -67,11 +67,18 @@ let n = 0;
 const keys: Record<'a' | 'b' | 'c', { file: string; pub: string }> = { a: { file: '', pub: '' }, b: { file: '', pub: '' }, c: { file: '', pub: '' } };
 const ENV = () => ({ PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: base, LC_ALL: 'C' });
 
-function sh(cmd: string, args: string[], cwd: string) {
-  return spawnSync(cmd, args, { cwd, encoding: 'utf8', env: ENV() });
+type ShCmd = 'bash' | 'ssh-keygen' | 'tar' | 'sha256sum' | 'ln';
+
+function sh(cmd: ShCmd, args: string[], cwd: string) {
+  const opts = { cwd, encoding: 'utf8' as const, env: ENV() };
+  if (cmd === 'bash') return spawnSync('bash', args, opts);
+  if (cmd === 'ssh-keygen') return spawnSync('ssh-keygen', args, opts);
+  if (cmd === 'tar') return spawnSync('tar', args, opts);
+  if (cmd === 'sha256sum') return spawnSync('sha256sum', args, opts);
+  return spawnSync('ln', args, opts);
 }
 
-function ok(cmd: string, args: string[], cwd: string): string {
+function ok(cmd: ShCmd, args: string[], cwd: string): string {
   const r = sh(cmd, args, cwd);
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed: ${r.stderr}`);
   return r.stdout;

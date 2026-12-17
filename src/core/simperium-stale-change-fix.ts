@@ -7,9 +7,11 @@ import { JSONDiff } from 'simperium/lib/simperium/jsondiff/jsondiff';
 import { rebaseOfflineEdit } from './requeue';
 
 type Obj = Record<string, unknown>;
-type Change = { id: string; o?: string; sv?: number; ev?: number; ccids?: string[]; error?: unknown };
+type Change = { id: string; o?: string; sv?: number; ev?: number; v?: Obj; ccids?: string[]; error?: unknown };
 type Fn = (...a: unknown[]) => void;
 type Sent = { id: string; o?: string; sv?: number; v?: Obj; d?: Obj };
+// t: the note as sent, g: the acknowledged copy, n: ghost saves, b: the ghost it was sent from, a: the diff the server acknowledged
+type Out = { t?: Obj; g?: Obj; n: number; b?: Obj; a?: Obj };
 // OMARCHY: boundary cast
 type Channel = {
   send(d: string): unknown;
@@ -67,6 +69,11 @@ function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
     }
     try {
       for (const c of JSON.parse(frame) as Change[]) {
+        // F670b: the diff the server acknowledged for our send (read at 'acknowledge' below); none at all means the
+        // server's transform kept no field of it (jsondiff returns undefined when no key of the send is in its patch)
+        const s = c?.o === 'M' && !c.error ? ch.localQueue.sent[c.id] : undefined;
+        const r = s?.ccid && Array.isArray(c.ccids) && c.ccids.includes(s.ccid) ? out.get(s) : undefined;
+        if (r) r.a = c.v && typeof c.v === 'object' ? c.v : {};
         if (c?.o !== 'M' || c.error || typeof c.sv !== 'number' || typeof c.ev !== 'number') continue;
         const k = c.id + '.' + c.sv;
         const l = records.get(k) ?? [];
@@ -87,12 +94,19 @@ function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
   // note as sent, so the next edit removed the other device's lines. Give the note and a queued edit
   // the server's additions. Not when a network change moved the ghost first: channel.js:116-139
   // already rebased the note then. proof: test/integration/catchup-fallback-held-edit.test.ts
-  const out = new WeakMap<Sent, { t?: Obj; g?: Obj; n: number }>();
+  const out = new WeakMap<Sent, Out>();
   ch.localQueue.on('send', (c) => {
     if (c.o !== 'M' || out.has(c)) return;
-    const r = { t: c.d, n: 0 };
+    const r: Out = { t: c.d, n: 0 };
     out.set(c, r);
-    if (!c.d) void ch.store.get(c.id).then((g) => (r.t = g?.data && (g.version ?? 0) === (c.sv ?? 0) ? (apply(c.v, g.data) as Obj) : undefined)).catch(() => undefined);
+    void ch.store
+      .get(c.id)
+      .then((g) => {
+        const at = g?.data && (g.version ?? 0) === (c.sv ?? 0) ? g.data : undefined;
+        r.b = at;
+        if (!c.d) r.t = at && (apply(c.v, at) as Obj);
+      })
+      .catch(() => undefined);
   });
   const put = ch.store.put.bind(ch.store);
   ch.store.put = (id, v, d) => {
@@ -103,8 +117,25 @@ function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
   // a merged copy the diff throws on (content not a string) is ignored; the note keeps what was sent
   ch.on('acknowledge', (id, s) => {
     try {
-      const { t, g, n } = out.get(s) ?? {};
+      const { t, g, n, b, a } = out.get(s) ?? {};
       if (!t || !g || n !== 1 || same(t, g)) return;
+      // F670b (#1157): the server rebased a send made at an old version and dropped a field of it (its transform drops a
+      // text hunk it cannot place, or the whole edit), then acknowledged a version without it. The note and a new send
+      // get the same keep as a network change onto an unsent edit (rebaseOfflineEdit, below in onBeforeNetworkChange),
+      // made from the ghost the edit was sent from and the latest local copy. proof: test/integration/f670-keep-local-text.test.ts
+      // The note channel only: rebaseOfflineEdit writes note fields, so a tag, account or preferences
+      // ack that looks like a drop must keep the library's rebase (F670a L1, same bound on this path).
+      if (isNote && b && a && s.v && serverDropped(b, t, g, s.v, a)) {
+        let latest = t;
+        for (const q of ch.localQueue.queues[id] ?? []) if (q.object && q.type === 'modify') latest = q.object;
+        live?.get?.(id, (_e, o) => o?.data && (latest = o.data));
+        const kept = rebaseOfflineEdit(b, latest as unknown as Note, g) as unknown as Obj; // OMARCHY: boundary cast
+        let queued = false;
+        for (const q of ch.localQueue.queues[id] ?? []) if (q.object && q.type === 'modify') (q.object = kept), (queued = true);
+        if (!queued) ch.localQueue.queue({ type: 'modify', id, object: kept });
+        ch.emit('update', id, kept, t, diff(t, kept), !!ch.isIndexing);
+        return;
+      }
       const p = diff(t, g) as Obj;
       const rb = (o: Obj) => (empty(diff(t, o)) ? g : (apply(transform(diff(t, o), p, t), g) as Obj));
       let note = g;
@@ -226,3 +257,9 @@ const libraryLoses = (base: Obj, local: Obj, data: Obj, patch: Obj): boolean => 
 // OMARCHY: boundary cast (jsondiff's diff_match_patch instance, untyped)
 type Dmp = { diff_main(a: string, b: string): unknown[]; diff_cleanupEfficiency(d: unknown[]): void; patch_make(a: string, d: unknown[]): unknown[]; patch_apply(p: unknown[], t: string): [string, boolean[]] };
 const dmp = (JSONDiff as unknown as { dmp: Dmp }).dmp;
+// F670b: true when the server's acknowledged diff `ack` has no entry for a field our sent diff `sent` changed, while the
+// sent note `t` changed it from the ghost `b` and the acknowledged copy `g` does not hold the sent value: the server's
+// rebase of a stale send dropped it. A field the other device set to the same value is not a drop. A partial text drop
+// (a hunk lost, the field still in `ack`) is not visible here: the wire carries no per-hunk result (#1157 residual).
+const serverDropped = (b: Obj, t: Obj, g: Obj, sent: Obj, ack: Obj): boolean =>
+  Object.keys(sent).some((k) => !Object.prototype.hasOwnProperty.call(ack, k) && !same(t[k], b[k]) && !same(g[k], t[k]));

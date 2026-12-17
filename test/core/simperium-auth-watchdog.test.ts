@@ -94,7 +94,7 @@ function openA(
   server: FakeSimperiumServer,
   opts?: { authWatchdogMs?: number }
 ): ReturnType<typeof buildStore> {
-  const dir = mkdtempSync(join(tmpdir(), 'snote-t320-'));
+  const dir = mkdtempSync(join(tmpdir(), 'snote-auth-watchdog-'));
   dirs.push(dir);
   const built = buildStore(
     {

@@ -331,7 +331,7 @@ install_entry_file() {
     echo "snote install: left $dest unchanged (it is a symlink or a folder)" >&2
     return 0
   fi
-  if entry_tmp="$(mktemp "$dir/.snote-entry.XXXXXX" 2>/dev/null)" && cp -- "$src" "$entry_tmp" 2>/dev/null \
+  if entry_tmp="$(mktemp "$dir/.snote-launcher-tmp.XXXXXX" 2>/dev/null)" && cp -- "$src" "$entry_tmp" 2>/dev/null \
     && chmod 644 "$entry_tmp" && ( mv_file "$entry_tmp" "$dest" ) 2>/dev/null; then
     entry_tmp=""
   else

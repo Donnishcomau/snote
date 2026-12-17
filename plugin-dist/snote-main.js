@@ -5435,6 +5435,7 @@ function installSimperiumVersionFix(client) {
 
 // src/core/simperium-reconnect-fix.ts
 var openNetworkQueues = /* @__PURE__ */ new WeakMap();
+var firstCatchUps = /* @__PURE__ */ new WeakMap();
 function guardUntilIdle(obj, key, countOpen, beforeCall, invoke, capture) {
   const original = obj[key];
   if (typeof original !== "function" || original.__reconnectFix) {
@@ -5471,6 +5472,15 @@ function installOnChannel(channel) {
   const open2 = openNetworkQueues.get(networkQueue) ?? /* @__PURE__ */ new Set();
   openNetworkQueues.set(networkQueue, open2);
   const countOpen = () => open2.size;
+  const once = channel.once;
+  if (typeof once === "function") {
+    firstCatchUps.set(channel, new Promise((resolve) => {
+      once.call(channel, "ready", () => {
+        const check = () => void (open2.size === 0 ? resolve() : setTimeout(check, 10));
+        setTimeout(check, 10);
+      });
+    }));
+  }
   const drainedSinceLastPurge = /* @__PURE__ */ new Set();
   const wrappedQueueFor = function(id) {
     const queue = originalQueueFor.call(this, id);
@@ -5618,6 +5628,11 @@ function whenCatchUpApplied(client, bucketName, fallback = true) {
       setTimeout(check, 10);
     });
   });
+}
+function whenFirstCatchUpApplied(client, bucketName) {
+  const buckets = (client ?? {}).buckets ?? [];
+  const channel = buckets.find((b) => b?.name === bucketName)?.channel;
+  return channel && firstCatchUps.get(channel) || Promise.resolve();
 }
 
 // src/core/simperium-stale-delete-fix.ts
@@ -5839,7 +5854,7 @@ var package_default = {
     "ink-testing-library": "^4.0.0",
     tsx: "^4.19.0",
     typescript: "^5.6.0",
-    vite: "7.3.7",
+    vite: "7.3.8",
     vitest: "4.1.12",
     ws: "^8.18.0"
   },
@@ -7227,6 +7242,8 @@ import * as path4 from "node:path";
 var TOMBSTONE_FILE = "tombstones.json";
 var MAX_TOMBSTONES_BYTES = 1024 * 1024;
 var MAX_TOMBSTONES_READ_BYTES = 8 * 1024 * 1024;
+var TOMBSTONE_QUEUE_FULL = "could not record the deletion: the list is full";
+var TOMBSTONE_QUEUE_UNREADABLE = "could not record the deletion: the list cannot be read";
 function loadTombstones(dir) {
   const filePath = path4.join(dir, TOMBSTONE_FILE);
   let fd;
@@ -7284,23 +7301,24 @@ function existingTombstonesHostile(dir) {
 }
 function saveTombstones(dir, ids) {
   if (existingTombstonesHostile(dir)) {
-    return;
+    return TOMBSTONE_QUEUE_UNREADABLE;
   }
   const payload = JSON.stringify(ids);
   if (Buffer.byteLength(payload, "utf8") > MAX_TOMBSTONES_BYTES) {
-    return;
+    return TOMBSTONE_QUEUE_FULL;
   }
   const filePath = path4.join(dir, TOMBSTONE_FILE);
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(ids));
+  return true;
 }
 var replayingDeletions = 0;
 function addTombstone(dir, id) {
-  if (replayingDeletions > 0) return;
+  if (replayingDeletions > 0) return true;
   const list = loadTombstones(dir);
-  if (list.includes(id)) return;
+  if (list.includes(id)) return true;
   list.push(id);
-  saveTombstones(dir, list);
+  return saveTombstones(dir, list);
 }
 async function tombstonesToResend(ids, ghosts) {
   const result = [];
@@ -7334,7 +7352,11 @@ function trackDeletions(store, dir, live = () => true) {
   const originalDispatch = store.dispatch;
   store.dispatch = ((action) => {
     if (action.type === "DELETE_NOTE_FOREVER" && live()) {
-      addTombstone(dir, action.noteId);
+      const recorded = addTombstone(dir, action.noteId);
+      if (recorded !== true) {
+        publishProblem(recorded);
+        return action;
+      }
     }
     return originalDispatch(action);
   });
@@ -7563,6 +7585,9 @@ function install(ch, live, isNote) {
     }
     try {
       for (const c of JSON.parse(frame)) {
+        const s = c?.o === "M" && !c.error ? ch.localQueue.sent[c.id] : void 0;
+        const r = s?.ccid && Array.isArray(c.ccids) && c.ccids.includes(s.ccid) ? out.get(s) : void 0;
+        if (r) r.a = c.v && typeof c.v === "object" ? c.v : {};
         if (c?.o !== "M" || c.error || typeof c.sv !== "number" || typeof c.ev !== "number") continue;
         const k = c.id + "." + c.sv;
         const l = records.get(k) ?? [];
@@ -7582,7 +7607,11 @@ function install(ch, live, isNote) {
     if (c.o !== "M" || out.has(c)) return;
     const r = { t: c.d, n: 0 };
     out.set(c, r);
-    if (!c.d) void ch.store.get(c.id).then((g) => r.t = g?.data && (g.version ?? 0) === (c.sv ?? 0) ? (0, import_change3.apply)(c.v, g.data) : void 0).catch(() => void 0);
+    void ch.store.get(c.id).then((g) => {
+      const at = g?.data && (g.version ?? 0) === (c.sv ?? 0) ? g.data : void 0;
+      r.b = at;
+      if (!c.d) r.t = at && (0, import_change3.apply)(c.v, at);
+    }).catch(() => void 0);
   });
   const put = ch.store.put.bind(ch.store);
   ch.store.put = (id, v, d) => {
@@ -7592,8 +7621,19 @@ function install(ch, live, isNote) {
   };
   ch.on("acknowledge", (id, s) => {
     try {
-      const { t, g, n } = out.get(s) ?? {};
+      const { t, g, n, b, a } = out.get(s) ?? {};
       if (!t || !g || n !== 1 || same2(t, g)) return;
+      if (isNote && b && a && s.v && serverDropped(b, t, g, s.v, a)) {
+        let latest = t;
+        for (const q of ch.localQueue.queues[id] ?? []) if (q.object && q.type === "modify") latest = q.object;
+        live?.get?.(id, (_e, o) => o?.data && (latest = o.data));
+        const kept = rebaseOfflineEdit(b, latest, g);
+        let queued = false;
+        for (const q of ch.localQueue.queues[id] ?? []) if (q.object && q.type === "modify") q.object = kept, queued = true;
+        if (!queued) ch.localQueue.queue({ type: "modify", id, object: kept });
+        ch.emit("update", id, kept, t, (0, import_change3.diff)(t, kept), !!ch.isIndexing);
+        return;
+      }
       const p = (0, import_change3.diff)(t, g);
       const rb = (o) => empty((0, import_change3.diff)(t, o)) ? g : (0, import_change3.apply)((0, import_change3.transform)((0, import_change3.diff)(t, o), p, t), g);
       let note = g;
@@ -7694,6 +7734,7 @@ var libraryLoses = (base, local, data, patch) => {
   }
 };
 var dmp = import_jsondiff2.JSONDiff.dmp;
+var serverDropped = (b, t, g, sent, ack) => Object.keys(sent).some((k) => !Object.prototype.hasOwnProperty.call(ack, k) && !same2(t[k], b[k]) && !same2(g[k], t[k]));
 
 // src/cli/args.ts
 import { parseArgs } from "node:util";
@@ -7955,28 +7996,14 @@ async function saveToken(dir, { email, token, server }) {
   secureWriteFileSync(filePath, data);
 }
 async function loadToken(dir) {
-  const filePath = path6.join(dir, "auth.json");
-  let raw;
+  let p;
   try {
-    raw = fs6.readFileSync(filePath, "utf8");
+    p = JSON.parse(fs6.readFileSync(path6.join(dir, "auth.json"), "utf8"));
   } catch {
     return null;
   }
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (parsed === null || typeof parsed !== "object" || !("email" in parsed) || !("token" in parsed) || typeof parsed.email !== "string" || typeof parsed.token !== "string") {
-    return null;
-  }
-  const server = parsed.server;
-  return {
-    email: parsed.email,
-    token: parsed.token,
-    ...typeof server === "string" ? { server } : {}
-  };
+  if (typeof p?.email !== "string" || typeof p.token !== "string") return null;
+  return { email: p.email, token: p.token, ...typeof p.server === "string" ? { server: p.server } : {} };
 }
 var SNOTE_FILES = [
   "state.json",
@@ -8118,7 +8145,7 @@ function keptElsewhereCount(root2, ownFolder) {
   return total;
 }
 function signOutByServer(root2, dir) {
-  if (!hasKept(dir) && keptChangesNotice(root2, dir) === null) {
+  if (!hasKept(dir) && keptElsewhereCount(root2, dir) === 0) {
     try {
       logoutNow(root2);
     } catch (e) {
@@ -8140,11 +8167,21 @@ function keptChangesNotice(root2, ownFolder) {
   } catch {
     return null;
   }
-  for (const entry of entries) {
-    if (!entry.isDirectory() || entry.name === own) continue;
-    if (hasKept(path6.join(root2, entry.name))) kept.push(sanitizeForTerminal(entry.name));
+  let o;
+  try {
+    o = fs6.statSync(ownFolder);
+  } catch {
   }
-  return kept.length === 0 ? null : `Unsynced changes from the previous account are kept on disk: ${kept.sort().join(", ")}`;
+  for (const entry of entries) {
+    const sub = path6.join(root2, entry.name);
+    try {
+      const s = fs6.statSync(sub);
+      if (s.isDirectory() && entry.name !== own && (s.ino !== o?.ino || s.dev !== o.dev) && hasKept(sub)) kept.push(sanitizeForTerminal(entry.name));
+    } catch {
+    }
+  }
+  if (kept.length === 0) return null;
+  return kept.length === 1 ? `Unsent changes kept on disk: ${kept[0]}` : `Unsent changes kept in ${kept.length} account folders (README: Sync and data)`;
 }
 function accountDir(root2, email) {
   const name = email.trim().toLowerCase().replace(/[^a-z0-9 @._+\-]/g, "_");
@@ -8216,7 +8253,7 @@ import * as path7 from "node:path";
 
 // src/core/instance-lock.ts
 import { spawnSync } from "node:child_process";
-import { closeSync as closeSync4, lstatSync as lstatSync4, readFileSync as readFileSync8, statSync } from "node:fs";
+import { closeSync as closeSync4, lstatSync as lstatSync4, readFileSync as readFileSync8, statSync as statSync2 } from "node:fs";
 import { join as join12 } from "node:path";
 var LOCK_FILE2 = "instance.lock";
 var FLOCK_BIN = { linux: "/usr/bin/flock", darwin: "/opt/homebrew/opt/flock/bin/flock", "darwin-x64": "/usr/local/opt/flock/bin/flock" };
@@ -8329,7 +8366,7 @@ function startedAfterLockWrite(pid, lockMtimeMs2, readStart = processStartMs) {
 }
 function lockMtimeMs(lockPath) {
   try {
-    return statSync(lockPath).mtimeMs;
+    return statSync2(lockPath).mtimeMs;
   } catch {
     return null;
   }
@@ -8508,14 +8545,36 @@ function resolveAccountDir(root2, email, server) {
   const want = identityOf(email, server);
   const found = recordedFolders(root2, email, want), own = found.find((d) => fs7.existsSync(path7.join(d, "instance.lock")) || hasKept(d)) ?? found[0];
   if (own) return own;
-  const suffix = createHash3("sha256").update(want.email + "\n" + want.server).digest("hex").slice(0, 12);
-  let dir = accountDir(root2, email);
-  for (let i = 0; i < 4; i++) {
+  for (const dir of madeNames(root2, email, want)) {
     const id = readAccountId(dir);
     if (!id || sameIdentity(id, want)) return dir;
-    dir = dir + "~" + suffix;
   }
   throw Error(NO_DIR);
+}
+var madeNames = (root2, email, want) => {
+  const s = "~" + createHash3("sha256").update(want.email + "\n" + want.server).digest("hex").slice(0, 12), n = [accountDir(root2, email)];
+  while (n.length < 4) n.push(n[n.length - 1] + s);
+  return n;
+};
+function renameOldFolders(root2, email, server) {
+  const want = identityOf(email, server), names = madeNames(root2, email, want);
+  for (const dir of recordedFolders(root2, email, want)) {
+    const to = names.find((n) => !fs7.lstatSync(n, { throwIfNoEntry: false }));
+    if (names.includes(dir) || !to) continue;
+    let lock;
+    try {
+      lock = acquireInstanceLock(dir);
+    } catch {
+      continue;
+    }
+    try {
+      secureRename(dir, to);
+      secureUnlink(path7.join(to, "instance.lock"));
+    } catch {
+    } finally {
+      lock.release();
+    }
+  }
 }
 function writeAccountId(folder, id) {
   const text = JSON.stringify({ v: 1, email: id.email, server: id.server });
@@ -8538,6 +8597,7 @@ function recordAccountId(folder, email, server) {
 async function recordSavedAccountId(root2) {
   const saved = await loadToken(root2);
   if (!saved) return;
+  renameOldFolders(root2, saved.email, saved.server);
   let lock;
   let folder;
   try {
@@ -12103,7 +12163,15 @@ function useAppState(store) {
   const [noteEntries, setNoteEntries] = (0, import_react18.useState)([]);
   const selectedIdRef = (0, import_react18.useRef)(null);
   const openedRef = (0, import_react18.useRef)(null);
-  const [selectedIndex, setSelectedIndex] = (0, import_react18.useState)(0);
+  const [selectedIndex, setSelectedIndexRaw] = (0, import_react18.useState)(0);
+  const followRef = (0, import_react18.useRef)(false);
+  const listRef = (0, import_react18.useRef)([]);
+  const indexRef = (0, import_react18.useRef)(0);
+  indexRef.current = selectedIndex;
+  const setSelectedIndex = (0, import_react18.useCallback)((i) => {
+    followRef.current = true;
+    setSelectedIndexRaw(i);
+  }, []);
   const [connected, setConnected] = (0, import_react18.useState)(false);
   const [word, setWord] = (0, import_react18.useState)("connecting");
   const [pending, setPending] = (0, import_react18.useState)(0);
@@ -12119,8 +12187,20 @@ function useAppState(store) {
   const externalSelectRef = (0, import_react18.useRef)(null);
   (0, import_react18.useEffect)(() => {
     if (externalSelectRef.current !== null) return;
+    if (!followRef.current) return;
     selectedIdRef.current = noteEntries[selectedIndex]?.id ?? null;
   }, [noteEntries, selectedIndex]);
+  (0, import_react18.useEffect)(() => {
+    let live = true;
+    void whenFirstCatchUpApplied(store.client, "note").then(() => {
+      if (!live || followRef.current) return;
+      followRef.current = true;
+      if (externalSelectRef.current === null) selectedIdRef.current = listRef.current[Math.min(indexRef.current, listRef.current.length - 1)]?.id ?? null;
+    });
+    return () => {
+      live = false;
+    };
+  }, [store]);
   (0, import_react18.useEffect)(() => {
     const clock = syncClock(() => {
       return store.getState().simperium.connected && unsentCount(store) === 0;
@@ -12159,6 +12239,7 @@ function useAppState(store) {
         (e) => inCollection(e.note, state.ui.collection, q !== "")
       );
       setNoteEntries(filtered);
+      listRef.current = filtered;
       setInTrash(inTrashNow);
       setSortLabelStr(sortLabel(state));
       const opened = state.ui.openedNote;
@@ -12173,15 +12254,15 @@ function useAppState(store) {
         const at = filtered.findIndex((e) => e.id === ext);
         if (at >= 0) {
           selectedIdRef.current = ext;
-          setSelectedIndex(at);
+          setSelectedIndexRaw(at);
           externalSelectRef.current = null;
         }
       } else {
         const at = filtered.findIndex((e) => e.id === selectedIdRef.current);
         if (at >= 0) {
-          setSelectedIndex(at);
+          setSelectedIndexRaw(at);
         } else {
-          setSelectedIndex((i) => Math.max(0, Math.min(i, filtered.length - 1)));
+          setSelectedIndexRaw((i) => Math.max(0, Math.min(i, filtered.length - 1)));
         }
       }
       setConnected(state.simperium.connected);
@@ -12209,6 +12290,7 @@ function useAppState(store) {
   }, [store]);
   const setExternalSelect = (id) => {
     externalSelectRef.current = id;
+    if (id !== null) followRef.current = true;
   };
   return { noteEntries, selectedIndex, setSelectedIndex, setExternalSelect, connected, word, reason, synced, pending, allTagNames, query, setQuery, tagNames, collection: collection2, inTrash, sortLabelStr };
 }
