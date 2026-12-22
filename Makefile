@@ -66,3 +66,8 @@ check-post:
 .PHONY: smoke-macos
 smoke-macos:
 	@if [ -f scripts/macos-smoke.mjs ]; then node scripts/macos-smoke.mjs; else echo "FAIL: scripts/macos-smoke.mjs is not present (private repo only)"; exit 1; fi
+
+# Fast local preflight gate (private repo only).
+.PHONY: preflight
+preflight:
+	@if [ -f scripts/tier0-preflight.sh ]; then bash scripts/tier0-preflight.sh; else echo "FAIL: scripts/tier0-preflight.sh is not present (private repo only)"; exit 1; fi

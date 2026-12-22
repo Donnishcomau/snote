@@ -3,6 +3,29 @@
 All notable changes to snote are documented here. Versions follow [Semantic
 Versioning](https://semver.org/).
 
+## 0.2.17
+
+This is a security, packaging and CI hardening release. Public report
+sanitisation strips nested HTML comments in linear time, and the
+Homebrew formula and test suite are tightened for current runners and
+strict formula audits. Your notes, in the app and on the server, are
+not changed by the upgrade.
+
+### Security and hardening
+
+- Fixed-point linear-time HTML comment stripping in public report
+  sanitisation (`src/core/public-log-clean.ts`), closing four public
+  CodeQL alerts on incomplete multi-character sanitisation and
+  polynomial regex backtracking.
+
+### Packaging and CI
+
+- Fixed `setup-binary` test compatibility on Ubuntu 26.04
+  (`ubuntu-latest`), where `/usr/bin/env` is a symlink.
+- Nested Homebrew formula `url` and `sha256` inside `on_arm` and
+  `on_intel` blocks to pass `brew style` and `brew audit --strict`.
+- Stabilised inline-editor burst test timing.
+
 ## 0.2.16
 
 This release brings faster startup and terminal rendering, adds

@@ -15,8 +15,8 @@ describe('0.2.14 release notes and CHANGELOG entry', () => {
     expect(flat(notes)).toContain(refusal);
   });
 
-  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings other than `## 0.2.16` and `## 0.2.15` are `## 0.2.14` then `## 0.2.13`, and the 0.2.14 entry names the Ctrl+E key and holds the code-refusal message', () => {
-    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.16' && h !== '## 0.2.15').slice(0, 2)).toEqual(['## 0.2.14', '## 0.2.13']);
+  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings other than `## 0.2.17`, `## 0.2.16` and `## 0.2.15` are `## 0.2.14` then `## 0.2.13`, and the 0.2.14 entry names the Ctrl+E key and holds the code-refusal message', () => {
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.17' && h !== '## 0.2.16' && h !== '## 0.2.15').slice(0, 2)).toEqual(['## 0.2.14', '## 0.2.13']);
     expect(entry.startsWith('## 0.2.14\n')).toBe(true);
     expect(entry).toContain('`Ctrl+E`');
     expect(flat(entry)).toContain(refusal);

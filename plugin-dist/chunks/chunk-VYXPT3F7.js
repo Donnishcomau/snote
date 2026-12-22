@@ -75,8 +75,25 @@ function normalizeForCleanCheck(text) {
   const decoded = bestEffortUrlDecode(sanitizeForTerminal(text).replace(INVISIBLE_RE, "").normalize("NFKC"));
   return sanitizeForTerminal(decoded).replace(INVISIBLE_RE, "").normalize("NFKC").replace(/\s+/g, " ");
 }
+function stripHtmlCommentsOnce(s) {
+  let out = "", pos = 0;
+  for (; ; ) {
+    const start = s.indexOf("<!--", pos);
+    if (start === -1) return pos === 0 ? s : out + s.slice(pos);
+    const end = s.indexOf("-->", start + 4);
+    if (end === -1) return pos === 0 ? s : out + s.slice(pos);
+    out += s.slice(pos, start);
+    pos = end + 3;
+  }
+}
 function sanitizeInlineField(raw, maxLen) {
-  return sanitizeForTerminal(raw.slice(0, MAX_RAW_DESC)).replace(/<!--[\s\S]*?-->/g, "").replace(/`{3,}/g, (m) => "'".repeat(m.length)).replace(/[<>]/g, " ").replace(/(?<![A-Za-z0-9_])@([A-Za-z0-9])/g, "[at]$1").replace(/#(\d+)/g, "# $1").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLen).trim();
+  let s = sanitizeForTerminal(raw.slice(0, MAX_RAW_DESC));
+  let prev;
+  do {
+    prev = s;
+    s = stripHtmlCommentsOnce(s);
+  } while (s !== prev);
+  return s.replace(/`{3,}/g, (m) => "'".repeat(m.length)).replace(/[<>]/g, " ").replace(/(?<![A-Za-z0-9_])@([A-Za-z0-9])/g, "[at]$1").replace(/#(\d+)/g, "# $1").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLen).trim();
 }
 function safeToken(raw, fallback, re) {
   if (typeof raw !== "string") return fallback;

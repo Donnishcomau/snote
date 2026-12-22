@@ -783,6 +783,20 @@ describe('#169 public report logging', () => {
     expect(sanitizeInlineField('foo-@octocat', 40)).toBe('foo-[at]octocat');
     expect(safeToken('bad;token', 'fallback', /^[a-z]+$/)).toBe('fallback');
     expect(safeToken('good', 'fallback', /^[a-z]+$/)).toBe('good');
+
+    // #1513: nested HTML comment tricks are stripped to a fixed point with zero angle brackets or comment tokens remaining
+    for (const [input, forbidden] of [
+      ['before <!<!--x-->-- secret --> after', ['secret', '<!--', '-->', '<', '>']],
+      ['before <!<!<!--x-->-- hidden -->-- secret --> after', ['hidden', 'secret', '<!--', '-->', '<', '>']],
+      ['<!--a<!--b-->c-->', ['<!--', '-->', '<', '>']],
+      ['<!<!--a-->--<!--b-->-->ok', ['<!--', '-->', '<', '>']],
+    ] as const) {
+      const cleaned = sanitizeInlineField(input, 200);
+      for (const bad of forbidden) {
+        expect(cleaned, `input=${input} bad=${bad}`).not.toContain(bad);
+      }
+    }
+    expect(sanitizeInlineField('before <!<!--x-->-- secret --> after', 200)).toBe('before after');
   });
 
   it('Proof c2: creates with --label=from-user when present, retries once without --label on missing-label 404, does not retry non-label errors, and deduplicates unlabeled open issues', async () => {

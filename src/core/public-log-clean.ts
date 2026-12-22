@@ -66,9 +66,27 @@ export function normalizeForCleanCheck(text: string): string {
   return sanitizeForTerminal(decoded).replace(INVISIBLE_RE, '').normalize('NFKC').replace(/\s+/g, ' ');
 }
 
+function stripHtmlCommentsOnce(s: string): string {
+  let out = '', pos = 0;
+  for (;;) {
+    const start = s.indexOf('<!--', pos);
+    if (start === -1) return pos === 0 ? s : out + s.slice(pos);
+    const end = s.indexOf('-->', start + 4);
+    if (end === -1) return pos === 0 ? s : out + s.slice(pos);
+    out += s.slice(pos, start);
+    pos = end + 3;
+  }
+}
+
 export function sanitizeInlineField(raw: string, maxLen: number): string {
-  return sanitizeForTerminal(raw.slice(0, MAX_RAW_DESC))
-    .replace(/<!--[\s\S]*?-->/g, '').replace(/`{3,}/g, (m) => "'".repeat(m.length)).replace(/[<>]/g, ' ')
+  let s = sanitizeForTerminal(raw.slice(0, MAX_RAW_DESC));
+  let prev: string;
+  do {
+    prev = s;
+    s = stripHtmlCommentsOnce(s);
+  } while (s !== prev);
+  return s
+    .replace(/`{3,}/g, (m) => "'".repeat(m.length)).replace(/[<>]/g, ' ')
     .replace(/(?<![A-Za-z0-9_])@([A-Za-z0-9])/g, '[at]$1').replace(/#(\d+)/g, '# $1')
     .replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen).trim();
 }

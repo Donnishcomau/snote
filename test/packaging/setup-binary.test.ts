@@ -1,7 +1,7 @@
 /**
  * #1087 (#434): packaging/omarchy/setup installs snote as a program. It uses a package's /usr/bin/snote when
- * one is there (here SNOTE_SETUP_PACKAGE, the test seam, names /usr/bin/env: root-owned, and it prints the environment it
- * gets, so it is also the BUN_* probe) and downloads nothing;
+ * one is there (here SNOTE_SETUP_PACKAGE, the test seam, names a root-owned non-symlink bash binary, invoked with
+ * `-c env` so it also acts as the BUN_* probe) and downloads nothing;
  * otherwise it shows one screen and runs the installer the plugin ships (plugin-dist/update-helper) only after a y,
  * with every BUN_* variable removed (#1101). A declined or failed install leaves the user's shim, the plugin's old
  * build folder and snote's data folder as they were. The installer here is a stand-in that keeps the #1085 contract:
@@ -10,7 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -85,19 +85,32 @@ function setup(b: Box, input: string, env: Record<string, string> = baseEnv(b), 
 }
 const bunLines = (file: string): string[] => readFileSync(file, 'utf8').split('\n').filter((l) => l.startsWith('BUN_'));
 
+function resolveRootBash(): string {
+  for (const p of ['/usr/bin/bash', '/bin/bash']) {
+    try {
+      const l = lstatSync(p);
+      if (l.isSymbolicLink()) continue;
+      const s = statSync(p);
+      if (s.isFile() && s.uid === 0 && (s.mode & 0o022) === 0 && (s.mode & 0o111) !== 0) return p;
+    } catch { /* try next candidate */ }
+  }
+  throw new Error('no root-owned non-symlink bash binary found');
+}
+
 describe('setup installs snote as a program (#1087)', () => {
-  it('1: WHEN the package path names a root-owned program (/usr/bin/env) THEN setup downloads nothing, writes its marked shim that runs it with no BUN_* variable, and --check says installed; WHEN the path names a file the caller owns THEN setup does not use it', () => {
+  it('1: WHEN the package path names a root-owned non-symlink program (bash) THEN setup downloads nothing, writes its marked shim that runs it with no BUN_* variable, and --check says installed; WHEN the path names a file the caller owns THEN setup does not use it', () => {
     const b = makeBox({ pluginShim: true });
-    const env = { ...baseEnv(b), SNOTE_SETUP_PACKAGE: '/usr/bin/env' };
+    const pkgBin = resolveRootBash();
+    const env = { ...baseEnv(b), SNOTE_SETUP_PACKAGE: pkgBin };
     const r = setup(b, '', env);
     expect(r.status).toBe(0);
-    expect(r.stdout).toContain('Using the installed snote package (/usr/bin/env). Nothing was downloaded.');
+    expect(r.stdout).toContain(`Using the installed snote package (${pkgBin}). Nothing was downloaded.`);
     expect(existsSync(join(b.home, 'installer-env'))).toBe(false);
     const text = readFileSync(b.shim, 'utf8');
     expect(text.split('\n')[1]).toBe(PLUGIN_MARKER);
-    expect(text).toContain("exec /usr/bin/env \"$@\"");
-    // the package here is env itself: what it prints is the environment the package gets
-    const run = spawnSync(b.shim, [], { env: hostileEnv(b), encoding: 'utf8' });
+    expect(text).toContain(`exec ${pkgBin} "$@"`);
+    // run bash -c env through the package shim to prove HOME is intact and every BUN_* variable is stripped
+    const run = spawnSync(b.shim, ['-c', 'env'], { env: hostileEnv(b), encoding: 'utf8' });
     expect(run.status).toBe(0);
     expect(run.stdout).toContain(`HOME=${b.home}`);
     expect(run.stdout.split('\n').filter((l) => l.startsWith('BUN_'))).toEqual([]);

@@ -14,8 +14,8 @@ describe('0.2.16 release notes and CHANGELOG entry', () => {
     expect(flat(notes)).toContain('`BUILD`');
   });
 
-  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings are `## 0.2.16` then `## 0.2.15`, and the 0.2.16 entry names `snote --update` and `BUILD`', () => {
-    expect(changelog.match(/^## .*$/gm)?.slice(0, 2)).toEqual(['## 0.2.16', '## 0.2.15']);
+  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings other than `## 0.2.17` are `## 0.2.16` then `## 0.2.15`, and the 0.2.16 entry names `snote --update` and `BUILD`', () => {
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.17').slice(0, 2)).toEqual(['## 0.2.16', '## 0.2.15']);
     expect(entry.startsWith('## 0.2.16\n')).toBe(true);
     expect(flat(entry)).toContain('`snote --update`');
     expect(flat(entry)).toContain('`BUILD`');

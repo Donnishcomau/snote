@@ -673,9 +673,9 @@ describe('#168 snote --report --agent', () => {
     // F4: real detached launch via runReportAgentCli + defaultSpawnDetached returns immediately while detached child survives
     const marker = path.join(tmpRoot, 'detached-survived.txt');
     const childScript = path.join(tmpRoot, 'detached-child.mjs');
-    fs.writeFileSync(childScript, `import fs from 'node:fs'; setTimeout(() => fs.writeFileSync(${JSON.stringify(marker)}, 'survived'), 120);\n`);
+    fs.writeFileSync(childScript, "import fs from 'node:fs'; setTimeout(() => fs.writeFileSync(process.argv[2], 'survived'), 120);\n");
     const wrapper = path.join(tmpRoot, 'omarchy-launch-agent');
-    fs.writeFileSync(wrapper, `#!/bin/sh\nexec ${sq(process.execPath)} ${sq(childScript)}\n`, { mode: 0o755 });
+    fs.writeFileSync(wrapper, `#!/bin/sh\nexec ${sq(process.execPath)} ${sq(childScript)} ${sq(marker)}\n`, { mode: 0o755 });
     setReportAgentTrust((c) => (c.endsWith('/omarchy-launch-agent') ? wrapper : null));
 
     const cliOut: string[] = [];

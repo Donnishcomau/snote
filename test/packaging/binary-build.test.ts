@@ -321,7 +321,15 @@ describe('#434 B1: what the build refuses, and what it hands bun', { timeout: 60
     const k = bunKit();
     const top = fresh('umask');
     const out = join(top, 'a', 'b', 'made');
-    const r = spawnSync('/bin/sh', ['-c', 'umask 002 && exec "$0" "$@"', process.execPath, script, '--target', 'linux-x64', '--bun-dir', k.bunDir, '--dist', distTree(), '--out', out, '--pins', k.pins, '--xz-pin', k.xzPin], { encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        "process.umask(0o002); const { spawnSync } = require('node:child_process'); const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit' }); process.exit(r.status ?? 1);",
+        script, '--target', 'linux-x64', '--bun-dir', k.bunDir, '--dist', distTree(), '--out', out, '--pins', k.pins, '--xz-pin', k.xzPin,
+      ],
+      { encoding: 'utf8', timeout: 20000 },
+    );
     expect(r.status).toBe(0);
     const mode = (p: string): string => (statSync(p).mode & 0o777).toString(8);
     expect({ tgz: mode(join(out, 'snote-0.3.0-linux-x64.tar.xz')), json: mode(join(out, 'snote-0.3.0-linux-x64.build.json')), a: mode(join(top, 'a')), b: mode(join(top, 'a', 'b')), out: mode(out) }).toEqual({ tgz: '644', json: '644', a: '755', b: '755', out: '755' });

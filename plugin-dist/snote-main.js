@@ -5850,7 +5850,7 @@ import { createHash, randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "snote",
-  version: "0.2.16",
+  version: "0.2.17",
   description: "Simplenote client for Omarchy: keyboard-driven TUI on the official Simperium sync engine",
   license: "GPL-2.0-only",
   type: "module",
@@ -11054,7 +11054,7 @@ function stateDir() {
 }
 async function writeReport(log, dataDir, logPublic = false, description, ask) {
   const dir = stateDir();
-  const pub = logPublic ? await import("./chunks/public-log-XRYLMTZO.js") : void 0;
+  const pub = logPublic ? await import("./chunks/public-log-27KPG2L7.js") : void 0;
   let bundle;
   try {
     const cleanDir = path8.resolve(dir);
@@ -11159,7 +11159,7 @@ async function main(argv, io) {
     return writeReport(log, dir, logPublic, reportDesc, io?.ask);
   }
   if (suggest) {
-    const r = await (await import("./chunks/public-suggest-4LMPZENN.js")).runPublicSuggest({
+    const r = await (await import("./chunks/public-suggest-D2D3IFSA.js")).runPublicSuggest({
       stateDir: stateDir(),
       dataDir: o.dataDir ?? defaultDataDir(),
       version: VERSION,
