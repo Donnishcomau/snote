@@ -3,7 +3,7 @@
  * the folder, the last step, after the status watcher and the deletion re-send have started) writes nothing more into the
  * account folder or the bar status dir: the tombstone re-send that was waiting on the ghost store writes no tombstones.json
  * and sends no removal; an empty status dir stays empty (F621a, F626c) and another snote's status.json keeps its
- * bytes (F626b); the drafts folder no longer points at the refused account (F621b). The vendored connection monitor's
+ * bytes (F626b); the drafts folder no longer points at the refused account (F621b); no state.json is written. The vendored connection monitor's
  * 1 s timer ends once its client is ended (F621c). A delete forever that reaches a stopped store records no tombstone.
  */
 import { EventEmitter } from 'node:events';
@@ -86,6 +86,14 @@ describe('#1135 a failed sign-in leaves the folder and the status dir as they we
   it('4: (F621b) WHEN recordAccountId throws `STEP-FAILED recordAccountId` THEN the drafts folder is no longer the refused account\'s `<folder>/drafts`', async () => {
     await failedStart('recordAccountId');
     expect(draftsDir()).not.toBe(path.join(resolveAccountDir(root, 'a@b.co', server.url), 'drafts'));
+  });
+
+  it('7: (#1370,) WHEN the folder holds a note ghost and recordAccountId throws `STEP-FAILED recordAccountId` THEN after 3.1 s the refused account folder has no state.json', async () => {
+    const dir = resolveAccountDir(root, 'a@b.co', server.url);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(dir, 'ghosts-note.json'), JSON.stringify({ version: 1, cv: '', ghosts: [{ key: 'n1', version: 1, data: { content: 'x' } }] }), { mode: 0o600 });
+    await failedStart('recordAccountId');
+    expect(fs.existsSync(path.join(dir, 'state.json'))).toBe(false);
   });
 
   it('6: WHEN a@b.co signs in, its start is stopped (a quit or sign-out stop) and a `DELETE_NOTE_FOREVER` for n2 then reaches the stopped store THEN no tombstones.json is written', () => {

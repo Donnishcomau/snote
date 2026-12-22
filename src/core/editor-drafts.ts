@@ -14,9 +14,11 @@ import { join } from 'node:path';
 import type { Store } from 'redux';
 
 import type { State } from './store';
-import { afterNextSave } from './persistence';
+import { afterNextSave } from './save-hooks';
+import { draftsDir, setDraftsDir } from './drafts-dir';
 import { secureMkdir, secureOpenForRead, secureRemoveTree, secureWriteFileSync } from './secure-fs';
 import type { EntityId } from '@vendor/types';
+export { draftsDir, setDraftsDir };
 
 /**
  * #89: the largest draft recoverDrafts loads, in bytes (1 MiB). snote has no
@@ -79,24 +81,6 @@ function readSource(folder: string): { noteId: string; sha256: string; at: numbe
 export interface TooLargeDraft {
   folder: string;
   bytes: number;
-}
-
-// The open account's drafts folder, set by buildStore.
-let accountDrafts: string | null = null;
-
-/** buildStore sets `<dataDir>/drafts` for the account it opens; null clears it. */
-export function setDraftsDir(dir: string | null): void {
-  accountDrafts = dir;
-}
-
-/**
- * The drafts folder: the open account's `<dataDir>/drafts`. Before any
- * account is open (tests only) it is `<XDG_STATE_HOME or HOME/.local/state>/snote/drafts`.
- */
-export function draftsDir(env: NodeJS.ProcessEnv = process.env): string {
-  if (accountDrafts !== null) return accountDrafts;
-  const state = env.XDG_STATE_HOME ? env.XDG_STATE_HOME : join(env.HOME ?? '', '.local', 'state');
-  return join(state, 'snote', 'drafts');
 }
 
 /** True when *p* is a real folder (lstat: a symlink is not one). */

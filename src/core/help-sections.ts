@@ -37,6 +37,7 @@ export const SECTIONS = [
     actions: [
       'edit_tags',
       'focus_tags',
+      'hide_tags',
       'move_tag_down',
       'move_tag_up',
       'rename_tag',
@@ -69,6 +70,7 @@ export const SECTIONS = [
       'quit',
       'logout',
       'update_snote',
+      'report_bug',
     ],
   },
 ];

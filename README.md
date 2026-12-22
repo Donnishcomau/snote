@@ -1,7 +1,7 @@
 # snote — Simplenote for Omarchy
 
-A keyboard-driven terminal client for Simplenote that reuses the official open-source sync engine
-(`simperium` + the Redux sync layer from `simplenote-electron`) and adds an Omarchy-native TUI.
+A terminal Simplenote app for Omarchy, with a bar widget. It reuses the official open-source sync engine
+(`simperium` + the Redux sync layer from `simplenote-electron`).
 GPL-2.0-only.
 
 snote is an unofficial, community-built Simplenote client. It is not affiliated with, endorsed by, or supported by Automattic. If snote is useful to you, a star on GitHub helps other people find it.
@@ -30,7 +30,7 @@ the whole note loop (browse, search, edit, tag, publish) without leaving it or s
 ## How it works
 
 1. **Install** it as a pacman package built from this repo, or from source (below).
-2. **Launch** it from the Omarchy app menu, a Hyprland keybinding, or `snote` on the command line.
+2. **Launch** it from Super+Space: type `snote` and press Enter.
 3. **Log in** with your Simplenote account — email code or password.
 4. **Use the keys** in the table below; press `?` any time for the in-app reference.
 
@@ -57,10 +57,10 @@ Without the plugin, download the installer to a file and run it: `curl -fL -o sn
 
 Run `snote --check` to print the editor, data dir, terminal size and whether `wl-copy` and `omarchy-launch-tui` were found. snote draws only the 16 ANSI colours of your terminal theme.
 
-Bind a hotkey in `~/.config/hypr/bindings.lua`:
-```
-o.bind("SUPER + SHIFT + N", "snote", "snote --focus-or-launch")
-```
+Open it from Super+Space.
+A key binding is optional and yours, in `~/.config/hypr/bindings.lua`.
+Bind `snote --focus-or-launch` if you want one.
+Keep `{ tui = "snote", focus = true }` if you already have it.
 
 ## Install on other Linux (Homebrew)
 
@@ -68,7 +68,7 @@ On Ubuntu, Fedora and other Linux distributions, install snote with Homebrew. If
 
 ## Install on macOS (Homebrew)
 
-On a Mac with Apple silicon, install snote with Homebrew and run it in Terminal. If Homebrew is not installed yet, install it first from https://brew.sh, then run `brew install donnishcomau/snote/snote`. Homebrew installs Node.js and `flock` for snote, so you do not install them yourself. Your notes are kept in `~/.local/share/snote` (under `XDG_DATA_HOME` if set), not under `~/Library`, and `brew uninstall snote` leaves that folder. There is no bar button on macOS, and copying a note's link uses `pbcopy`. Run `snote --check` to see whether `/usr/bin/pbcopy` was found.
+On a Mac with Apple silicon, install snote with Homebrew and run it in Terminal. If Homebrew is not installed yet, install it first from https://brew.sh, then run `brew install donnishcomau/snote/snote`. snote uses its built-in portable data-folder lock (no `flock` dependency). Your notes are kept in `~/.local/share/snote` (under `XDG_DATA_HOME` if set), not under `~/Library`, and `brew uninstall snote` leaves that folder. There is no bar button on macOS, and copying a note's link uses `pbcopy`. Run `snote --check` to see whether `/usr/bin/pbcopy` was found.
 
 ## Updating
 
@@ -84,7 +84,7 @@ When you first start snote, type your email address and press Enter, then type y
 
 ## Launcher
 
-Once installed, you can launch snote from the Omarchy app menu. Open the menu, navigate to `Install > TUI`, and select the snote entry — this invokes `<omarchy>/bin/omarchy-tui-install` to create a desktop launcher.
+Plugin setup already adds the app-menu entry. Open Super+Space, type `snote`, and press Enter.
 
 Alternatively, bind a key to `snote --focus-or-launch`, as above: it brings the open snote window to the front, or starts snote when none is open.
 
@@ -171,14 +171,14 @@ See `AGENTS.md` for the architecture, vendoring rules, and test conventions, and
 ## Sync and data
 
 snote syncs through Simperium, the same sync service the official Simplenote apps use, so notes, tags, and pins stay in sync across your devices. Login is by email code or password (see First run and login). Notes live only in Simplenote's cloud and your local cache. At start-up, and every 24 hours while it stays open, snote runs `git ls-remote` against the plugin's https origin to look for a release; `SNOTE_UPDATE_CHECK=off` turns it off. The bar update click fetches a release tag from github.com over https. If the plugin folder's origin is a local folder path instead, the bar update click fetches from that folder; the start-up check ignores such an origin. On the plugin, pressing `U` in snote and answering `y` opens the same update as the bar update click. A direct install (`snote-install`) has no plugin origin. Instead, at start-up (unless a saved answer is under 24 hours old) and every 24 hours while it stays open, it downloads the release list `ASSETS.SHA256SUMS` and its signature from github.com over https. After `U` and `y` it downloads the newer release from there too. It uses a download only when the list's signature verifies with the keys it already has and the release matches the list. `SNOTE_UPDATE_CHECK=off` turns that check off too, and with it the banner and `U`. From 0.2.9, each release's checksum list (`SHA256SUMS`) is signed by the maintainer; from 0.2.12, before the plugin folder moves to a fetched release, the installed snote checks that signature with its own keys and every other file against the list, and refuses the update if a check fails; setup then checks the files it installs against the list. A snote older than 0.2.12 has no such check, so its update to 0.2.12 is not verified. A first install trusts the keys it installs (trust on first use; see `SECURITY.md`). Your blog origin (`skryf.art` unless you set `SNOTE_BLOG_ORIGIN` before the first send) is contacted only when you press `b`, sending the note's title, markdown and your blog token. See `SECURITY.md` for the full list.
-Published notes are readable by anyone who holds the https link. snote keeps each account in its own folder inside the data folder, `~/.local/share/snote` (under `XDG_DATA_HOME` if set, or the folder you pass with `--data-dir`). The folder is named for the account's email address in lower case; if two addresses would give the same name, the second folder's name ends in `~` and 12 more characters. When the server signs you out, or you sign in as a different account, snote does not delete the changes it has not sent yet: they stay in that account's folder. To see the folders, run `ls ~/.local/share/snote`: there is one folder for each account. Sign in again with the account that made the changes and snote sends them. Logging out yourself (`L`, then `logout`) deletes them (a folder that is a link to somewhere else is left alone), after a warning that says how many changes it will delete.
+Published notes are readable by anyone who holds the https link. snote keeps each account in its own folder inside the data folder, `~/.local/share/snote` (under `XDG_DATA_HOME` if set, or the folder you pass with `--data-dir`). The folder is named for the account's email address in lower case; if two addresses would give the same name, the second folder's name ends in `~` and 12 more characters. When the server signs you out, or you sign in as a different account, snote does not delete the changes it has not sent yet: they stay in that account's folder. To see the folders inside snote, press `?` (Help), or run `ls ~/.local/share/snote`: there is one folder for each account. Sign in again with the account that made the changes and snote sends them. Logging out yourself (`L`, then `logout`) deletes them (a folder that is a link to somewhere else is left alone), after a warning that says how many changes it will delete.
 
 ## Known issues
 
 - If snote is killed (not quit) within about 150 ms of saving with `:w` while the editor is open, the note can appear twice at the next start. Both copies keep your text; nothing is lost. A normal quit is not affected.
 - An editor that passes the file to a window that is already open is not watched for `:w`, and snote saves nothing from it. Set `SNOTE_EDITOR` to a command that waits: `code --wait`, `codium --wait`, `subl -w` or `gvim -f`.
 - Rare restart cases can still double or lose a change. After a restart that downloads every note again, an edit can appear twice: the text is doubled, not lost. In rare timing cases, an edit made around a restart can be lost. In an unusual case, an untouched line can still be dropped when another device moved a line that you deleted offline. After a restart, check recent edits in History (`h`).
-- With no kernel lock (macOS without Homebrew's `flock`, a Linux without util-linux, or a data folder on a network drive), two copies of snote started at the same moment can both run. Run one snote at a time on a data folder.
+- On a network drive (NFS), two copies of snote started from different hosts have not been proved against the portable lock yet (follow-up in 0.3.0). Run one snote at a time on a shared network data folder.
 - Two devices adding text to one note within about a second once produced a garbled note on the real service. It has not been seen again.
 - Each release's known issues, and what it fixed, are listed in `CHANGELOG.md`.
 

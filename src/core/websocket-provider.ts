@@ -91,7 +91,9 @@ export function snoteWebsocketProvider(url: string, handshakeTimeoutMs: number =
   giveUp.unref();
   socket.addEventListener('open', () => { clearTimeout(giveUp); unanswered = 0; });
   // #632: `error` comes only for an attempt that did not open, and before `close`, so the render that close starts sees it
-  socket.addEventListener('error', () => { failure = timedOut ? 'unanswered' : 'unreachable'; });
+  socket.addEventListener('error', (e) => {
+    failure = timedOut ? 'unanswered' : e.message === SYNC_SOCKET_REFUSED ? 'refused' : 'unreachable';
+  });
   socket.addEventListener('open', () => { failure = null; });
   socket.addEventListener('close', () => { clearTimeout(giveUp); agent.destroy(); sockets.delete(socket); });
   return socket;

@@ -2,7 +2,8 @@ import { cellWidth } from './cells';
 
 type Row = { text: string; line: number };
 
-const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+let segmenter: Intl.Segmenter | undefined;
+const getSegmenter = (): Intl.Segmenter => (segmenter ??= new Intl.Segmenter('en', { granularity: 'grapheme' }));
 
 /**
  * #126: the index where the first `w` terminal cells of `text` end, or -1 when it
@@ -10,7 +11,7 @@ const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
  */
 function cellCut(text: string, w: number): number {
   let cells = 0;
-  for (const { segment, index } of segmenter.segment(text)) {
+  for (const { segment, index } of getSegmenter().segment(text)) {
     cells += cellWidth(segment);
     if (cells > w) return index > 0 ? index : segment.length < text.length ? segment.length : -1;
   }

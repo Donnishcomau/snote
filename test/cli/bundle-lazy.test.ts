@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bundle } from '../../scripts/build.mjs';
+import { BUNDLE_CAP, bundleSize } from '../helpers/bundle-size';
 import noteTitleAndPreview from '@vendor/utils/note-utils';
 
 const ENTRY = 'src/cli/index.ts';
@@ -26,7 +27,7 @@ describe('lazy simperium and slim lodash', () => {
     outfile = join(dir, 'cli.js');
     await bundle({ entry: ENTRY, outfile });
     bundled = readFileSync(outfile, 'utf8');
-    size = Buffer.byteLength(bundled, 'utf8');
+    size = bundleSize(bundled);
   }, 20000);
 
   afterAll(() => {
@@ -44,9 +45,9 @@ describe('lazy simperium and slim lodash', () => {
     expect(bundled).not.toContain('node_modules/lodash/');
   });
 
-  it('3: WHEN the size of the bundle is read THEN it is above `1000000` and below `1598700` bytes', () => {
+  it('3: WHEN the size of the bundle is read THEN it is above `1000000` and below `BUNDLE_CAP` from `scripts/bundle-caps.json`', () => {
     expect(size).toBeGreaterThan(1000000);
-    expect(size).toBeLessThan(1598700);
+    expect(size).toBeLessThan(BUNDLE_CAP);
   });
 
   it('4: WHEN the bundle is run with spawnSync(process.execPath, [outfile, \'--help\'], { encoding: \'utf8\' }) THEN the exit status is `0` and stdout contains `usage: snote`', () => {

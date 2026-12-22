@@ -3,6 +3,7 @@
 // fixed argument list built only from install paths: no remote text and no shell in this process. A failed save, a
 // missing or linked bar-update, or a terminal that fails to start leaves the installed build as it is.
 // #30 L5c: a direct install goes to src/core/direct-download.ts (download, then the update helper's stdin), after the same save check.
+// #1086: so does the compiled program in the direct app folder (kind `binary`); the Node build there (`direct`, the 0.3.0 bridge) may take the program of its own version.
 // proof: test/structure/update-handoff-argv.test.ts, test/core/update-handoff.test.ts
 import { spawn as nodeSpawn } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -32,7 +33,7 @@ export async function startHandOff(o: { kind: InstallKind; saved: boolean; home?
   const home = o.home ?? os.homedir();
   const env = { ...(o.env ?? process.env) };
   delete env.NODE_OPTIONS;
-  if (o.kind === 'direct') return (await import('./direct-download')).startDirectHandOff({ home, env, log: o.log, run: o.run ?? nodeSpawn });
+  if (o.kind === 'direct' || o.kind === 'binary') return (await import('./direct-download')).startDirectHandOff({ home, env, sameVersion: o.kind === 'direct', log: o.log, run: o.run ?? nodeSpawn });
   try {
     if (o.kind !== 'plugin' || !fs.lstatSync(path.join(pluginCloneDir(home), 'packaging', 'omarchy', 'bar-update')).isFile()) return no('the update script was not found');
   } catch {

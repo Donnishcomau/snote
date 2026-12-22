@@ -6,6 +6,9 @@
  * Test 7 runs the real packaging/direct/install as that helper and waits for it to exit (Linux only: flock, GNU tar). No network.
  * Test 8 starts a stand-in helper with node's own spawn and reads its session from /proc (Linux only); test 9 runs the release
  * check end to end through startDirectWatch with a signed list served by a stubbed fetch.
+ * #1086 (#434 B7): the signed list is PROGRAMS.SHA256SUMS and the download the linux-x64 program; process.arch is set to x64
+ * for each test, so the release check runs the same on the linux-arm64 CI host. A Node build in the direct app folder (the
+ * 0.3.0 bridge) is offered the program of its own version too; the compiled program only a newer one (test 13).
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -17,15 +20,17 @@ import { Writable } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { directNewest, installedBuild, readSavedCheck, startDirectHandOff, startDirectWatch } from '../../src/core/direct-download';
-import { currentBanner, resetBanner } from '../../src/core/update-banner';
+import { currentBanner, resetBanner, runningIsNewestRelease } from '../../src/core/update-banner';
 import { startHandOff } from '../../src/core/update-handoff';
 import { startUpdateWatch } from '../../src/core/update-watch';
 import { logout } from '../../src/core/token';
+import { programFiles, xzTar } from '../helpers/direct-program';
 
 const NOT_SAVED = 'snote did not update: your notes could not be saved';
 const NO_HELPER = 'snote did not update: the update script was not found';
 const FAILED = 'snote did not update: the update could not be downloaded and checked';
 const NOT_STARTED = 'snote did not update: the update script cannot run; run bash snote-install again';
+const HANDOFF_FAILED = 'snote did not update: the update could not be handed to the update script; run bash snote-install again';
 const DOWNLOADING = 'snote is downloading the update and checking its signature';
 const DIRECT_CHECK_FILE = 'direct-release-check.json';
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
@@ -34,7 +39,11 @@ const DAY = 24 * 60 * 60 * 1000;
 
 let home: string;
 let app: string;
+const realArch = process.arch;
+const realPlatform = process.platform;
 beforeEach(() => {
+  Object.defineProperty(process, 'arch', { value: 'x64', configurable: true });
+  Object.defineProperty(process, 'platform', { value: 'linux', configurable: true });
   home = fs.mkdtempSync(path.join(process.env.TMPDIR ?? os.tmpdir(), 'l5c-'));
   app = path.join(home, '.local', 'share', 'snote-app', 'app');
   fs.mkdirSync(app, { recursive: true, mode: 0o700 });
@@ -44,6 +53,8 @@ beforeEach(() => {
   fs.writeFileSync(path.join(app, 'update-helper'), '#!/bin/sh\nexit 0\n', { mode: 0o700 });
 });
 afterEach(() => {
+  Object.defineProperty(process, 'arch', { value: realArch, configurable: true });
+  Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true });
   vi.unstubAllGlobals();
   resetBanner();
   fs.rmSync(home, { recursive: true, force: true });
@@ -74,10 +85,10 @@ function serveSignedRelease(version: string, bytes: Buffer): void {
   const key = path.join(home, `k${++keys}`);
   fs.writeFileSync(path.join(app, 'allowed_signers'), signer(key) + signer(`${key}b`));
   const list = path.join(home, `list${keys}`);
-  fs.writeFileSync(list, `snote-assets ${version} ${'c'.repeat(40)}\n${sha(bytes)}  snote-${version}.tar.gz\n${'d'.repeat(64)}  snote-install\n`);
+  fs.writeFileSync(list, `snote-programs ${version} ${'c'.repeat(40)}\n${'a'.repeat(64)}  snote-${version}-darwin-arm64.tar.xz\n${sha(bytes)}  snote-${version}-linux-x64.tar.xz\n${'d'.repeat(64)}  snote-install\n${'e'.repeat(64)}  PROGRAMS.PROVENANCE\n`);
   keygen(['-Y', 'sign', '-f', key, '-n', 'snote-release', list]);
   const rel = 'https://github.com/Donnishcomau/snote/releases/';
-  const served: Record<string, Buffer> = { [`${rel}latest/download/ASSETS.SHA256SUMS`]: fs.readFileSync(list), [`${rel}latest/download/ASSETS.SHA256SUMS.sig`]: fs.readFileSync(`${list}.sig`), [`${rel}download/v${version}/snote-${version}.tar.gz`]: bytes };
+  const served: Record<string, Buffer> = { [`${rel}latest/download/PROGRAMS.SHA256SUMS`]: fs.readFileSync(list), [`${rel}latest/download/PROGRAMS.SHA256SUMS.sig`]: fs.readFileSync(`${list}.sig`), [`${rel}download/v${version}/snote-${version}-linux-x64.tar.xz`]: bytes };
   vi.stubGlobal('fetch', async (u: string) => new Response(served[String(u)] === undefined ? null : new Uint8Array(served[String(u)]), { status: served[String(u)] === undefined ? 404 : 200 }));
 }
 /** The process group and session of a process, from /proc/<pid>/stat (the fields after the name). */
@@ -147,7 +158,7 @@ describe('#30 L5c: the direct install update', () => {
     expect(await directNewest({ dataDir: home, build, now: () => NOW + 1000, list })).toEqual({ version: '0.2.12' });
     expect(asked).toHaveLength(1);
     const stop = startUpdateWatch({ version: build.version, home, env: {}, schedule: () => () => {}, newest: () => directNewest({ dataDir: home, build, now: () => NOW, list }) });
-    for (let i = 0; i < 50 && currentBanner() === null; i++) await new Promise((r) => setTimeout(r, 10));
+    await vi.waitFor(() => { expect(currentBanner()).not.toBeNull(); }, { timeout: 2500, interval: 10 });
     stop();
     expect(currentBanner()).toMatchObject({ running: '0.2.11', available: '0.2.12' });
   });
@@ -184,7 +195,7 @@ describe('#30 L5c: the direct install update', () => {
     expect([lines, calls]).toEqual([[DOWNLOADING], []]);
   });
 
-  it('6: WHEN the download verified THEN it ran with the installed version and keys, and update-helper is started once with argv `--from-stdin` only, stdio pipe/inherit/inherit, no shell, detached, the env without NODE_OPTIONS, and gets exactly `<sha256> 0.2.12` then the bytes on stdin (code 0); a stdin write error returns code 1 with the fixed line', async () => {
+  it('6: WHEN the download verified THEN it ran with the installed version and keys, and update-helper is started once with argv `--from-stdin` only, stdio pipe/inherit/inherit, no shell, detached, the env without NODE_OPTIONS, and gets exactly `<sha256> 0.2.12` then the bytes on stdin (code 0); a stdin write error returns code 1 with the hand-off failure line (#1045)', async () => {
     const bytes = Buffer.from('verified tarball bytes');
     const calls: Call[] = [];
     const seen: unknown[] = [];
@@ -200,32 +211,30 @@ describe('#30 L5c: the direct install update', () => {
     expect(seen).toEqual([{ runningVersion: '0.2.11', allowedSignersPath: path.join(fs.realpathSync(app), 'allowed_signers') }]);
     expect(calls.map((c) => [c.cmd, c.args, c.opts])).toEqual([[path.join(fs.realpathSync(app), 'update-helper'), ['--from-stdin'], { stdio: ['pipe', 'inherit', 'inherit'], env: { HOME: home }, detached: true }]]);
     expect(Buffer.concat(calls[0].stdin).equals(Buffer.concat([Buffer.from(`${sha(bytes)} 0.2.12\n`), bytes]))).toBe(true);
-    expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: fakeSpawn(calls, true), download: okDownload(bytes) })).toEqual({ code: 1, line: FAILED });
+    expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: fakeSpawn(calls, true), download: okDownload(bytes) })).toEqual({ code: 1, line: HANDOFF_FAILED });
   });
 
-  it('7: WHEN the real update helper (packaging/direct/install) gets the hand-off of a verified 0.2.12 tarball THEN 0.2.12 is the installed build and 0.2.11 is kept as app.prev, and the logging curl stub first on PATH is never run', async () => {
+  it('7: WHEN the real update helper (packaging/direct/install) gets the hand-off of a verified 0.2.12 program tarball (.tar.xz, #1085) through the real signed PROGRAMS.SHA256SUMS downloadVerified path (#1086) THEN 0.2.12 is the installed build and 0.2.11 is kept as app.prev, and the logging curl stub first on PATH is never run', async () => {
     const helper = path.join(app, 'update-helper');
     fs.copyFileSync(path.join(process.cwd(), 'packaging', 'direct', 'install'), helper);
     fs.chmodSync(helper, 0o700);
     const rel = fs.mkdtempSync(path.join(home, 'rel-'));
-    fs.writeFileSync(path.join(rel, 'cli.js'), "console.log('snote 0.2.12');\n");
-    fs.writeFileSync(path.join(rel, 'VERSION'), '0.2.12\n');
-    fs.writeFileSync(path.join(rel, 'update-helper'), '#!/bin/sh\nexit 0\n');
-    const tgz = path.join(home, 'r.tgz');
-    expect(spawnSync('tar', ['-C', rel, '--owner=0', '--group=0', '--numeric-owner', '-czf', tgz, 'cli.js', 'VERSION', 'update-helper']).status).toBe(0);
+    const program = xzTar(rel, programFiles(rel, '0.2.12'), path.join(home, 'r.tar.xz'));
+    serveSignedRelease('0.2.12', program);
     // a curl stub first on PATH (as test/packaging/direct-update-helper.test.ts) logs any call and fails, and the base is a
     // loopback port with nothing on it: if the helper ever took the download path here, it is seen and never reaches out
     const wrap = fs.mkdtempSync(path.join(home, 'wrap-'));
     const curlLog = path.join(wrap, 'curl.log');
     fs.writeFileSync(path.join(wrap, 'curl'), '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$CURLLOG"\nexit 1\n', { mode: 0o755 });
-    const env = { PATH: `${wrap}:/usr/bin:/bin`, HOME: home, SNOTE_NODE: process.execPath, CURLLOG: curlLog, SNOTE_INSTALL_BASE: 'http://127.0.0.1:9' };
+    if (realArch !== 'x64') fs.writeFileSync(path.join(wrap, 'uname'), '#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo x86_64;; *) exec /usr/bin/uname "$@";; esac\n', { mode: 0o755 });
+    const env = { PATH: `${wrap}:/usr/bin:/bin`, HOME: home, CURLLOG: curlLog, SNOTE_INSTALL_BASE: 'http://127.0.0.1:9' };
     let helperExit: Promise<number | null> = Promise.resolve(null);
     const run = ((cmd: string, args: string[], opts: object) => {
       const child = spawn(cmd, args, opts);
       helperExit = new Promise((done) => child.once('exit', done));
       return child;
     }) as typeof spawn;
-    expect(await startDirectHandOff({ home, env, entry: entry(), run, download: okDownload(fs.readFileSync(tgz)) })).toEqual({ code: 0, line: '' });
+    expect(await startDirectHandOff({ home, env, entry: entry(), run })).toEqual({ code: 0, line: '' });
     const code = await helperExit;
     const version = (d: string): string | null => {
       const f = path.join(home, '.local', 'share', 'snote-app', d, 'VERSION');
@@ -244,7 +253,7 @@ describe('#30 L5c: the direct install update', () => {
     const argv1 = process.argv[1];
     process.argv[1] = entry();
     const r = await startHandOff({ kind: 'direct', saved: true, home, env: { HOME: home, PATH: '/usr/bin:/bin' }, log: (l) => lines.push(l) }).finally(() => (process.argv[1] = argv1));
-    for (let i = 0; i < 200 && !fs.existsSync(got); i++) await new Promise((done) => setTimeout(done, 10));
+    await vi.waitFor(() => { expect(fs.existsSync(got)).toBe(true); }, { timeout: 2500, interval: 10 });
     const stat = fs.existsSync(`${got}.stat`) ? fs.readFileSync(`${got}.stat`, 'utf8') : '0 (x) S 0 0 0';
     const child = { pid: Number(stat.split(' ')[0]), ...groupOf(stat) };
     const snote = groupOf(fs.readFileSync('/proc/self/stat', 'utf8'));
@@ -257,7 +266,7 @@ describe('#30 L5c: the direct install update', () => {
     expect(await startDirectHandOff({ home, env: {}, entry: entry(), run: spawn, download: okDownload(bytes) })).toEqual({ code: 1, line: NOT_STARTED });
   });
 
-  it('9: WHEN startDirectWatch starts the watch for a direct build (the entry in `~/.local/share/snote-app/app`, VERSION `0.2.11`) and the signed list says `0.2.12` THEN the watch runs with that VERSION and the home, the banner shows `0.2.11` -> `0.2.12` and the answer is saved in the data folder, not the home; a signed `0.2.11` (not newer) is saved too and shows no banner; with no VERSION no watch starts; and src/cli/main.tsx starts it for the direct kind, before the clone\'s watch', async () => {
+  it('9: WHEN startDirectWatch starts the watch for a direct build (the entry in `~/.local/share/snote-app/app`, VERSION `0.2.11`) and the signed list says `0.2.12` THEN the watch runs with that VERSION and the home, the banner shows `0.2.11` -> `0.2.12` and the answer is saved in the data folder, not the home; a signed `0.2.11` (the same version) is saved too and, as this Node build is the 0.3.0 bridge, shows `0.2.11` -> `0.2.11` (#1086); with no VERSION no watch starts; and src/cli/main.tsx starts it for the direct and binary kinds, before the clone\'s watch', async () => {
     const seen: Array<{ version: string; home: string }> = [];
     const stops: Array<() => void> = [];
     const watch = ((o: Parameters<typeof startUpdateWatch>[0]) => (seen.push({ version: o.version, home: o.home }), stops.push(startUpdateWatch({ ...o, schedule: () => () => {} })), () => {})) as typeof startUpdateWatch;
@@ -271,14 +280,15 @@ describe('#30 L5c: the direct install update', () => {
     try {
       serveSignedRelease('0.2.12', Buffer.from('t'));
       startDirectWatch(data, home, watch);
-      for (let i = 0; i < 200 && (currentBanner() === null || saved(data) === null); i++) await new Promise((done) => setTimeout(done, 10));
+      await vi.waitFor(() => { expect(currentBanner()).not.toBeNull(); expect(saved(data)).not.toBeNull(); }, { timeout: 2500, interval: 10 });
       const banner = currentBanner();
       expect({ seen, banner: banner && { running: banner.running, available: banner.available }, data: saved(data), home: saved(home) }).toEqual({ seen: [{ version: '0.2.11', home }], banner: { running: '0.2.11', available: '0.2.12' }, data: '0.2.12', home: null });
       resetBanner();
       serveSignedRelease('0.2.11', Buffer.from('t'));
       startDirectWatch(data2, home, watch);
-      for (let i = 0; i < 200 && saved(data2) === null; i++) await new Promise((done) => setTimeout(done, 10));
-      expect({ data2: saved(data2), banner: currentBanner() }).toEqual({ data2: '0.2.11', banner: null });
+      await vi.waitFor(() => { expect(saved(data2)).not.toBeNull(); expect(currentBanner()).not.toBeNull(); }, { timeout: 2500, interval: 10 });
+      const same = currentBanner();
+      expect({ data2: saved(data2), banner: same && { running: same.running, available: same.available } }).toEqual({ data2: '0.2.11', banner: { running: '0.2.11', available: '0.2.11' } });
       fs.rmSync(path.join(app, 'VERSION'));
       seen.length = 0;
       startDirectWatch(data, home, watch);
@@ -289,7 +299,7 @@ describe('#30 L5c: the direct install update', () => {
     }
     const main = fs.readFileSync('src/cli/main.tsx', 'utf8');
     const kind = main.indexOf('const kind = runningInstallKind();');
-    const direct = main.indexOf("if (kind === 'direct') return (await import('../core/direct-download')).startDirectWatch(dataDir, os.homedir(), startUpdateWatch);");
+    const direct = main.indexOf("if (kind === 'direct' || kind === 'binary') return (await import('../core/direct-download')).startDirectWatch(dataDir, os.homedir(), startUpdateWatch);");
     const clone = main.indexOf('startUpdateWatch({ version: VERSION, home: os.homedir(), env: process.env, stateDir, run: homepageGuard() });');
     expect({ kind: kind > 0, direct: direct > kind, clone: clone > direct }).toEqual({ kind: true, direct: true, clone: true });
   });
@@ -304,6 +314,25 @@ describe('#30 L5c: the direct install update', () => {
     fs.symlinkSync(path.join(home, '.local', 'share'), path.join(linked, '.local', 'share'));
     const viaLink = installedBuild(path.join(linked, '.local', 'share', 'snote-app', 'app', 'cli.js'), linked);
     expect({ odd, saved: fs.existsSync(path.join(home, DIRECT_CHECK_FILE)), unsaved, viaLink }).toEqual({ odd: null, saved: false, unsaved: { version: '0.2.12' }, viaLink: { appDir: fs.realpathSync(app), version: '0.2.11' } });
+  });
+
+  it('12: WHEN the running snote is a compiled program in the direct app folder (argv[1] `/$bunfs/root/snote`, execPath `<app>/snote`) and no entry is passed THEN the hand-off finds the build (version `0.2.11`, keys and update-helper in that folder) and starts the helper (code 0), and startDirectWatch starts the watch with `0.2.11` (#1081)', async () => {
+    fs.writeFileSync(path.join(app, 'snote'), '');
+    const bytes = Buffer.from('verified tarball bytes');
+    const calls: Call[] = [];
+    const seen: unknown[] = [];
+    const watched: string[] = [];
+    const saved = { argv1: process.argv[1], execPath: process.execPath };
+    process.argv[1] = '/$bunfs/root/snote';
+    process.execPath = path.join(app, 'snote');
+    try {
+      const r = await startDirectHandOff({ home, env: { HOME: home }, run: fakeSpawn(calls), download: okDownload(bytes, seen) });
+      startDirectWatch(path.join(home, 'data'), home, ((o: { version: string }) => (watched.push(o.version), () => {})) as never);
+      expect({ r, seen, helper: calls.map((c) => c.cmd), watched }).toEqual({ r: { code: 0, line: '' }, seen: [{ runningVersion: '0.2.11', allowedSignersPath: path.join(fs.realpathSync(app), 'allowed_signers') }], helper: [path.join(fs.realpathSync(app), 'update-helper')], watched: ['0.2.11'] });
+    } finally {
+      process.argv[1] = saved.argv1 as string;
+      process.execPath = saved.execPath;
+    }
   });
 
   it('11: WHEN update-helper is a regular file in the build that this user cannot run (mode 0600) THEN the direct hand-off returns code 1 with the not-started line, logs no download line, downloads nothing and starts nothing; WHEN the helper can be run but does not start (a missing interpreter, or the starter throws) THEN, after the download, it returns that same line, not the download line', async () => {
@@ -344,5 +373,118 @@ describe('#30 L5c: the direct install update', () => {
     fs.writeFileSync(path.join(app, 'VERSION'), '0.2.11\n');
     const five = await directNewest({ dataDir: home, build: installedBuild(entry(), home)!, now: () => NOW, list: async () => ({ version: '0.3.0.1.2' }) });
     expect({ five, written: fs.existsSync(file) }).toEqual({ five: null, written: false });
+  });
+
+  it('12: WHEN tests 8 and 9 of this file are read THEN neither contains `for (let i = 0; i < 200 &&` and together they hold exactly three `vi.waitFor(` calls', () => {
+    const src = fs.readFileSync('test/core/direct-update.test.ts', 'utf8');
+    const blocks = src.split(/\n  it\('/).filter((b) => b.startsWith('8:') || b.startsWith('9:'));
+    const text = blocks.join('\n');
+    expect({ n: blocks.length, sleep: text.includes('for (let i = 0; i < 200 &&'), waits: (text.match(/vi\.waitFor\(/g) || []).length }).toEqual({ n: 2, sleep: false, waits: 3 });
+  });
+
+  it('13: WHEN the compiled program (kind `binary`) sees a signed list of its own version `0.2.11` THEN no banner shows, and a signed `0.2.10` shows none for the Node bridge either; WHEN startHandOff runs for kind `binary` THEN the download may not take the same version, and for kind `direct` (the bridge) it may (#1086)', async () => {
+    fs.writeFileSync(path.join(app, 'snote'), '');
+    const stops: Array<() => void> = [];
+    const watch = ((o: Parameters<typeof startUpdateWatch>[0]) => (stops.push(startUpdateWatch({ ...o, schedule: () => () => {} })), () => {})) as typeof startUpdateWatch;
+    const saved = (d: string): unknown => (fs.existsSync(path.join(d, DIRECT_CHECK_FILE)) ? JSON.parse(fs.readFileSync(path.join(d, DIRECT_CHECK_FILE), 'utf8')).version : null);
+    const keep = { argv1: process.argv[1], execPath: process.execPath };
+    const bytes = Buffer.from('verified tarball bytes');
+    const calls: Call[] = [];
+    try {
+      process.argv[1] = '/$bunfs/root/snote';
+      process.execPath = path.join(app, 'snote');
+      serveSignedRelease('0.2.11', Buffer.from('t'));
+      const d1 = path.join(home, 'd1');
+      fs.mkdirSync(d1);
+      startDirectWatch(d1, home, watch);
+      await vi.waitFor(() => { expect(saved(d1)).not.toBeNull(); expect(runningIsNewestRelease()).toBe(true); }, { timeout: 2500, interval: 10 });
+      const program = { saved: saved(d1), banner: currentBanner() };
+      process.argv[1] = entry();
+      process.execPath = keep.execPath;
+      resetBanner();
+      serveSignedRelease('0.2.10', Buffer.from('t'));
+      const d2 = path.join(home, 'd2');
+      fs.mkdirSync(d2);
+      startDirectWatch(d2, home, watch);
+      await vi.waitFor(() => { expect(saved(d2)).not.toBeNull(); expect(runningIsNewestRelease()).toBe(true); }, { timeout: 2500, interval: 10 });
+      const older = { saved: saved(d2), banner: currentBanner() };
+      const routes = { binary: [] as unknown[], direct: [] as unknown[] };
+      for (const kind of ['binary', 'direct'] as const) {
+        serveSignedRelease('0.2.11', bytes);
+        const r = await startHandOff({ kind, saved: true, home, env: {}, run: fakeSpawn(calls) });
+        routes[kind].push(r);
+      }
+      expect({ program, older, routes }).toEqual({
+        program: { saved: '0.2.11', banner: null },
+        older: { saved: '0.2.10', banner: null },
+        routes: { binary: [{ code: 1, line: FAILED }], direct: [{ code: 0, line: '' }] },
+      });
+    } finally {
+      process.argv[1] = keep.argv1 as string;
+      process.execPath = keep.execPath;
+      for (const stop of stops) stop();
+    }
+  });
+
+  it('14: WHEN process.arch is arm64 and a fresh direct-release-check.json holds 0.2.12 THEN directNewest is null and the list seam is not called', async () => {
+    Object.defineProperty(process, 'arch', { value: 'arm64', configurable: true });
+    const build = installedBuild(entry(), home)!;
+    const file = path.join(home, DIRECT_CHECK_FILE);
+    fs.writeFileSync(file, JSON.stringify({ checkedAt: NOW - 1000, version: '0.2.12' }));
+    const asked: unknown[] = [];
+    const got = await directNewest({ dataDir: home, build, now: () => NOW, list: async (o) => (asked.push(o), { version: '0.2.13' }) });
+    expect({ got, asked, saved: readSavedCheck(file, NOW) }).toEqual({ got: null, asked: [], saved: '0.2.12' });
+  });
+
+  it('15: (#1045) WHEN update-helper starts and closes stdin (real EPIPE, fake EPIPE, sync stdin throw, or missing stdin) THEN startDirectHandOff returns code 1 with the fixed printable-ASCII hand-off failure line (not download failed, no path/error leak) and unrefs once; a spawn ENOENT with a large payload still returns the not-started line', async () => {
+    const helper = path.join(app, 'update-helper');
+    const calls: Call[] = [];
+    const bytes = Buffer.from('verified tarball bytes');
+    const fakeEpipe = await startDirectHandOff({ home, env: {}, entry: entry(), run: fakeSpawn(calls, true), download: okDownload(bytes) });
+    expect(fakeEpipe).toEqual({ code: 1, line: HANDOFF_FAILED });
+    expect(calls.map((c) => c.unrefs)).toEqual([1]);
+    expect(HANDOFF_FAILED).toMatch(/^[\x20-\x7e]+$/);
+    expect(HANDOFF_FAILED.toLowerCase()).not.toContain('download');
+    expect(HANDOFF_FAILED).not.toContain(home);
+    expect(HANDOFF_FAILED).not.toContain('EPIPE');
+    expect(HANDOFF_FAILED).not.toBe(FAILED);
+    expect(HANDOFF_FAILED).not.toBe(NOT_STARTED);
+
+    // Real spawn: helper starts and immediately closes fd 0; a 2 MiB payload exceeds OS pipe buffers on both macOS and Linux, triggering deterministic EPIPE.
+    fs.writeFileSync(helper, '#!/bin/sh\nexec 0<&-\nexit 0\n', { mode: 0o700 });
+    const large = Buffer.alloc(2 * 1024 * 1024, 0x61);
+    const realEpipe = await startDirectHandOff({ home, env: { PATH: '/usr/bin:/bin' }, entry: entry(), run: spawn, download: okDownload(large) });
+    expect(realEpipe).toEqual({ code: 1, line: HANDOFF_FAILED });
+
+    // Edge cases after helper started: synchronous throw in stdin.end, error emitted on stdin without invoking end callback, and null stdin.
+    let syncUnrefs = 0;
+    const syncThrowRun = (() => Object.assign(new EventEmitter(), {
+      stdin: Object.assign(new EventEmitter(), {
+        end() { throw new Error(`write EPIPE ${home}/secret`); },
+      }),
+      unref: () => void (syncUnrefs += 1),
+    })) as never;
+    const syncThrown = await startDirectHandOff({ home, env: {}, entry: entry(), run: syncThrowRun, download: okDownload(bytes) });
+    expect({ syncThrown, syncUnrefs }).toEqual({ syncThrown: { code: 1, line: HANDOFF_FAILED }, syncUnrefs: 1 });
+
+    let emitUnrefs = 0;
+    const emitOnlyRun = (() => Object.assign(new EventEmitter(), {
+      stdin: Object.assign(new EventEmitter(), {
+        end() { queueMicrotask(() => this.emit('error', Object.assign(new Error('EPIPE'), { code: 'EPIPE' }))); },
+      }),
+      unref: () => void (emitUnrefs += 1),
+    })) as never;
+    const emitOnly = await startDirectHandOff({ home, env: {}, entry: entry(), run: emitOnlyRun, download: okDownload(bytes) });
+    expect({ emitOnly, emitUnrefs }).toEqual({ emitOnly: { code: 1, line: HANDOFF_FAILED }, emitUnrefs: 1 });
+
+    let nullUnrefs = 0;
+    const nullStdinRun = (() => Object.assign(new EventEmitter(), { stdin: null, unref: () => void (nullUnrefs += 1) })) as never;
+    const nullStdin = await startDirectHandOff({ home, env: {}, entry: entry(), run: nullStdinRun, download: okDownload(bytes) });
+    expect({ nullStdin, nullUnrefs }).toEqual({ nullStdin: { code: 1, line: HANDOFF_FAILED }, nullUnrefs: 1 });
+
+    // Spawn failure (missing interpreter) with a large payload must still classify as NOT_STARTED, never HANDOFF_FAILED.
+    fs.writeFileSync(helper, '#!/nonexistent/interpreter\nexit 0\n', { mode: 0o700 });
+    const badInterpLarge = await startDirectHandOff({ home, env: {}, entry: entry(), run: spawn, download: okDownload(large) });
+    expect(badInterpLarge).toEqual({ code: 1, line: NOT_STARTED });
   });
 });

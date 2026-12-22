@@ -14,6 +14,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { accountStore } from '../../src/cli/main';
@@ -22,8 +23,9 @@ import { pendingCount } from '../../src/core/simperium-reducer';
 import { saveInlineEdit } from '../../src/tui/app-actions';
 import { FakeSimperiumServer } from '../fake-simperium/server';
 
-const fail = vi.hoisted(() => ({ step: '' }));
+const fail = vi.hoisted(() => ({ step: '', ran: [] as string[] }));
 const boom = (step: string): void => {
+  fail.ran.push(step);
   if (fail.step === step) throw new Error(`STEP-FAILED ${step}`);
 };
 // One wrapper per start step: the real function runs unless that step is the one made to throw.
@@ -32,7 +34,7 @@ vi.mock('../../src/core/unsynced', async (o) => { const r = await o<typeof impor
 vi.mock('../../src/core/store', async (o) => { const r = await o<typeof import('../../src/core/store')>(); return { ...r, makeStore: (...a: Parameters<typeof r.makeStore>) => (boom('makeStore'), r.makeStore(...a)) }; });
 vi.mock('../../src/core/own-echoes', async (o) => { const r = await o<typeof import('../../src/core/own-echoes')>(); return { ...r, trackOwnEchoes: (...a: Parameters<typeof r.trackOwnEchoes>) => (boom('trackOwnEchoes'), r.trackOwnEchoes(...a)) }; });
 vi.mock('../../src/core/persistence', async (o) => { const r = await o<typeof import('../../src/core/persistence')>(); return { ...r, persistOnChange: (...a: Parameters<typeof r.persistOnChange>) => (boom('persistOnChange'), r.persistOnChange(...a)) }; });
-vi.mock('../../src/core/editor-drafts', async (o) => { const r = await o<typeof import('../../src/core/editor-drafts')>(); return { ...r, setDraftsDir: (...a: Parameters<typeof r.setDraftsDir>) => (boom('setDraftsDir'), r.setDraftsDir(...a)) }; });
+vi.mock('../../src/core/drafts-dir', async (o) => { const r = await o<typeof import('../../src/core/drafts-dir')>(); return { ...r, setDraftsDir: (...a: Parameters<typeof r.setDraftsDir>) => (boom('setDraftsDir'), r.setDraftsDir(...a)) }; });
 vi.mock('../../src/core/new-request', async (o) => { const r = await o<typeof import('../../src/core/new-request')>(); return { ...r, watchNewRequests: (...a: Parameters<typeof r.watchNewRequests>) => (boom(a[2]?.file === undefined ? 'watchNewRequests' : 'updateAskWatch'), r.watchNewRequests(...a)) }; });
 vi.mock('../../src/core/ghost-restore', async (o) => { const r = await o<typeof import('../../src/core/ghost-restore')>(); return { ...r, restoreNotesFromGhosts: (...a: Parameters<typeof r.restoreNotesFromGhosts>) => (boom('restoreNotesFromGhosts'), r.restoreNotesFromGhosts(...a)) }; });
 vi.mock('../../src/core/tombstones', async (o) => { const r = await o<typeof import('../../src/core/tombstones')>(); return { ...r, trackDeletions: (...a: Parameters<typeof r.trackDeletions>) => (boom('trackDeletions'), r.trackDeletions(...a)) }; });
@@ -99,6 +101,7 @@ describe('#1135 every exit stops what a sign-in started', () => {
     server = new FakeSimperiumServer();
     await server.start();
     fail.step = '';
+    fail.ran = [];
   });
 
   afterEach(() => {
@@ -197,4 +200,20 @@ describe('#1135 every exit stops what a sign-in started', () => {
     vi.useRealTimers();
     expect(() => signInAgain()).not.toThrow();
   }, 12000);
+
+  it('4: (#1371) WHEN a sign-in completes THEN the wrapped start steps that ran are STEPS in that order, and src/cli/main.tsx calls each (updateAskWatch as the second watchNewRequests)', () => {
+    const b = signIn();
+    expect(fail.ran).toEqual(STEPS);
+    b.stopSaving();
+    endSyncClient(b.store);
+    const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/cli/main.tsx'), 'utf8');
+    const start = src.slice(src.indexOf('export function buildStore'), src.indexOf('export function accountStore'));
+    const account = src.slice(src.indexOf('export function accountStore'), src.indexOf('function stateDir'));
+    for (const name of STEPS) {
+      const n = name === 'updateAskWatch' ? 'watchNewRequests' : name;
+      const body = name === 'recordAccountId' ? account : start;
+      expect(body, name).toContain(`${n}(`);
+    }
+    expect([...start.matchAll(/\bwatchNewRequests\s*\(/g)].length).toBe(2);
+  });
 });

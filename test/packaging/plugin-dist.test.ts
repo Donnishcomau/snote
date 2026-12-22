@@ -124,4 +124,16 @@ describe('buildPluginDist output', () => {
       expect(sums).toContain(`${createHash('sha256').update(root).digest('hex')}  ${name}`);
     }
   });
+
+  it('8: WHEN buildPluginDist has built into a temp directory THEN `BUILD` holds the 64 lowercase hex sha256 of `cli.js` followed by `\\n`, has mode `0644`, and is listed in `SHA256SUMS`', () => {
+    const buildPath = join(dirA, 'BUILD');
+    expect(existsSync(buildPath)).toBe(true);
+    const cliHash = createHash('sha256').update(readFileSync(join(dirA, 'cli.js'))).digest('hex');
+    const buildText = readFileSync(buildPath, 'utf8');
+    expect(buildText).toBe(`${cliHash}\n`);
+    expect(buildText).toMatch(/^[0-9a-f]{64}\n$/);
+    expect(statSync(buildPath).mode & 0o777).toBe(0o644);
+    const sums = readFileSync(join(dirA, 'SHA256SUMS'), 'utf8').split('\n');
+    expect(sums).toContain(`${createHash('sha256').update(buildText).digest('hex')}  BUILD`);
+  });
 });

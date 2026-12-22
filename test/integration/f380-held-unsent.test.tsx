@@ -30,7 +30,7 @@ const BASE = 'line1\nline2';
 const OFF = 'line1\nline2\nOFF';
 const OFFLINE_URL = 'ws://127.0.0.1:9';
 const UNSENT = '1 change not sent yet: it is kept on this computer and sent the next time snote starts';
-const TYPED = "log out: 1 unsynced change will be deleted. Please type 'logout' to confirm";
+const TYPED = "log out: 1 unsent change will be deleted. Please type 'logout' to confirm";
 
 type Built = ReturnType<typeof buildStore>;
 const open: Built[] = [];

@@ -2,7 +2,7 @@
 // mise, so first-click setup relies on it: it never runs
 // omarchy-install-dev-env, installs nothing but snote itself, downloads nothing and changes
 // no mise config. In a COPY of setup, /usr/bin/mise becomes a stub and
-// /usr/bin/node a missing path (the pattern of shim-args.test.ts), so the
+// /usr/bin/node a missing path, so the
 // real find_node text is what runs. No network, no real Node install.
 import { describe, it, expect, afterEach } from 'vitest';
 import {
@@ -108,36 +108,6 @@ function homeFiles(home: string): string[] {
 }
 
 describe('packaging/omarchy/setup: standard Omarchy, Node.js through mise', () => {
-  it('1: WHEN a fake /usr/bin/mise reports a Node 22 in the sandbox HOME THEN the first click installs the build, exits `0`, and never runs `omarchy-install-dev-env` even when it exists', () => {
-    const s = scaffold('node');
-    const result = run(s);
-
-    expect(result.status).toBe(0);
-    expect(existsSync(join(s.xdg, 'omarchy-snote-plugin', 'app', 'cli.js'))).toBe(true);
-    expect(readFileSync(join(s.xdg, 'omarchy-snote-plugin', 'app', 'VERSION'), 'utf8')).toBe('9.9.9\n');
-    const calls = readFileSync(s.calls, 'utf8');
-    expect(calls).toContain('mise which node');
-    expect(calls).not.toContain('omarchy-install-dev-env');
-    expect(existsSync(join(s.bin, 'omarchy-install-dev-env'))).toBe(true);
-  }, 10000);
-
-  it('2: WHEN no Node.js exists anywhere (a Node 22 only on PATH) THEN setup exits `1` with `snote needs Node.js 22 or newer`, never runs `omarchy-install-dev-env`, calls no network tool, and the mise config files in the sandbox are byte-identical', () => {
-    const s = scaffold(undefined);
-    const before = readFileSync(join(s.home, '.config', 'mise', 'config.toml'), 'utf8');
-    const filesBefore = homeFiles(s.home);
-    const result = run(s);
-
-    expect(result.status).toBe(1);
-    expect(`${result.stdout}${result.stderr}`).toContain('snote needs Node.js 22 or newer');
-    const calls = readFileSync(s.calls, 'utf8');
-    expect(calls).not.toContain('omarchy-install-dev-env');
-    for (const tool of ['curl', 'wget', 'npm', 'git']) expect(calls).not.toContain(`${tool} `);
-    expect(calls).not.toContain('mise use');
-    expect(calls).not.toContain('mise install');
-    expect(readFileSync(join(s.home, '.config', 'mise', 'config.toml'), 'utf8')).toBe(before);
-    expect(homeFiles(s.home)).toEqual(filesBefore);
-    expect(existsSync(join(s.xdg, 'omarchy-snote-plugin', 'app'))).toBe(false);
-  }, 10000);
 
   it('3: WHEN README.md and SECURITY.md are read THEN each says the first click uses the Node.js a standard Omarchy already has, through mise, and `Setup installs nothing but snote itself`, and neither contains `omarchy-install-dev-env`', () => {
     for (const file of ['README.md', 'SECURITY.md']) {

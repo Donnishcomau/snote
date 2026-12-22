@@ -3,6 +3,44 @@
 All notable changes to snote are documented here. Versions follow [Semantic
 Versioning](https://semver.org/).
 
+## 0.2.16
+
+This release brings faster startup and terminal rendering, adds
+`snote --update` to show the right upgrade command for how snote was
+installed, and prepares signed standalone program packaging and
+installer hardening across direct, Omarchy and Homebrew installs.
+Your notes, in the app and on the server, are not changed by the
+upgrade.
+
+### Added
+
+- `snote --update` prints update instructions tailored to your install
+  type (Omarchy plugin, direct install, Homebrew or system package).
+- `plugin-dist` now ships a `BUILD` identity file holding the SHA-256
+  digest of `cli.js`, recorded in `SHA256SUMS`.
+
+### Performance
+
+- Faster startup and `--help` exit by deferring `USAGE` text and
+  `Intl.Segmenter` loading until needed, with a fast path for narrow
+  characters.
+- Smoother terminal updates through cached app state snapshots,
+  memoised note list and preview panes, O(1) list boundaries, and
+  trimmed store dispatch on incoming sync frames.
+- Faster tag hashing, note search, sorting, terminal sanitisation,
+  inline markdown rendering, single-pass state loading and
+  replacer-free state saves.
+
+### Packaging and security
+
+- Signed per-target standalone program builds (`.tar.xz` for Linux
+  x86_64 and macOS Apple silicon) with reproducible build records and
+  provenance checks.
+- Direct installer, in-app updater, Omarchy plugin setup, Omarchy
+  package recipe and Homebrew formula now route through signed
+  program tarballs and scrub `BUN_*` environment variables before
+  launching snote.
+
 ## 0.2.15
 
 This is a security fix release. An oversize deletion queue is kept

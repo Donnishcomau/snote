@@ -637,7 +637,12 @@ describe('hostile layer 2 bytes on the wire', () => {
       ...(await importOriginal<typeof import('../../src/core/sanitize')>()),
       sanitizeForTerminal: (text: string) => text,
     }));
-    return (await import('../../src/tui/App')).App;
+    const { App: RawApp } = await import('../../src/tui/App');
+    // Preload the lazy Help chunk in this module graph so App's mount-time
+    // `void import('./Help')` cannot settle after `finally { vi.resetModules() }`
+    // against a fresh ink-host whose `ink` is still undefined (test 25 flake).
+    await import('../../src/tui/Help');
+    return RawApp;
   }
   interface PlainOptions {
     runEditor?: (initial: string) => Promise<string | null>;

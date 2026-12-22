@@ -35,7 +35,7 @@ describe('README Known issues and the inline new-note editor setting', () => {
       'If snote is killed (not quit) within about 150 ms of saving with `:w` while the editor is open, the note can appear twice at the next start. Both copies keep your text; nothing is lost. A normal quit is not affected.',
       'An editor that passes the file to a window that is already open is not watched for `:w`, and snote saves nothing from it. Set `SNOTE_EDITOR` to a command that waits: `code --wait`, `codium --wait`, `subl -w` or `gvim -f`.',
       'Rare restart cases can still double or lose a change. After a restart that downloads every note again, an edit can appear twice: the text is doubled, not lost. In rare timing cases, an edit made around a restart can be lost. In an unusual case, an untouched line can still be dropped when another device moved a line that you deleted offline. After a restart, check recent edits in History (`h`).',
-      "With no kernel lock (macOS without Homebrew's `flock`, a Linux without util-linux, or a data folder on a network drive), two copies of snote started at the same moment can both run. Run one snote at a time on a data folder.",
+      'On a network drive (NFS), two copies of snote started from different hosts have not been proved against the portable lock yet (follow-up in 0.3.0). Run one snote at a time on a shared network data folder.',
       'Two devices adding text to one note within about a second once produced a garbled note on the real service. It has not been seen again.',
       "Each release's known issues, and what it fixed, are listed in `CHANGELOG.md`.",
     ]);

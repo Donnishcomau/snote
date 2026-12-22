@@ -1,3 +1,4 @@
+import { activeAccount, setActiveAccountRef } from './active-account';
 import { defaultDataDir, keptElsewhereCount } from './token';
 
 // the data root main() resolved (`--data-dir`, else defaultDataDir()).
@@ -12,12 +13,12 @@ export function setDataRoot(dir: string | null): void {
 
 // F237b: the signed-in account (set by Root), so the logout warning can count
 // what the OTHER accounts' folders keep. null = no account known (0 kept).
-let account: { root: string; ownFolder: string } | null = null;
-export function setActiveAccount(root: string, ownFolder: string): void {
-  account = { root, ownFolder };
+export function setActiveAccount(root: string | null, ownFolder = ''): void {
+  setActiveAccountRef(root, ownFolder);
 }
 export function keptElsewhere(): number {
-  return account === null ? 0 : keptElsewhereCount(account.root, account.ownFolder);
+  const acct = activeAccount();
+  return acct === null ? 0 : keptElsewhereCount(acct.root, acct.ownFolder);
 }
 
 export function dataRoot(): string {

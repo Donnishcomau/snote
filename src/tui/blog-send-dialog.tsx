@@ -1,10 +1,11 @@
-import { Box, Text } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
 import React from 'react';
 
 import { DEFAULT_BLOG_ORIGIN } from '../core/blog-origin';
 import { dataRoot } from '../core/data-root';
 import { Prompt } from './Prompt';
 import type { BlogPhase } from './blog-send-ask';
+const { Box, Text } = ink;
 
 const SEND_QUESTION = 'Send this note to your blog as a draft?';
 const RESEND_QUESTION = 'Already sent as a draft. Send again as a new draft?';

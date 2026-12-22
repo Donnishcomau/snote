@@ -10,11 +10,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { isolateGitEnv } from './helpers/git-isolation';
 import { RUN_ID_ENV, removeIfOwned, trackMkdtemp } from './helpers/tmp-leak';
-import { Box, Text, useInput, useIsScreenReaderEnabled } from 'ink';
+import { Box, Text, useInput, useIsScreenReaderEnabled, useStdin } from 'ink';
 import { setInk } from '../src/tui/ink-host';
+import { setExtraInk } from '../src/tui/ink-extra';
+import { useReadGate } from '../src/tui/read-gate';
 
-// #819: a test that renders Help without App gets the Ink parts App hands over (test/cli/bundle-help-chunk.test.ts pins App's call)
+// #819: a test that renders Help/Login/Confirm without App/Root gets the Ink parts they hand over
 setInk({ Box, Text, useInput, useIsScreenReaderEnabled });
+setExtraInk({ useStdin, useReadGate });
 
 // #310: the run id (set by test/global-leak-guard.ts) sits in every dir name, so the guard can tell this run's dirs from another run's.
 const runTag = process.env[RUN_ID_ENV] ? process.env[RUN_ID_ENV] + '-' : '';

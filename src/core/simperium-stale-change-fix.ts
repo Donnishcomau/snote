@@ -35,7 +35,82 @@ type Channel = {
 };
 // OMARCHY: boundary cast (the bucket's object store; the note bucket's get answers at once)
 type Live = { get?(id: string, cb: (e: unknown, o?: { data?: Obj }) => void): unknown };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const SURROGATE_RE = /[\ud800-\udfff]/;
+function jsonStrLen(s: string): number {
+  const n = s.length;
+  let extra = 2;
+  for (let i = 0; i < n; i++) {
+    const c = s.charCodeAt(i);
+    if (c > 0x5c) {
+      if (c < 0xd800 || c > 0xdfff) continue;
+      if (c <= 0xdbff && i + 1 < n && s.charCodeAt(i + 1) >= 0xdc00 && s.charCodeAt(i + 1) <= 0xdfff) { i++; continue; }
+      extra += 5;
+    } else if (c >= 0x20) { if (c === 0x22 || c === 0x5c) extra++; }
+    else extra += c === 10 || c === 9 || c === 13 || c === 8 || c === 12 ? 1 : 5;
+  }
+  return n + extra;
+}
+function intLen(n: number): number {
+  let l = 1;
+  if (n < 0) { l = 2; n = -n; }
+  if (n >= 1e8) { l += 8; n = Math.floor(n / 1e8); }
+  if (n >= 1e4) { l += 4; n = Math.floor(n / 1e4); }
+  if (n >= 1e2) { l += 2; n = Math.floor(n / 1e2); }
+  return n >= 10 ? l + 1 : l;
+}
+// Allocation-free conservative estimator for JSON.stringify(v).length (proof: test/core/simperium-stale-change-fix-bounds.test.ts).
+export function estimateJsonLength(v: unknown, depth = 0, noEsc = false): number {
+  if (depth > 32) return Infinity;
+  if (v === null) return 4;
+  const t = typeof v;
+  if (t === 'string') return noEsc ? (v as string).length + 2 : jsonStrLen(v as string);
+  if (t === 'number') return Number.isFinite(v) ? (Number.isSafeInteger(v) ? intLen(v as number) : 25) : 4;
+  if (t === 'boolean') return v ? 4 : 5;
+  if (t !== 'object' || typeof (v as Obj).toJSON === 'function' || boxed(v)) return Infinity;
+  if (Array.isArray(v)) {
+    let total = v.length ? v.length + 1 : 2;
+    for (let i = 0; i < v.length; i++) {
+      const e = v[i], et = typeof e;
+      total += e === undefined || et === 'function' || et === 'symbol' ? 4 : estimateJsonLength(e, depth + 1, noEsc);
+      if (total === Infinity) return Infinity;
+    }
+    return total;
+  }
+  const o = v as Obj;
+  let total = 2, n = 0;
+  for (const k in o) {
+    if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+    const val = o[k], vt = typeof val;
+    if (val === undefined || vt === 'function' || vt === 'symbol') continue;
+    if (n++) total++;
+    total += (noEsc ? k.length + 2 : jsonStrLen(k)) + 1 + estimateJsonLength(val, depth + 1, noEsc);
+    if (total === Infinity) return Infinity;
+  }
+  return total;
+}
+const prim = (v: unknown) => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v));
+const boxed = (v: unknown) => v instanceof Number || v instanceof Boolean || v instanceof String;
+const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true;
+  if (prim(a) && prim(b)) return false;
+  if (a && b && typeof a === 'object' && typeof b === 'object' && typeof (a as Obj).toJSON !== 'function' && typeof (b as Obj).toJSON !== 'function' && !boxed(a) && !boxed(b)) {
+    if (Array.isArray(a) || Array.isArray(b)) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return prim(a[i]) && prim(b[i]) ? false : JSON.stringify(a) === JSON.stringify(b);
+      return true;
+    }
+    const ao = a as Obj, bo = b as Obj, ka = Object.keys(ao), kb = Object.keys(bo);
+    if (ka.length === kb.length) {
+      for (let i = 0; i < ka.length; i++) {
+        const k = ka[i];
+        if (k !== kb[i]) return JSON.stringify(a) === JSON.stringify(b);
+        if (ao[k] !== bo[k]) return prim(ao[k]) && prim(bo[k]) ? false : JSON.stringify(a) === JSON.stringify(b);
+      }
+      return true;
+    }
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
+};
 const empty = (d: unknown) => !d || Object.keys(d).length === 0;
 
 export function installStaleChangeFix(client: unknown): void {
@@ -68,6 +143,7 @@ function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
       for (const [k, l] of records) if (now - l[0].at > 60000) while (records.has(k)) take(k);
     }
     try {
+      const noEscapes = frame.indexOf('\\') === -1 && !SURROGATE_RE.test(frame);
       for (const c of JSON.parse(frame) as Change[]) {
         // F670b: the diff the server acknowledged for our send (read at 'acknowledge' below); none at all means the
         // server's transform kept no field of it (jsondiff returns undefined when no key of the send is in its patch)
@@ -78,7 +154,8 @@ function install(ch: Channel, live: Live | undefined, isNote: boolean): void {
         const k = c.id + '.' + c.sv;
         const l = records.get(k) ?? [];
         if (l.length > 63) continue;
-        const b = JSON.stringify(c).length;
+        const est = estimateJsonLength(c, 0, noEscapes);
+        const b = est > 4194304 || h.b + est > 4194304 ? JSON.stringify(c).length : est;
         if (!l.length) records.set(k, l);
         l.push({ c, at: now, b });
         h.n++;

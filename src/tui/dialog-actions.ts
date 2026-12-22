@@ -14,7 +14,7 @@ interface TagDialogState {
 
 type Setter<T> = (v: T) => void;
 
-/** F237b: what the user's own logout deletes: `n` unsynced changes here, `m` kept for other accounts. */
+/** F237b: what the user's own logout deletes: `n` unsent changes here, `m` kept for other accounts. */
 export const logoutWarning = (n: number, m: number): string =>
   `${unsyncedChanges(n)}${m > 0 ? ` (${m} more kept for other accounts)` : ''} will be deleted.`;
 

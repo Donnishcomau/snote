@@ -98,11 +98,10 @@ export class FileGhostStore<U> implements GhostStore<U> {
     const file: GhostFile = {
       version: 1,
       cv: this.cv,
-      ghosts: Array.from(this.ghosts.values()).map((g) => ({
-        key: g.key,
-        version: g.version,
-        data: g.data,
-      })),
+      // Every entry stored in this.ghosts is constructed here (constructor / put)
+      // with the exact `{ key, version, data }` shape, so serialize directly
+      // without cloning each entry.
+      ghosts: Array.from(this.ghosts.values()),
     };
     this.before?.(); // #1127: state.json first (#657b); a throw here leaves this file as it was
     secureWriteFileSync(this.filePath, JSON.stringify(file));
@@ -110,12 +109,12 @@ export class FileGhostStore<U> implements GhostStore<U> {
   }
 
   /**
-   * #1127: while `before` is set, it runs ahead of every write of this file, and a change version
-   * set within 100 ms of the last write shares one delayed write with the puts, as a put does. A chain of
-   * catch-up changes to a held note then costs one state.json and one ghost write per 100 ms, not one each
-   * per change. The pair on disk only moves forward together (state first, then ghosts with their cv in one
-   * file), so a stop inside the window restarts from the last pair and the catch-up brings the rest again.
-   * proof: test/integration/change-frame-cost-saves.test.ts
+   * #1127: while `before` is set, it runs ahead of every write of this file. #1155: a change version
+   * set within 100 ms of the last write shares one delayed write with the puts whether or not the gate is
+   * set. A chain of catch-up changes then costs one ghost write per 100 ms, not one each per change. The
+   * pair on disk only moves forward together (ghosts with their cv in one file), so a stop inside the window
+   * restarts from the last pair and the catch-up brings the rest again.
+   * proof: test/integration/change-frame-cost-saves.test.ts, test/core/ghost-store-batch.test.ts tests 2, 7 and 8
    */
   gate(before: (() => void) | null): void {
     this.before = before;
@@ -167,11 +166,12 @@ export class FileGhostStore<U> implements GhostStore<U> {
 
   setChangeVersion(version: string): Promise<void> {
     this.cv = version;
-    // cv always writes at once: a ghost lost while the saved
-    // change version is older is harmless, but a stale cv is not.
-    // #1127: except while the hand-off gate is set (gate()): then it goes with the next write, within 100 ms.
-    if (this.before) this.soon();
-    else this.writeNow();
+    // ghosts and cv live in one file. A delayed write therefore leaves an older
+    // pair on disk (harmless: catch-up brings the rest). A newer cv with older
+    // ghosts would skip catch-up; persist() writes no such pair. #1155: the
+    // same 100 ms window as put, not only while gate() is set ( / #1127).
+    // proof: test/core/ghost-store-batch.test.ts tests 2, 7 and 8; test/integration/change-frame-cost-saves.test.ts d
+    this.soon();
     return Promise.resolve();
   }
 
@@ -209,5 +209,9 @@ export class FileGhostStore<U> implements GhostStore<U> {
     // flush writes everything at once.
     this.writeNow();
     return Promise.resolve();
+  }
+
+  flushPending(): void {
+    if (this.timer !== null) this.writeNow();
   }
 }

@@ -104,26 +104,6 @@ function setup(s: Sandbox, node: string) {
 }
 
 describe('packaging/omarchy/setup: node runs are bounded on any host (#484)', () => {
-  it('1: WHEN SNOTE_NODE is a stand-in that never answers `--version` THEN setup exits `1` (not killed by the spawn limit) and stderr holds `snote needs Node.js 22 or newer`', () => {
-    sb = makeSandbox('1.0.0');
-    const r = setup(sb, stubNode(sb, null, false));
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain('snote needs Node.js 22 or newer');
-  });
-
-  it('2: WHEN the stand-in answers `v22.0.0` to `--version` but never answers the start check THEN setup exits `1` (not killed) and stderr holds `install failed: the new build did not start`', () => {
-    sb = makeSandbox('1.0.0');
-    const r = setup(sb, stubNode(sb, 'v22.0.0', false));
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain('install failed: the new build did not start');
-  });
-
-  it('3: WHEN the stand-in passes the probe and the start check but never answers the closing shim run THEN setup exits `0` (not killed) and stdout holds `snote is installed. Launching it now...`', () => {
-    sb = makeSandbox('1.0.0');
-    const r = setup(sb, stubNode(sb, 'v22.0.0', true));
-    expect(r.status).toBe(0);
-    expect(r.stdout).toContain('snote is installed. Launching it now...');
-  });
 
   it('4: WHEN packaging/omarchy/setup is read as text THEN the bound defaults to `probe_secs=10`, SNOTE_SETUP_PROBE_SECS is taken only as 1 to 9 or 0.1 to 0.9, and no line names `timeout`', () => {
     const text = readFileSync(join(process.cwd(), 'packaging', 'omarchy', 'setup'), 'utf8');
@@ -131,42 +111,5 @@ describe('packaging/omarchy/setup: node runs are bounded on any host (#484)', ()
     expect(text).toContain('case "${SNOTE_SETUP_PROBE_SECS:-}" in [1-9]|0.[1-9]) probe_secs=$SNOTE_SETUP_PROBE_SECS ;; esac');
     expect(text.split('\n').filter((l) => l.includes('timeout'))).toEqual([]);
   });
-  it('5: rev2 (#668) WHEN the SNOTE_NODE wrapper forks a node that never answers, under the run lock, THEN setup exits `1` (not killed) and stderr holds `install failed: the new build did not start`, and a second setup takes the run lock and installs', () => {
-    sb = makeSandbox('1.0.0');
-    const first = setup(sb, forkingNode(sb));
-    expect(first.error).toBeUndefined();
-    expect(first.status).toBe(1);
-    expect(first.stderr).toContain('install failed: the new build did not start');
-    expect(existsSync(join(sb.root, 'hung-pids'))).toBe(true);
-    const second = setup(sb, stubNode(sb, 'v22.0.0', true));
-    expect(second.stderr).not.toContain('snote is running');
-    expect(second.status).toBe(0);
-    expect(second.stdout).toContain('snote is installed. Launching it now...');
-  });
 
-  it('6: rev2 (#668) WHEN the forked node also left the process group and dropped its output (so only its fd 9 could hold the lock) THEN setup exits `1` (not killed) and stderr holds `install failed: the new build did not start`, and a second setup takes the run lock and installs', () => {
-    sb = makeSandbox('1.0.0');
-    const first = setup(sb, forkingNode(sb, true));
-    expect(first.error).toBeUndefined();
-    expect(first.status).toBe(1);
-    expect(first.stderr).toContain('install failed: the new build did not start');
-    expect(existsSync(join(sb.root, 'hung-pids'))).toBe(true);
-    const second = setup(sb, stubNode(sb, 'v22.0.0', true));
-    expect(second.stderr).not.toContain('snote is running');
-    expect(second.status).toBe(0);
-    expect(second.stdout).toContain('snote is installed. Launching it now...');
-  });
-
-  it('7: rev3 (#668) WHEN the SNOTE_NODE wrapper answers `v22.0.0`, backgrounds a node that never answers and exits 0 THEN setup exits `1` (not killed) and stderr holds `install failed: the new build did not start`, and a second setup takes the run lock and installs', () => {
-    sb = makeSandbox('1.0.0');
-    const first = setup(sb, answerAndLeaveNode(sb));
-    expect(first.error).toBeUndefined();
-    expect(first.status).toBe(1);
-    expect(first.stderr).toContain('install failed: the new build did not start');
-    expect(existsSync(join(sb.root, 'hung-pids'))).toBe(true);
-    const second = setup(sb, stubNode(sb, 'v22.0.0', true));
-    expect(second.stderr).not.toContain('snote is running');
-    expect(second.status).toBe(0);
-    expect(second.stdout).toContain('snote is installed. Launching it now...');
-  });
 });

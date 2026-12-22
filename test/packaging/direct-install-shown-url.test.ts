@@ -75,10 +75,10 @@ describe('packaging/direct/install shows the redirect URL safely (#1052)', () =>
     }
   }, 30000);
 
-  it('3: WHEN curl reports a clean https://github.com URL THEN the installer does not say `download refused` and goes on to read the checksum list (`the checksum list is not valid`: the stand-in wrote none), so the host check passed the allowed host', () => {
-    const r = run('https://github.com/Donnishcomau/snote/releases/download/v0.2.9/ASSETS.SHA256SUMS', undefined, true);
+  it('3: WHEN curl reports a clean https://github.com URL THEN the installer does not say `download refused` and goes on to check the signed programs list (#1085: `the signed list of programs could not be verified`: the stand-in wrote none), so the host check passed the allowed host', () => {
+    const r = run('https://github.com/Donnishcomau/snote/releases/download/v0.2.9/PROGRAMS.SHA256SUMS', undefined, true);
     expect(r.stderr.toString('latin1')).not.toContain('download refused');
-    expect(r.stderr.toString('latin1')).toContain('the checksum list is not valid');
+    expect(r.stderr.toString('latin1')).toContain('the signed list of programs could not be verified');
     expect(r.installed).toBe(false);
   }, 30000);
 

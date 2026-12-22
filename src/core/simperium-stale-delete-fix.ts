@@ -119,6 +119,10 @@ function installOnChannel(
   // carries it.
   const seenDuringIndex = new Set<string>();
 
+  const clearSeen = () => {
+    seenDuringIndex.clear();
+  };
+
   // Reconcile only while the channel's local queue is still paused,
   // i.e. the re-index is still running. `indexingComplete`
   // (channel.js:265-277) pauses it first and only starts it in the
@@ -130,38 +134,42 @@ function installOnChannel(
     if (!queuePaused) {
       return;
     }
-    // The index is complete: every id the server holds was seen. Local
-    // ids it never carried are notes the server deleted forever while
-    // we were offline — remove them. Notes with unsynced local work are
-    // spared: `pendingNotes` once their hand-off ran, and the hold
-    // registry while `requeueUnsynced` still has the hand-off pending
-    // (with `whenCaughtUp` the catch-up may land after `'index'`
-    // fires and dispatches nothing until it does, so `pendingNotes` is
-    // empty here and the hold is the only record); kept unsent ids
-    // too. A fresh index says nothing about any of them.
-    const { notes } = store.getState().data;
-    const { pendingNotes } = store.getState().simperium;
-    for (const id of notes.keys()) {
-      if (seenDuringIndex.has(id) || Object.hasOwn(pendingNotes, id) || isHeld(store, id) || isUnsent(store, id)) {
-        continue;
+    try {
+      // The index is complete: every id the server holds was seen. Local
+      // ids it never carried are notes the server deleted forever while
+      // we were offline — remove them. Notes with unsynced local work are
+      // spared: `pendingNotes` once their hand-off ran, and the hold
+      // registry while `requeueUnsynced` still has the hand-off pending
+      // (with `whenCaughtUp` the catch-up may land after `'index'`
+      // fires and dispatches nothing until it does, so `pendingNotes` is
+      // empty here and the hold is the only record); kept unsent ids
+      // too. A fresh index says nothing about any of them.
+      const { notes } = store.getState().data;
+      const { pendingNotes } = store.getState().simperium;
+      for (const id of notes.keys()) {
+        if (seenDuringIndex.has(id) || Object.hasOwn(pendingNotes, id) || isHeld(store, id) || isUnsent(store, id)) {
+          continue;
+        }
+        store.dispatch({
+          type: 'REMOTE_NOTE_DELETE_FOREVER',
+          noteId: id,
+        } as A.ActionType);
+        // the saved server copy must go with the note: if the
+        // ghost survived, the NEXT start's `restoreNotesFromGhosts`
+        // (src/core/ghost-restore.ts) would find a ghost with text and no
+        // note and bring the deleted note back to life. Only ids this
+        // reconcile deleted get their ghost removed; spared ids (held,
+        // pending, index-carried) keep theirs.
+        void channel.store?.remove(id);
       }
-      store.dispatch({
-        type: 'REMOTE_NOTE_DELETE_FOREVER',
-        noteId: id,
-      } as A.ActionType);
-      // the saved server copy must go with the note: if the
-      // ghost survived, the NEXT start's `restoreNotesFromGhosts`
-      // (src/core/ghost-restore.ts) would find a ghost with text and no
-      // note and bring the deleted note back to life. Only ids this
-      // reconcile deleted get their ghost removed; spared ids (held,
-      // pending, index-carried) keep theirs.
-      void channel.store?.remove(id);
+    } finally {
+      clearSeen();
     }
   };
 
   channel.on('indexingStateChange', (isIndexing: boolean) => {
     if (isIndexing) {
-      seenDuringIndex.clear();
+      clearSeen();
     }
   });
 
@@ -175,7 +183,7 @@ function installOnChannel(
     // `'index'` (channel.js:273) fires once per completed re-index,
     // after every page's `'update'` has run, and it is emitted
     // synchronously last, so the vendored listeners are already done.
-    // Diff against the snapshot taken during the run.
+    // Diff against the snapshot taken during the run, then release the set.
     reconcile(channel.isIndexing === false);
   });
 }

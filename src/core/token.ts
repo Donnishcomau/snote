@@ -252,7 +252,7 @@ export function keptCount(dir: string): number {
 
 /** The one plural rule for both notices (the forced sign-out notice and the logout warning). */
 export function unsyncedChanges(n: number): string {
-  return `${n} unsynced ${n === 1 ? 'change' : 'changes'}`;
+  return `${n} unsent ${n === 1 ? 'change' : 'changes'}`;
 }
 
 /**
@@ -262,17 +262,28 @@ export function unsyncedChanges(n: number): string {
  * something counts at least 1 (a damaged or very large file counts 0 in
  * keptCount), and an unreadable root counts 1, so the warning never says 0
  * while logout would delete kept changes (proof: test/tui/logout-warning.test.tsx).
+ * #1373: `warn` false is the server sign-out: scan per folder; a read error
+ * counts 1 unless it is EACCES (then 0), so later kept folders still count
+ * after ENAMETOOLONG and an unreadable root can take logoutNow.
  */
-export function keptElsewhereCount(root: string, ownFolder: string): number {
+export function keptElsewhereCount(root: string, ownFolder: string, warn = true): number {
   const own = path.basename(ownFolder);
   let total = 0;
+  const bad = (e: unknown): number => (warn || (e as NodeJS.ErrnoException).code !== 'EACCES' ? 1 : 0);
+  let entries: fs.Dirent[] = [];
   try {
-    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch (e) {
+    if (bad(e) === 0) return 0;
+    return Math.max(1, total);
+  }
+  for (const entry of entries) {
+    try {
       const sub = path.join(root, entry.name);
       if (entry.isDirectory() && entry.name !== own && hasKept(sub)) total += Math.max(1, keptCount(sub));
+    } catch (e) {
+      total += bad(e);
     }
-  } catch {
-    return Math.max(1, total);
   }
   return total;
 }
@@ -284,9 +295,10 @@ export function keptElsewhereCount(root: string, ownFolder: string): number {
  * account's own folder, chosen by the caller (resolveAccountDir). Nothing kept anywhere:
  * today's full logout sweep, so no cached notes stay on a signed-out machine.
  * #1057 fix 2: "anywhere" is what that sweep would delete (real sub-folders, keptElsewhereCount); a link it leaves alone does not stop it.
+ * #1373: the count is keptElsewhereCount(root, dir, false): EACCES on the root or a folder does not skip logoutNow, so `could not log out: EACCES` is shown; any other read error still counts 1.
  */
 export function signOutByServer(root: string, dir: string): string | null {
-  if (!hasKept(dir) && keptElsewhereCount(root, dir) === 0) {
+  if (!hasKept(dir) && keptElsewhereCount(root, dir, false) === 0) {
     try {
       logoutNow(root);
     } catch (e) {

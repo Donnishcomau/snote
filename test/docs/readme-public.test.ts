@@ -20,9 +20,9 @@ describe('README — public-facing sections', () => {
 
   it('2: ## Launcher exists and contains required launcher terms', () => {
     const section = extractSection(readme, 'Launcher');
-    expect(section).toContain('omarchy-tui-install');
-    expect(section).toContain('Install > TUI');
     expect(section).toContain('snote --focus-or-launch');
+    expect(section).not.toContain('omarchy-tui-install');
+    expect(section).not.toContain('Install > TUI');
     expect(section).not.toContain('omarchy-launch-or-focus');
   });
 

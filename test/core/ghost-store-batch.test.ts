@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it, expect, afterEach } from 'vitest';
@@ -48,7 +48,7 @@ describe('Ghost store: a burst of writes becomes one file write', () => {
   }
 
   afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
+    if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
   it("1: WHEN the burst has run THEN right away fresh() has k1 at version 1 and k50 at version 0 (not on disk yet); 300 ms later fresh() has k50 at version 1 and k25 with data { n: 25 }", async () => {
@@ -69,12 +69,17 @@ describe('Ghost store: a burst of writes becomes one file write', () => {
     expect((await f.get('k25')).data).toEqual({ n: 25 });
   });
 
-  it("2: WHEN the burst has run and await store.setChangeVersion('cv5') resolves THEN right away fresh() has the change version cv5 and k50 at version 1", async () => {
+  it("2: WHEN the burst has run and await store.setChangeVersion('cv5') resolves THEN right away fresh() still has the previous change version and k50 at version 0; 300 ms later fresh() has cv5 and k50 at version 1 (cv shares put's delayed write)", async () => {
     dir = mkdtempSync(join(tmpdir(), 'snote-batch-'));
     const store = new FileGhostStore<Data>(dir, 'note');
     await burst(store);
     await store.setChangeVersion('cv5');
 
+    const early = fresh();
+    expect(await early.getChangeVersion()).toBe('');
+    expect((await early.get('k50')).version).toBe(0);
+
+    await eventually(async () => (await fresh().getChangeVersion()) === 'cv5');
     const f = fresh();
     expect(await f.getChangeVersion()).toBe('cv5');
     expect((await f.get('k50')).version).toBe(1);
@@ -114,6 +119,42 @@ describe('Ghost store: a burst of writes becomes one file write', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(readdirSync(dir)).toHaveLength(0);
     expect((await store.get('k50')).version).toBe(1);
+  });
+
+  it("7: WHEN 150 ms pass after a put and await store.setChangeVersion('cv9') resolves THEN right away fresh() has cv9 (a lone change-version write is not delayed)", async () => {
+    dir = mkdtempSync(join(tmpdir(), 'snote-batch-'));
+    const store = new FileGhostStore<Data>(dir, 'note');
+    await store.put('a', 1, { n: 1 });
+    await new Promise((r) => setTimeout(r, 150));
+    await store.setChangeVersion('cv9');
+    expect(await fresh().getChangeVersion()).toBe('cv9');
+  });
+
+  it("8: WHEN the burst has run and await store.setChangeVersion('cv5') resolves and await store.flush() resolves THEN right away fresh() has cv5 and k50 at version 1 (a stop flushes the delayed cv so the next store can send it)", async () => {
+    dir = mkdtempSync(join(tmpdir(), 'snote-batch-'));
+    const store = new FileGhostStore<Data>(dir, 'note');
+    await burst(store);
+    await store.setChangeVersion('cv5');
+    expect(await fresh().getChangeVersion()).toBe('');
+    await store.flush();
+    const f = fresh();
+    expect(await f.getChangeVersion()).toBe('cv5');
+    expect((await f.get('k50')).version).toBe(1);
+  });
+
+  it('9: WHEN src/core/store.ts and src/cli/main.tsx are read THEN stopSync calls flushGhostStores(store) before LOGOUT, and main calls flushGhostStores(quitStore) before endSyncClient(quitStore)', () => {
+    const storeSrc = readFileSync('src/core/store.ts', 'utf8');
+    const mainSrc = readFileSync('src/cli/main.tsx', 'utf8');
+    const stop = storeSrc.indexOf('store.stopSync = () => {');
+    const flushStop = storeSrc.indexOf('flushGhostStores(store);', stop);
+    const logout = storeSrc.indexOf("store.dispatch({ type: 'LOGOUT' }", stop);
+    expect(stop).toBeGreaterThan(0);
+    expect(flushStop).toBeGreaterThan(stop);
+    expect(logout).toBeGreaterThan(flushStop);
+    const flushQuit = mainSrc.indexOf('flushGhostStores(quitStore);');
+    const end = mainSrc.indexOf('endSyncClient(quitStore);');
+    expect(flushQuit).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(flushQuit);
   });
 
   it("6: WHEN one put('a', 1, { x: 1 }) runs, 150 ms pass, and one put('b', 1, { x: 2 }) runs THEN right after each put fresh() already has that key at version 1 (single writes are not delayed)", async () => {

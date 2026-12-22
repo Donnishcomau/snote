@@ -25,7 +25,18 @@ describe('#30 L5c SECURITY.md direct install update claims', () => {
     expect(doc).toContain("first one line with the tarball's sha256 and its version");
     expect(dl).toContain("['--from-stdin']");
     expect(doc).toContain('It does not check the signature again: it reads no keys and makes no network call.');
-    expect(helper).not.toMatch(/allowed_signers|ssh-keygen/);
+    // #1085: the installer checks the signature of a download (step 1) only; --from-stdin reads no keys: every code line naming
+    // ssh-keygen is the download-only tool check or sits in step 1's `if [ "$from_stdin" = 0 ]` block, and no code line reads allowed_signers
+    const code = helper.split('\n').map((l, i) => ({ l, i })).filter(({ l }) => !l.trim().startsWith('#'));
+    const lines = helper.split('\n');
+    const step1 = lines.findIndex((l) => l === 'if [ "$from_stdin" = 0 ]; then') ;
+    const step1End = lines.findIndex((l, i) => i > step1 && l === 'fi');
+    expect(step1).toBeGreaterThan(-1);
+    const keygen = code.filter(({ l }) => l.includes('ssh-keygen'));
+    expect(keygen.length).toBe(2);
+    expect(keygen[0].l.startsWith('[ "$from_stdin" = 1 ] || [ -x /usr/bin/ssh-keygen ]')).toBe(true);
+    expect(keygen[1].i > step1 && keygen[1].i < step1End).toBe(true);
+    expect(code.filter(({ l }) => l.includes('allowed_signers'))).toEqual([]);
     expect(doc).toContain('It waits up to 10 seconds for snote to quit');
     expect(helper).toContain('flock -x -w 10 9');
     expect(doc).toContain('(`packaging/direct/install`, shipped as `update-helper`)');
@@ -45,13 +56,13 @@ describe('#30 L5c SECURITY.md direct install update claims', () => {
     expect(readme).toContain('On a direct install (`snote-install`), `U` and `y` work differently: snote saves your changes, downloads the newer release from github.com, checks it with the keys it already has and hands it to its update helper, which installs it once snote has quit and keeps the old build if a check fails. After a successful update, the next time you start snote, it runs the new version.');
     expect(readme).toContain('A direct install (`snote-install`) has no plugin origin. Instead, at start-up (unless a saved answer is under 24 hours old) and every 24 hours while it stays open, it downloads the release list `ASSETS.SHA256SUMS` and its signature from github.com over https. After `U` and `y` it downloads the newer release from there too. It uses a download only when the list\'s signature verifies with the keys it already has and the release matches the list. `SNOTE_UPDATE_CHECK=off` turns that check off too, and with it the banner and `U`.');
     expect(dl).toContain("const RELEASES = 'https://github.com/Donnishcomau/snote/releases/';");
-    expect(dl).toContain("const LIST = 'ASSETS.SHA256SUMS';");
+    expect(dl).toContain("const LIST = 'PROGRAMS.SHA256SUMS';"); // #1086: the README sentence on the list is B12's (#1091)
     expect(dl).toContain('`${RELEASES}latest/download/${LIST}.sig`');
     expect(dl).toContain('age >= 0 && age < 86_400_000');
     expect(dl).toContain("o.run(helper, ['--from-stdin']");
-    expect(read('src/core/update-handoff.ts')).toContain("if (o.kind === 'direct') return (await import('./direct-download')).startDirectHandOff(");
+    expect(read('src/core/update-handoff.ts')).toContain("if (o.kind === 'direct' || o.kind === 'binary') return (await import('./direct-download')).startDirectHandOff(");
     const main = read('src/cli/main.tsx');
     expect(main.indexOf('if (!updateCheckEnabled(process.env)) return;')).toBeGreaterThan(-1);
-    expect(main.indexOf("if (kind === 'direct') return (await import('../core/direct-download')).startDirectWatch(")).toBeGreaterThan(main.indexOf('if (!updateCheckEnabled(process.env)) return;'));
+    expect(main.indexOf("if (kind === 'direct' || kind === 'binary') return (await import('../core/direct-download')).startDirectWatch(")).toBeGreaterThan(main.indexOf('if (!updateCheckEnabled(process.env)) return;'));
   });
 });

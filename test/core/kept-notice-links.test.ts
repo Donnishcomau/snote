@@ -133,6 +133,53 @@ describe('#1057 the kept-changes notice and linked account folders', () => {
     expect(snapshot(outside)).toEqual(before);
   });
 
+  it.skipIf(process.getuid?.() === 0)('8: WHEN the data root cannot be listed (mode `0311`) and the own folder holds only `state.json` THEN signOutByServer returns a string that contains `could not log out: EACCES` (#1373)', async () => {
+    await saveToken(root, { email: 'a@b.co', token: 'tok' });
+    fs.writeFileSync(path.join(own, 'state.json'), '{"s":1}');
+    fs.chmodSync(root, 0o311);
+    try {
+      const notice = signOutByServer(root, own);
+      expect(notice).toContain('could not log out: EACCES');
+    } finally {
+      fs.chmodSync(root, 0o700);
+    }
+  });
+
+  it.skipIf(process.platform !== 'linux' || process.getuid?.() === 0)('9: WHEN the data root path is 3826 characters, one 255-character folder makes `unsynced.json` ENAMETOOLONG, and three later folders keep `{"n":1}` THEN keptElsewhereCount(..., false) is 4 and signOutByServer leaves every kept `unsynced.json` in place (#1373)', () => {
+    const nest = 'n'.repeat(200);
+    let deep = root;
+    while (deep.length < 3826) {
+      const next = path.join(deep, nest);
+      if (next.length > 3826) break;
+      fs.mkdirSync(next);
+      deep = next;
+    }
+    const pad = 'p'.repeat(Math.max(1, 3826 - deep.length - 1));
+    if (deep.length < 3826) {
+      const last = path.join(deep, pad);
+      fs.mkdirSync(last);
+      deep = last;
+    }
+    expect(deep.length).toBeGreaterThanOrEqual(3800);
+    const longName = 'S'.repeat(255);
+    const s = path.join(deep, longName);
+    fs.mkdirSync(s);
+    fs.writeFileSync(path.join(s, 'state.json'), '{"s":1}');
+    const kept: string[] = [];
+    for (const n of ['z0@x.test', 'z1@x.test', 'z2@x.test']) {
+      const d = path.join(deep, n);
+      fs.mkdirSync(d);
+      const u = path.join(d, 'unsynced.json');
+      fs.writeFileSync(u, '{"n":1}');
+      kept.push(u);
+    }
+    const ownDeep = path.join(deep, OWN);
+    fs.mkdirSync(ownDeep);
+    expect(keptElsewhereCount(deep, ownDeep, false)).toBe(4);
+    expect(String(signOutByServer(deep, ownDeep) ?? '')).not.toMatch(/could not log out/);
+    for (const u of kept) expect(fs.existsSync(u), u).toBe(true);
+  });
+
   it('7: WHEN README.md is read THEN its `## Sync and data` section (the one the several-folder notice names) contains `ls ~/.local/share/snote` and `snote does not delete the changes it has not sent yet`', () => {
     const readme = fs.readFileSync('README.md', 'utf8');
     expect(SEVERAL(2)).toContain('(README: Sync and data)');

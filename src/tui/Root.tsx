@@ -1,9 +1,10 @@
 import { isInlineEditOpen } from './inline-editor-state';
-import { Box, Text, useApp, useStdout } from 'ink';
+import { Box, Text, useApp, useInput, useStdout, useStdin } from 'ink';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useReadGate } from './read-gate';
 
-import { Login } from './Login';
+import { setExtraInk } from './ink-extra';
+import { lazySlot, useLazyChunk } from './lazy-chunk';
 import { App } from './App';
 import { HeaderBar } from './HeaderBar';
 import { loadToken, saveToken, logoutShown, signOutByServer, keptChangesNotice } from '../core/token';
@@ -16,6 +17,9 @@ import { theme } from './theme';
 import { sanitizeForTerminal } from '../core/sanitize';
 
 export type Auth = { email: string; token: string; server?: string };
+
+setExtraInk({ useStdin, useReadGate });
+const loginSlot = lazySlot(() => import('./Login').then((m) => m.Login));
 
 // #1049: auth.json keeps the server without a URL's user name and password, and the saved
 // token's server is compared in that form, so an auth.json an older build wrote still matches.
@@ -66,6 +70,7 @@ export function Root(props: RootProps): React.JSX.Element {
     width: props.width,
     height: props.height,
   });
+  const { mod: LoginView, failed: loginFailed } = useLazyChunk(loginSlot, phase === 'login');
 
   const { stdout } = useStdout();
   const { exit } = useApp();
@@ -84,6 +89,13 @@ export function Root(props: RootProps): React.JSX.Element {
         }
       : undefined,
   });
+
+  useInput(
+    (input, key) => {
+      if (input === 'q' || key.escape) quitRef.current();
+    },
+    { isActive: phase === 'login' && loginFailed },
+  );
 
   useEffect(() => {
     const onResize = () => {
@@ -200,14 +212,18 @@ export function Root(props: RootProps): React.JSX.Element {
   } else if (phase === 'login') {
     screen = (
       <Box flexDirection="column">
-        <Login
-          width={roomy.current.width}
-          height={roomy.current.height}
-          requestCode={props.requestCode}
-          completeLogin={props.completeLogin}
-          passwordLogin={props.passwordLogin}
-          onLoggedIn={onLoggedIn}
-        />
+        {LoginView ? (
+          <LoginView
+            width={roomy.current.width}
+            height={roomy.current.height}
+            requestCode={props.requestCode}
+            completeLogin={props.completeLogin}
+            passwordLogin={props.passwordLogin}
+            onLoggedIn={onLoggedIn}
+          />
+        ) : loginFailed ? (
+          <Text {...theme.error}>Could not load login screen. Press q or Esc to quit.</Text>
+        ) : null}
         {error ? <Text {...theme.error}>Error: {sanitizeForTerminal(error)}</Text> : null}
         {forced ? <Text>{forced}</Text> : null}
       </Box>

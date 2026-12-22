@@ -64,7 +64,7 @@ export function App({ store, width, height, onQuit, onLogout, runEditor, onForce
   useAppEffects(width, tagNames.length, setTagsOpen, syncedTimerRef, () => handleKey('n', EXTERNAL_KEY), startNew);
 
   // Handle keyboard input
-  const handleKey = (input: string, key: import('ink').Key) => {
+  const handleKey = (input: string, key: import('ink').Key) => { if (!view.followStarted() && input.length === 1 && 'duDpPm'.includes(input)) return; // #1433 ( a)
     // with a text prompt open the ring stores '<text>', never the typed char
     recordKeyEvent(input, key, Boolean(searchOpen || tagEditorOpen || tagDialog?.kind === 'rename' || emptyAsk || logoutAsk || useItemAsk().itemAsk || useExportAsk().exportAsk || useBlogSendAsk().blogOpen || inlineEditOpen));
     if (starKeyHeld(input, key.escape === true)) return; if (notice) clearNotice(); if (updateAskOpen()) return;

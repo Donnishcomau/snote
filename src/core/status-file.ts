@@ -69,29 +69,29 @@ export function buildStatus(
   update?: UpdateSignal | null,
   updateVersion?: string | null
 ): Status {
-  const live: [EntityId, Note][] = [];
+  let count = 0;
+  let bestId: EntityId | null = null;
+  let bestNote: Note | null = null;
   for (const [id, note] of state.data.notes) {
-    if (!note.deleted) {
-      live.push([id, note]);
+    if (note.deleted) continue;
+    count++;
+    if (
+      bestNote === null ||
+      note.modificationDate > bestNote.modificationDate ||
+      (note.modificationDate === bestNote.modificationDate && id.localeCompare(bestId!) < 0)
+    ) {
+      bestId = id;
+      bestNote = note;
     }
   }
 
-  live.sort(([idA, a], [idB, b]) => {
-    if (a.modificationDate !== b.modificationDate) {
-      return b.modificationDate - a.modificationDate;
-    }
-    return idA.localeCompare(idB);
-  });
-
-  const lastEntry = live[0];
-
   const status: Status = {
     version: 1,
-    count: live.length,
-    last: lastEntry
+    count,
+    last: bestNote
       ? {
-          title: statusTitle(lastEntry[1]),
-          modified: lastEntry[1].modificationDate,
+          title: statusTitle(bestNote),
+          modified: bestNote.modificationDate,
         }
       : null,
     synced,

@@ -25,6 +25,11 @@ const boom = (step: string): void => {
   if (fail.step === step) throw new Error(`STEP-FAILED ${step}`);
 };
 
+const recoverCalls = vi.hoisted(() => ({ n: 0 }));
+vi.mock('../../src/core/editor-drafts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/core/editor-drafts')>();
+  return { ...real, recoverDrafts: (...a: Parameters<typeof real.recoverDrafts>) => (recoverCalls.n++, real.recoverDrafts(...a)) };
+});
 vi.mock('../../src/core/unsynced', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../src/core/unsynced')>();
   return { ...real, loadUnsynced: (...a: Parameters<typeof real.loadUnsynced>) => (boom('loadUnsynced'), real.loadUnsynced(...a)) };
@@ -148,6 +153,7 @@ describe('#1118 a start-up step that throws leaves no client running and no lock
     statusDir = fs.mkdtempSync(path.join(root, 'status-'));
     fail.step = 'updateAskWatch';
     currentProblem(); // the notice slot starts empty
+    recoverCalls.n = 0;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     expect(() => signIn()).toThrow('STEP-FAILED updateAskWatch');
     const request = path.join(folder, 'new-note.request');
@@ -155,6 +161,7 @@ describe('#1118 a start-up step that throws leaves no client running and no lock
     await vi.advanceTimersByTimeAsync(3000);
     expect({ state: fs.existsSync(path.join(folder, 'state.json')), unsynced: fs.existsSync(path.join(folder, 'unsynced.json')), draft: fs.existsSync(draft), blank: fs.existsSync(blank), request: fs.existsSync(request) }).toEqual({ state: false, unsynced: false, draft: true, blank: true, request: true });
     expect(currentProblem()).toBeNull(); // F626a: the failed start's drafts timer published no notice
+    expect(recoverCalls.n).toBe(0); // failed start's 0 ms drafts timer never invokes recoverDrafts
     expect(await seen()).toEqual({ upgrades: 0, websockets: 0 });
     expect(fs.readdirSync(statusDir)).toEqual([]);
     vi.useRealTimers();

@@ -27,9 +27,10 @@ describe('#619 #79 #632 status bar texts', () => {
     expect(syncedText(null, at)).toBeUndefined();
   });
 
-  it("4: WHEN the word is offline THEN the reason is `can't reach the sync server, retrying` (unreachable), `sync server not answering, retrying` (unanswered) or `connection lost, retrying` (no failure); WHEN the word is stale, connecting or connected THEN there is none", () => {
+  it("4: WHEN the word is offline THEN the reason is `can't reach the sync server, retrying` (unreachable), `sync server not answering, retrying` (unanswered), `sync address not allowed` (refused) or `connection lost, retrying` (no failure); WHEN the word is stale, connecting or connected THEN there is none", () => {
     expect(offlineReason('offline', 'unreachable')).toBe("can't reach the sync server, retrying");
     expect(offlineReason('offline', 'unanswered')).toBe('sync server not answering, retrying');
+    expect(offlineReason('offline', 'refused')).toBe('sync address not allowed');
     expect(offlineReason('offline', null)).toBe('connection lost, retrying');
     expect([offlineReason('stale', 'unreachable'), offlineReason('connecting', 'unreachable'), offlineReason('connected', null)]).toEqual([undefined, undefined, undefined]);
   });

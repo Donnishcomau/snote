@@ -1,18 +1,17 @@
-import { Box, Text, useInput } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
 import type { Key } from 'ink';
 import React, { useRef, useState } from 'react';
 import { TextArea } from 'react-ink-textarea';
 import type { TextAreaHandle, TLabels, TStyles } from 'react-ink-textarea';
-
+const { Box, Text, useInput } = ink;
 import type { Note } from '@vendor/types';
 import { caretMove } from './caretMoves';
 import { Divider } from './Divider';
-import { isMarkdownNote, previewColWidth } from './Preview';
 import { remapEdit, standInText } from './standin';
 import { useInlineAutosave } from './inline-autosave';
-import { clockTime } from '../core/last-sync';
-import { headingLevel } from '../core/md-inline';
 import { headingTheme } from './theme';
+const previewColWidth = (w: number): number => Math.min(Math.floor(w * 0.6) - 1, 100); const isMarkdownNote = (n: Note): boolean => n.systemTags.includes('markdown');
+const clockTime = (at: number): string => { const d = new Date(at); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }; const headingLevel = (line: string): number => /^(#{1,6})[ \t]/.exec(line)?.[1].length ?? 0;
 
 interface InlineEditorProps {
   note: Note | null;

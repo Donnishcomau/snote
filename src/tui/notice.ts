@@ -44,7 +44,19 @@ export function useNotice(): {
     const offUpdate = onUpdate((u) =>
       setNoticeState({ message: updateMessage(u), isError: false, isUpdate: true })
     );
-    const offProblem = onProblem((message, info) => setNoticeState({ message, isError: !info }));
+    // #1441: clearProblem notifies here. A bare clear (#655) drops every line.
+    // A named clear drops the line only when it is still that exact text and not an update notice.
+    const offProblem = onProblem((message, info, cleared) => {
+      if (cleared) {
+        if (!message) {
+          setNoticeState(null);
+          return;
+        }
+        setNoticeState((n) => (n && !n.isUpdate && n.message === message ? null : n));
+        return;
+      }
+      setNoticeState({ message, isError: !info });
+    });
     return () => {
       offUpdate();
       offProblem();

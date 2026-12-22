@@ -3,7 +3,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
-import { parseCli, starPromptFlag, USAGE } from '../../src/cli/args';
+import { parseCli, starPromptFlag } from '../../src/cli/args';
+import { USAGE } from '../../src/cli/usage';
 import { recordLaunch, resetStarPrompt, starOff } from '../../src/core/star-prompt';
 
 const HELP = '  --no-star-prompt     Never show the one-time request to star snote on GitHub';

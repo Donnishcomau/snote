@@ -30,9 +30,7 @@ describe('README — Install on Omarchy and Keys', () => {
   it('2: contains install steps, hotkey bind, and bindings.lua path', () => {
     expect(readme).toContain('sh packaging/omarchy/install.sh');
     expect(readme).toContain('npm run build');
-    expect(readme).toContain(
-      'o.bind("SUPER + SHIFT + N", "snote", "snote --focus-or-launch")'
-    );
+    expect(readme).not.toContain('SUPER + SHIFT + N');
     expect(readme).toContain('~/.config/hypr/bindings.lua');
   });
 

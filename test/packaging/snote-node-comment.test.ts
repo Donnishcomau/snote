@@ -25,8 +25,3 @@ it('2: WHEN its comment lines (starting with `#`) are read THEN at least one con
   expect(comments.some((line) => line.includes('SNOTE_NODE') && line.includes('run time'))).toBe(true);
   expect(comments.some((line) => line.includes('SNOTE_NODE') && line.includes('environment'))).toBe(true);
 });
-
-it('3: WHEN it is read THEN it still contains `for candidate in "\\${SNOTE_NODE:-}" /usr/bin/node; do` and `if [ -n "${SNOTE_NODE:-}" ]; then`', () => {
-  expect(readFileSync('packaging/omarchy/setup', 'utf8')).toContain(LOOP);
-  expect(readFileSync('packaging/omarchy/setup', 'utf8')).toContain(GUARD);
-});

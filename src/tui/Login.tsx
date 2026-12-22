@@ -1,9 +1,12 @@
-import { Box, Text, useInput } from 'ink';
-import React, { useRef, useState } from 'react';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
+import { extraInk } from './ink-extra';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 // pasted email/code drawn through sanitizeForTerminal (display only)
 // proof: test/tui/login-paste-sanitised.test.tsx
 import { theme } from './theme'; import { sanitizeForTerminal } from '../core/sanitize';
 import { signupLink } from '../core/hyperlink';
+const { Box, Text, useInput } = ink;
+const { useStdin } = extraInk;
 
 interface LoginProps {
   width: number;
@@ -66,8 +69,25 @@ export function Login({
 
   const loggedIn = (token: string): void => onLoggedIn({ email: email.trim(), token });
 
+  // #1059: Ink buffers escapes and splits back-to-back sequences (e.g. ESC+Alt+x -> ESC ESC + x,
+  // ESC[ + CSI -> ESC[ + params), and useInput strips leading ESC; inspect raw 'input' ahead of useInput.
+  const em = (useStdin() as { internal_eventEmitter?: NodeJS.EventEmitter }).internal_eventEmitter;
+  const esc = useRef(0); // 1: raw ESC sequence; 2: same-tick spillover after split ESC
+  useLayoutEffect(() => {
+    if (!em) return;
+    let p = '';
+    const on = (d: unknown): void => {
+      const s = String(d);
+      const q = p;
+      p = /^\x1b[\x1b[\]]$/.test(s) ? (queueMicrotask(() => { p = ''; }), s) : '';
+      esc.current = s[0] === '\x1b' ? 1 : (q && (q !== '\x1b[' || /^[\x20-\x3f]+$/.test(s)) ? 2 : 0);
+    };
+    em.on('input', on);
+    return () => { em.off('input', on); };
+  }, [em]);
+
   useInput((input, key) => {
-    if (busy.current) return; // #1050: one login call at a time; keys wait for its answer, also keys read before a re-render
+    if (busy.current || esc.current > 1) return; // #1050: one login call at a time; #1059: drop split escape leftovers
     const field = step === 'email' ? setEmail : step === 'code' ? setCode : setPassword;
     // Enter first
     if (key.return) {
@@ -108,8 +128,8 @@ export function Login({
       return;
     }
 
-    // Regular text entry
-    if (input !== '' && !key.ctrl && !key.meta && !key.tab) {
+    // Regular text entry (#1059: drop raw ESC-prefixed sequences whose leading ESC Ink stripped)
+    if (input !== '' && !key.ctrl && !key.meta && !key.tab && !esc.current) {
       field((prev) => prev + input);
     }
   });

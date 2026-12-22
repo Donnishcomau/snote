@@ -155,27 +155,28 @@ describe('#1127 state.json and ghost writes per catch-up change to a held note a
     expect(bad).toEqual([]);
   }, 120_000);
 
-  it('c: WHEN snote is killed right after the third ghosts-note.json write of the hand-off (a copy of the folder at that moment) and the copy restarts online THEN the store and the server end with the last server line and OFF, once', async () => {
+  it('c: WHEN a copy of the folder is taken after the first ghosts-note.json write of the hand-off that holds a catch-up change, and that copy restarts online THEN the store and the server end with the last server line and OFF, once', async () => {
     const { server, dir } = await heldNoteWithChain();
     writes.length = 0;
     const dead = tmp();
-    let ghostWrites = 0;
+    let copied = 0;
     onWrite = (w) => {
-      if (w.name === 'ghosts-note.json' && ++ghostWrites === 3) {
-        cpSync(dir, dead, { recursive: true, filter: (f) => !f.includes('instance.lock') });
-        onWrite = null;
-      }
+      if (w.name !== 'ghosts-note.json') return;
+      const g = ghostN1(w.data);
+      if (!g.startsWith('line0 ')) return;
+      cpSync(dir, dead, { recursive: true, filter: (f) => !f.includes('instance.lock') });
+      copied = 1;
+      onWrite = null;
     };
     const c = openAt(dir, server.url);
-    await waitHeld(() => handedOff(c, server), 'the first hand-off done', 50);
-    expect(ghostWrites).toBeGreaterThanOrEqual(3);
+    await waitHeld(() => handedOff(c, server) && copied === 1, 'the first hand-off done and a catch-up ghost copied', 50);
     stop(c);
     const d = openAt(dead, server.url);
     await waitHeld(() => !isHeld(d.store, 'n1') && n1(d) === serverN1(server) && n1(d).includes(LAST), 'the restart synced', 50);
     for (const text of [n1(d), serverN1(server)]) expect(text.split('\n')).toEqual([LAST, 'line1', 'line2', 'OFF']);
   }, 120_000);
 
-  it('d: WHEN the gate is set THEN a change version set within 100 ms of the last write waits for the next write, which runs the gate first; WHEN it is cleared THEN a change version writes at once (as before #1127)', async () => {
+  it('d: WHEN the gate is set THEN a change version set within 100 ms of the last write waits for the next write, which runs the gate first; WHEN it is cleared THEN a change version set within 100 ms of the last write still waits (#1155), and one 150 ms later writes at once', async () => {
     const dir = tmp();
     const g = new FileGhostStore<{ content: string }>(dir, 'note');
     const order: string[] = [];
@@ -189,6 +190,8 @@ describe('#1127 state.json and ghost writes per catch-up change to a held note a
     expect(order).toEqual(['ghosts-note.json', 'gate', 'ghosts-note.json']);
     g.gate(null);
     await g.setChangeVersion('cv2');
+    expect(read(dir, 'ghosts-note.json')).not.toContain('cv2');
+    await new Promise((r) => setTimeout(r, 150));
     expect(read(dir, 'ghosts-note.json')).toContain('cv2');
   });
 });

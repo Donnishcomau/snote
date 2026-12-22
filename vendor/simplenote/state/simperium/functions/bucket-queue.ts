@@ -8,6 +8,7 @@ export class BucketQueue<BucketName, EntityType> {
   queue: Map<EntityId, number>;
   runTimer: ReturnType<typeof setTimeout> | null = null;
   private min: number | null = null; // OMARCHY: #1146 a lower bound on the earliest due time, so add() does not walk the queue; null: walk once
+  private cursor: Iterator<[EntityId, number]> | null = null; // OMARCHY: #1432 keep the Map iterator across runs; restart after add
 
   constructor(bucket: Bucket<BucketName, EntityType>) {
     this.bucket = bucket;
@@ -28,6 +29,7 @@ export class BucketQueue<BucketName, EntityType> {
 
     this.queue.set(entityId, nextDeadline);
     this.min = this.min === null ? null : Math.min(this.min, nextDeadline); // OMARCHY: #1146
+    this.cursor = null; // OMARCHY: #1432
     this.schedule();
   }
 
@@ -95,13 +97,16 @@ export class BucketQueue<BucketName, EntityType> {
 
   private getNextNote(): EntityId | null {
     const now = Date.now();
-
-    for (const [entityId, deadline] of this.queue) {
-      if (deadline <= now) {
-        return entityId;
+    if (this.cursor === null) this.cursor = this.queue[Symbol.iterator](); // OMARCHY: #1432
+    for (;;) {
+      // OMARCHY: #1432
+      const step = this.cursor.next(); // OMARCHY: #1432
+      if (step.done) {
+        this.cursor = null; // OMARCHY: #1432
+        return null; // OMARCHY: #1432
       }
+      const [entityId, deadline] = step.value; // OMARCHY: #1432
+      if (deadline <= now) return entityId; // OMARCHY: #1432
     }
-
-    return null;
   }
 }

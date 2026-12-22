@@ -1,7 +1,8 @@
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, isAbsolute, join } from 'node:path';
 
+import { isCompiledEntry, ownEntry } from './self-entry';
 import { defaultGitRunner, type GitRunner } from './update-check';
 
 /**
@@ -23,9 +24,11 @@ import { defaultGitRunner, type GitRunner } from './update-check';
  * `canOfferUpdate`; L5c adds direct); a package install has no version source in 0.2.8, so
  * it runs no update check and shows no banner; dev and unknown get the
  * notice only.
+ * binary (#1081, #434 B2) = that direct app folder when the running entry is a bun-compiled program (self-entry.ts);
+ * direct stays the Node build there (in 0.3.0 only the bridge). binary is offered updates like direct (#1086 B7).
  * proof: test/core/install-kind.test.ts
  */
-export type InstallKind = 'plugin' | 'homebrew' | 'direct' | 'package' | 'dev' | 'unknown';
+export type InstallKind = 'plugin' | 'homebrew' | 'binary' | 'direct' | 'package' | 'dev' | 'unknown';
 
 /** The manifest homepage (manifest.json `homepage`); a test keeps the two equal. */
 export const HOMEPAGE = 'https://github.com/donnishcomau/snote';
@@ -43,11 +46,12 @@ const HOMEBREW_KEG = /\/Cellar\/snote\/[^/]+\//;
  * The path rules, first match wins (#442: growth by data, a kind is a row).
  * homebrew sits before package, so `/usr/local/Cellar/snote/...` is a keg.
  */
-const PATH_KINDS: ReadonlyArray<{ kind: InstallKind; holds: (real: string, appDir: string, directDir: string) => boolean }> = [
-  { kind: 'direct', holds: (real, _appDir, directDir) => under(real, directDir) },
-  { kind: 'plugin', holds: (real, appDir) => under(real, appDir) },
-  { kind: 'homebrew', holds: (real) => HOMEBREW_KEG.test(real) },
-  { kind: 'package', holds: (real) => under(real, '/usr') },
+const PATH_KINDS: ReadonlyArray<[InstallKind, (r: string, a: string, d: string, compiled: boolean) => boolean]> = [
+  ['binary', (r, _a, d, compiled) => compiled && under(r, d)],
+  ['direct', (r, _a, d) => under(r, d)],
+  ['plugin', (r, a) => under(r, a)],
+  ['homebrew', (r) => HOMEBREW_KEG.test(r)],
+  ['package', (r) => under(r, '/usr')],
 ];
 
 /** Kinds that run no update check and show no banner: a package (no version source) and homebrew (`brew upgrade`). */
@@ -61,19 +65,22 @@ export function installKind(o: {
   home?: string;
   realpath?: (p: string) => string;
   hasGit?: (dir: string) => boolean;
+  /** #1081: the running entry is a compiled program (isCompiledEntry); only then is the direct app folder `binary`. */
+  compiled?: boolean;
 }): InstallKind {
   try {
     if (!o.entry) return 'unknown';
-    const real = (o.realpath ?? fs.realpathSync)(o.entry);
-    if (!path.isAbsolute(real) || CONTROL_BYTE.test(real) || real.split('/').includes('..')) {
+    const rp = o.realpath ?? realpathSync;
+    const real = rp(o.entry);
+    if (!isAbsolute(real) || CONTROL_BYTE.test(real) || real.split('/').includes('..')) {
       return 'unknown';
     }
-    const appDir = path.join((o.realpath ?? fs.realpathSync)(o.dataHome), 'omarchy-snote-plugin', 'app');
-    const directDir = o.home === undefined ? '\0' : directAppDir(o.home, o.realpath ?? fs.realpathSync);
-    for (const rule of PATH_KINDS) if (rule.holds(real, appDir, directDir)) return rule.kind;
-    const hasGit = o.hasGit ?? ((d: string) => fs.existsSync(path.join(d, '.git')));
-    let dir = path.dirname(real);
-    for (let i = 0; i < 8 && dir !== path.dirname(dir); i++, dir = path.dirname(dir)) {
+    const appDir = join(rp(o.dataHome), 'omarchy-snote-plugin', 'app');
+    const directDir = o.home === undefined ? '\0' : directAppDir(o.home, rp);
+    for (const [k, holds] of PATH_KINDS) if (holds(real, appDir, directDir, o.compiled === true)) return k;
+    const hasGit = o.hasGit ?? ((d: string) => existsSync(join(d, '.git')));
+    let dir = dirname(real);
+    for (let i = 0; i < 8 && dir !== dirname(dir); i++, dir = dirname(dir)) {
       if (hasGit(dir)) return 'dev';
     }
     return 'unknown';
@@ -85,18 +92,21 @@ export function installKind(o: {
 /** `<real share folder>/snote-app/app`, or a path no file is under when the share folder does not resolve. */
 function directAppDir(home: string, realpath: (p: string) => string): string {
   try {
-    return path.join(realpath(path.join(home, '.local', 'share')), 'snote-app', 'app');
+    return join(realpath(join(home, '.local', 'share')), 'snote-app', 'app');
   } catch {
     return '\0';
   }
 }
 
-/** The kind of the running snote (entry file `process.argv[1]`). */
+const defaultDataHome = (): string => process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share');
+
+/** The kind of the running snote (its own file, ownEntry: `process.argv[1]`, or the program when compiled). */
 export function runningInstallKind(): InstallKind {
   return installKind({
-    entry: process.argv[1],
-    dataHome: process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'),
-    home: os.homedir(),
+    entry: ownEntry(),
+    compiled: isCompiledEntry(process.argv[1]),
+    dataHome: defaultDataHome(),
+    home: homedir(),
   });
 }
 
@@ -110,16 +120,16 @@ export function updateStateDir(kind: InstallKind, pluginDir: string, dataDir: st
 }
 
 /** #1349: the kinds whose installer writes the `~/.local/bin/snote` shim (packaging/omarchy/setup, packaging/direct/install). */
-const SHIM_KINDS: ReadonlyArray<InstallKind> = ['plugin', 'direct'];
+const SHIM_KINDS: ReadonlyArray<InstallKind> = ['plugin', 'direct', 'binary'];
 
 /** #1349: what a cold launch opens: a kind with a shim opens it by its path (the shim BarWidget.qml snoteShim and the update hand-off run), any other kind `snote` from PATH. */
 export function launchTarget(kind: InstallKind, home: string): string {
-  return SHIM_KINDS.includes(kind) ? path.join(home, '.local', 'bin', 'snote') : 'snote';
+  return SHIM_KINDS.includes(kind) ? join(home, '.local', 'bin', 'snote') : 'snote';
 }
 
-/** Only a plugin or a direct install may be offered an update action (#30 reads this; direct since L5c). */
+/** Only a plugin or a direct install may be offered an update action (#30 reads this; direct since L5c; binary since #1086). */
 export function canOfferUpdate(kind: InstallKind): boolean {
-  return kind === 'plugin' || kind === 'direct';
+  return kind === 'plugin' || kind === 'direct' || kind === 'binary';
 }
 
 /** Does this kind run the update check and show the banner? Not a package install (no version source), not homebrew (#442). */
@@ -138,10 +148,14 @@ export function installReport(kind: InstallKind, pluginAppPresent: boolean): str
   return lines.join('\n');
 }
 
-/** #442: the running snote's `install:` lines (kind of `process.argv[1]`, plugin build under the data home). */
+/** Is the Omarchy plugin build present under the data home (`$XDG_DATA_HOME` or `~/.local/share`)? (#442, #616) */
+export function pluginAppPresent(): boolean {
+  return existsSync(join(defaultDataHome(), 'omarchy-snote-plugin', 'app'));
+}
+
+/** #442: the running snote's `install:` lines (kind of ownEntry(), plugin build under the data home). */
 export function runningInstallReport(): string {
-  const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  return installReport(runningInstallKind(), fs.existsSync(path.join(dataHome, 'omarchy-snote-plugin', 'app')));
+  return installReport(runningInstallKind(), pluginAppPresent());
 }
 
 /** MUST 1 form: lower-case, trailing `/` and `.git` stripped. */
@@ -186,10 +200,8 @@ function isAllowedLsRemote(args: string[]): boolean {
     if (!ALLOWED_C_VALUES.has(args[i + 1] ?? '')) return false;
     i += 2;
   }
-  if (args[i] !== 'ls-remote') return false;
-  const rest = args.slice(i + 1);
-  let url: string | undefined;
-  if (rest.length === 2 && rest[0] === '--tags') url = rest[1];
-  else if (rest.length === 2 && rest[1] === 'HEAD') url = rest[0];
-  return url !== undefined && URL_SHAPE.test(url) && normaliseUrl(url) === normaliseUrl(HOMEPAGE);
+  if (args[i] !== 'ls-remote' || args.length - i !== 3) return false;
+  const a = args[i + 1]!, b = args[i + 2]!;
+  const u = a === '--tags' ? b : b === 'HEAD' ? a : undefined;
+  return u !== undefined && URL_SHAPE.test(u) && normaliseUrl(u) === normaliseUrl(HOMEPAGE);
 }

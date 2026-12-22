@@ -1,6 +1,33 @@
+import { availableParallelism, totalmem } from 'node:os';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 import { linuxOnlyExclude } from './test/helpers/linux-only';
+
+const GIB = 1024 ** 3;
+const LOW_RAM_BYTES = 16 * GIB;
+const MAX_OVERRIDE_WORKERS = 16;
+
+export interface VitestWorkersInput {
+  envWorkers?: string;
+  ci?: string;
+  totalMemBytes: number;
+  cpuCount: number;
+}
+
+// #1465: pure worker sizing from host RAM/CPU while keeping <=16 GiB local hosts at 2 workers
+// (preserving the 65285874 OOM cap) and CI runners capped at 4. SNOTE_VITEST_WORKERS overrides (1..16).
+export function resolveMaxWorkers({ envWorkers, ci, totalMemBytes, cpuCount }: VitestWorkersInput): number {
+  const trimmed = envWorkers?.trim();
+  if (trimmed && /^\d+$/.test(trimmed)) {
+    const parsed = Number(trimmed);
+    if (parsed >= 1) return Math.min(MAX_OVERRIDE_WORKERS, parsed);
+  }
+  const cpus = Number.isFinite(cpuCount) && cpuCount >= 1 ? Math.floor(cpuCount) : 1;
+  if (ci === 'true') return Math.max(1, Math.min(4, cpus));
+  if (!Number.isFinite(totalMemBytes) || totalMemBytes <= LOW_RAM_BYTES) return 2;
+  return Math.min(8, Math.max(2, Math.floor(cpus / 2)));
+}
+
 // #448: on macOS the files in test/linux-only.txt are skipped by this one rule (none deleted).
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const LINUX_ONLY = linuxOnlyExclude(process.platform, ROOT);
@@ -9,7 +36,14 @@ if (LINUX_ONLY.length > 0) process.stderr.write(`linux-only: ${LINUX_ONLY.length
 export default defineConfig({
   test: { 
     globals: true,
-    pool: 'forks', maxWorkers: 2, minWorkers: 1,
+    pool: 'forks',
+    maxWorkers: resolveMaxWorkers({
+      envWorkers: process.env.SNOTE_VITEST_WORKERS,
+      ci: process.env.CI,
+      totalMemBytes: totalmem(),
+      cpuCount: availableParallelism(),
+    }),
+    minWorkers: 1,
     include: ['test/**/*.test.{ts,tsx}', 'vendor/**/*.test.{ts,tsx}'], 
     exclude: [...configDefaults.exclude, ...LINUX_ONLY],
     environment: 'node', 

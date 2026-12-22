@@ -66,7 +66,7 @@ describe('middle-click asks a running snote for a new note, then focuses it', ()
     expect(line).not.toContain('||');
   });
 
-  it('3: WHEN the `newNote()` body is read THEN it contains `root.shellEscapeSingleQuoted(root.snoteShim)` exactly `1` time and still contains `root.launchOrHint()`', () => {
+  it('3: WHEN the `newNote()` body is read THEN it contains `root.shellEscapeSingleQuoted(root.snoteShim)` exactly `3` times and still contains `root.launchOrHint()`', () => {
     const body = newNoteBody(readFileSync(QML, 'utf8'));
     expect(body.split('root.shellEscapeSingleQuoted(root.snoteShim)').length - 1).toBe(3);
     expect(body).toContain('root.launchOrHint()');

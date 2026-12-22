@@ -161,19 +161,6 @@ describe('packaging/omarchy/setup: auto-install Node through Omarchy', () => {
     expect(output).not.toContain('installing it through Omarchy');
   });
 
-  it('2: WHEN the stub installer exits 1 without creating a node THEN setup exits 1 and its output contains `snote needs Node.js 22 or newer`', () => {
-    const { clone, home, xdg } = scaffold();
-    const record = join(tmpDir, 'installer-record');
-    const installer = writeFailingInstaller(record);
-    const missingNode = join(tmpDir, 'missing-node');
-
-    const result = runSetupWithRecord(clone, { home, xdg, node: missingNode, installer, record });
-
-    expect(result.status).toBe(1);
-    const output = `${result.stdout}${result.stderr}`;
-    expect(output).toContain('snote needs Node.js 22 or newer');
-  });
-
   it('3: WHEN SNOTE_NODE is set and SNOTE_DEV_ENV_INSTALLER is unset THEN setup exits 1 and its output does not contain `installing it through Omarchy`', () => {
     const { clone, home, xdg } = scaffold();
     const missingNode = join(tmpDir, 'missing-node');

@@ -7,7 +7,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { main } from '../../src/cli/main';
-import { splitNewFlag, USAGE } from '../../src/cli/args';
+import { splitNewFlag } from '../../src/cli/args';
+import { USAGE } from '../../src/cli/usage';
 
 describe('--new flag', () => {
   let dir: string;

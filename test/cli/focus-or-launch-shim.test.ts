@@ -11,6 +11,7 @@ import { focusOrLaunch } from '../../src/core/focus-or-launch';
 import { launchTarget, type InstallKind } from '../../src/core/install-kind';
 import { pluginHandOffArgv } from '../../src/core/update-handoff';
 import { PIN, pinDir, sha256 } from '../helpers/omarchy-pin';
+import { restorePlatform, setPlatform } from '../helpers/platform';
 
 let dir: string;
 let bin: string;
@@ -39,6 +40,7 @@ function runAs(kind: 'plugin' | 'direct' | 'unknown'): void {
 }
 
 beforeEach(() => {
+  setPlatform('linux');
   dir = mkdtempSync(join(tmpdir(), 'snote-launch-shim-'));
   bin = join(dir, 'bin');
   home = join(dir, 'home');
@@ -53,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  restorePlatform();
   process.env.PATH = saved.path;
   process.env.HOME = saved.home;
   if (saved.xdg === undefined) delete process.env.XDG_DATA_HOME;
@@ -81,9 +84,9 @@ describe('#1349 the cold launch opens the shim by its path', () => {
     await vi.waitFor(() => expect(lines()).toEqual([`xdg --app-id=org.omarchy.snote -e ${shim} --new`, 'shim --new']), { timeout: 2500 });
   });
 
-  it('3: WHEN launchTarget is read for every install kind THEN plugin and direct give <home>/.local/bin/snote and the other four give snote; an unknown install still launches snote from PATH', async () => {
-    const kinds: InstallKind[] = ['plugin', 'direct', 'homebrew', 'package', 'dev', 'unknown'];
-    expect(Object.fromEntries(kinds.map((k) => [k, launchTarget(k, '/H')]))).toEqual({ plugin: '/H/.local/bin/snote', direct: '/H/.local/bin/snote', homebrew: 'snote', package: 'snote', dev: 'snote', unknown: 'snote' });
+  it('3: WHEN launchTarget is read for every install kind THEN plugin, direct and binary give <home>/.local/bin/snote and the other four give snote; an unknown install still launches snote from PATH', async () => {
+    const kinds: InstallKind[] = ['plugin', 'direct', 'binary', 'homebrew', 'package', 'dev', 'unknown'];
+    expect(Object.fromEntries(kinds.map((k) => [k, launchTarget(k, '/H')]))).toEqual({ plugin: '/H/.local/bin/snote', direct: '/H/.local/bin/snote', binary: '/H/.local/bin/snote', homebrew: 'snote', package: 'snote', dev: 'snote', unknown: 'snote' });
     runAs('unknown');
     exe(join(bin, 'omarchy-launch-tui'), `echo "launch $*" >> '${log}'\nexec "$@"`);
     expect(await focusOrLaunch({ extra: [] })).toBe(0);

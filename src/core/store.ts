@@ -10,6 +10,7 @@ import simperiumReducer, {
   type SimperiumState,
 } from './simperium-reducer';
 import { takeHandedOff } from './held-unsynced';
+import { NotesMap } from './notes-map';
 import { initSimperium } from '@vendor/state/simperium/middleware';
 import { installSimperiumVersionFix } from './simperium-version-fix';
 import { installSimperiumReconnectFix } from './simperium-reconnect-fix';
@@ -113,6 +114,38 @@ const rootReducer = (
       return state as State;
     }
   }
+  // #1140/#1141/#1155: O(1) persistent notes update on remote/bucket sync actions (avoids O(N) Map cloning per change)
+  if (state !== undefined && !(action as { meta?: unknown }).meta) {
+    if (
+      (action.type === 'REMOTE_NOTE_UPDATE' && state.ui.editorSelection.size === 0) ||
+      action.type === 'NOTE_BUCKET_UPDATE'
+    ) {
+      const prevNotes = state.data.notes;
+      if (prevNotes.has(action.noteId) && prevNotes.get(action.noteId) === action.note) {
+        return state;
+      }
+      const nextNotes = NotesMap.from(prevNotes).withSet(action.noteId, action.note);
+      return { ...state, data: { ...state.data, notes: nextNotes } };
+    }
+    if (action.type === 'NOTE_BUCKET_REMOVE' || action.type === 'REMOTE_NOTE_DELETE_FOREVER') {
+      const prevNotes = state.data.notes;
+      const nextNotes = prevNotes.has(action.noteId)
+        ? NotesMap.from(prevNotes).withDelete(action.noteId)
+        : prevNotes;
+      const nextSimperium =
+        action.type === 'REMOTE_NOTE_DELETE_FOREVER'
+          ? simperiumReducer(state.simperium, action)
+          : state.simperium;
+      if (nextNotes === prevNotes && nextSimperium === state.simperium) {
+        return state;
+      }
+      return {
+        ...state,
+        data: nextNotes === prevNotes ? state.data : { ...state.data, notes: nextNotes },
+        simperium: nextSimperium,
+      };
+    }
+  }
   const next = baseReducer(state, action);
   // a note's versions are held only while its history is open, for
   // one note at most.
@@ -155,10 +188,30 @@ export const mendWrite = (cur: string, t: string): string => {
   return t.slice(0, n).replace(/\p{Cs}/gu, '�') + t.slice(n);
 };
 const mendMiddleware: Middleware<object, State> = (api) => (next) => (action0) => {
-  const action = (action0 as { note?: object }).note ? { ...action0, note: fillTags((action0 as { note: object }).note) } : action0;
-  const a = action as { type: string; noteId: string; changes?: { content?: string }; note?: { content?: string } };
+  const note0 = (action0 as { note?: object }).note;
+  const filled = note0 ? fillTags(note0) : note0;
+  const action = filled !== note0 ? { ...action0, note: filled } : action0;
+  const a = action as {
+    type: string;
+    noteId: string;
+    changes?: { content?: string };
+    note?: { content?: string };
+    meta?: unknown;
+  };
   // #657b: the server copy behind a held note's hand-off stays out of the store (requeue.ts)
   if (takeHandedOff(api.getState, a.type, a.noteId, a.note?.content)) return action;
+  // #1140/#1155: skip duplicate sync echo when the exact note reference is already stored
+  const notes = api.getState().data.notes;
+  if (
+    !a.meta &&
+    (a.type === 'NOTE_BUCKET_UPDATE' || (a.type === 'REMOTE_NOTE_UPDATE' && api.getState().ui.editorSelection.size === 0)) &&
+    a.note !== undefined &&
+    notes.has(a.noteId as T.EntityId) &&
+    notes.get(a.noteId as T.EntityId) === a.note
+  ) {
+    return action;
+  }
+  if (!a.meta && a.type === 'NOTE_BUCKET_REMOVE' && !notes.has(a.noteId as T.EntityId)) return action;
   const key = a.changes ? 'changes' : 'note';
   const text = a[key]?.content;
   if (/^(EDIT|CREATE|IMPORT|RESTORE)_NOTE/.test(a.type) && typeof text === 'string') {
@@ -180,6 +233,37 @@ export function endSyncClient(s: unknown): void {
   } catch {
     /* already ended */
   }
+}
+
+// #1155: write each bucket's delayed ghosts+cv before this client ends, so a restart can send :cv:.
+// A sign-out still uses endGhostWrites, which drops the timer. proof: test/core/ghost-store-batch.test.ts test 8
+export function flushGhostStores(s: unknown): void {
+  try {
+    const buckets = (s as { client?: { buckets?: Array<{ channel?: { store?: { flush?: () => unknown } } }> } } | null)
+      ?.client?.buckets;
+    for (const bucket of buckets ?? []) void bucket.channel?.store?.flush?.();
+  } catch {
+    /* already ended */
+  }
+}
+
+/** Fill missing tags/systemTags on preloaded notes without mutating immutable NotesMap instances. */
+function normalizePreloadedNotes(preloadedBase: Partial<State>): Partial<State> {
+  const src = preloadedBase.data?.notes;
+  if (!src) return preloadedBase;
+  if (src instanceof NotesMap) {
+    let next = src;
+    src.forEach((n, id) => {
+      const filled = fillTags(n);
+      if (filled !== n) next = next.withSet(id, filled);
+    });
+    return next === src ? preloadedBase : { ...preloadedBase, data: { ...preloadedBase.data!, notes: next } };
+  }
+  src.forEach((n, id, m) => {
+    const filled = fillTags(n);
+    if (filled !== n) m.set(id, filled);
+  });
+  return preloadedBase;
 }
 
 /**
@@ -242,9 +326,8 @@ export function makeStore(
   }
 
   // a synced store starts with tracking on so it counts pending notes (T82)
-  const preloadedBase = (opts.preloadedState || {}) as Partial<State>;
   // #335: no variable holds the start-up notes Map
-  preloadedBase.data?.notes?.forEach((n, id, m) => m.set(id, fillTags(n)));
+  const preloadedBase = normalizePreloadedNotes((opts.preloadedState || {}) as Partial<State>);
   const preloaded =
     opts.sync && !opts.stubClient && !preloadedBase.simperium
       ? ({ ...preloadedBase, simperium: { ...simperiumInitialState, tracking: true } } as unknown as State)
@@ -263,6 +346,7 @@ export function makeStore(
     // Note: In a real implementation, we would capture the client reference
     // For now, we dispatch a logout action which triggers client.end() in middleware
     store.stopSync = () => {
+      flushGhostStores(store);
       // Dispatch logout to trigger cleanup in middleware
       store.dispatch({ type: 'LOGOUT' } as A.ActionType);
     };

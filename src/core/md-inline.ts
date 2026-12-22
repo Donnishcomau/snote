@@ -28,6 +28,11 @@ const IMG_CLOSE = '\uE008';
 // A note can hold these same characters. Only the masks below may put a sentinel in a line, so every one in the raw text is removed first.
 const OWN_SENTINELS = new RegExp(`[${LINK_OPEN}-${IMG_CLOSE}]`, 'g');
 
+// Any character or line-start marker that removeMarkdown or our masking rules can touch.
+// Lines not matching this regex are plain prose and return unchanged without calling removeMarkdown.
+const MAYBE_MARKDOWN = /[\uE000-\uE008#*_`~[<>\n\r\u2028\u2029]|^\s*(?:[-+=]|\d+\.\s)/;
+const HEADING_PREFIX = /^(#{1,6})\s/;
+
 // Run removeMarkdown on a masked line and read the sentinels back out:
 // they are dropped, link/code pairs become spans, and each marker
 // sentinel expands to its prefix (empty for plain lines).
@@ -66,6 +71,10 @@ function expandMasked(stripped: string, markerPrefix: string): { text: string; s
  * inline-code spans sit in the resulting text.
  */
 export function inlineMarkdown(raw: string): { text: string; spans: InlineSpan[] } {
+  if (!MAYBE_MARKDOWN.test(raw)) {
+    return { text: raw, spans: [] };
+  }
+
   const masked = raw
     .replace(OWN_SENTINELS, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, (_match, label: string) => LINK_OPEN + label + LINK_CLOSE)
@@ -91,13 +100,21 @@ export type BodyLine = { text: string; isHeading: boolean; spans: InlineSpan[] }
  * `######` followed by white space, 0 for any other line.
  */
 export function headingLevel(raw: string): number {
-  return /^(#{1,6})\s/.exec(raw.replace(OWN_SENTINELS, ''))?.[1].length ?? 0;
+  if (raw.length === 0) return 0;
+  const c = raw.charCodeAt(0);
+  if (c !== 0x23 && (c < 0xe000 || c > 0xe008)) return 0;
+  return HEADING_PREFIX.exec(raw.replace(OWN_SENTINELS, ''))?.[1].length ?? 0;
 }
 
 export function markdownBodyLine(raw: string): BodyLine {
+  if (!MAYBE_MARKDOWN.test(raw)) {
+    return { text: raw, isHeading: false, spans: [] };
+  }
+
   const clean = raw.replace(OWN_SENTINELS, '');
-  const masked = clean
-    .replace(/^#{1,6}\s+/, '')
+  const isHeading = HEADING_PREFIX.test(clean);
+  const withoutHeading = isHeading ? clean.replace(/^#{1,6}\s+/, '') : clean;
+  const masked = withoutHeading
     .replace(/^([-*])\s+\[([ xX])\]\s+/, (_match, _marker: string, state: string) =>
       state === ' ' ? CHECK_EMPTY : CHECK_DONE,
     )
@@ -108,7 +125,6 @@ export function markdownBodyLine(raw: string): BodyLine {
 
   const stripped = removeMarkdown(masked);
 
-  const isHeading = headingLevel(clean) > 0;
   const markerPrefix = stripped.startsWith(CHECK_EMPTY)
     ? '☐ '
     : stripped.startsWith(CHECK_DONE)
@@ -164,8 +180,21 @@ export function bodyRowSpans(
   lines: ReadonlyArray<{ text: string; spans: InlineSpan[] }>,
   rows: ReadonlyArray<{ text: string; line: number }>,
 ): InlineSpan[][] {
+  let hasAnySpan = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].spans.length > 0) {
+      hasAnySpan = true;
+      break;
+    }
+  }
+  if (!hasAnySpan) {
+    return rows.map(() => []);
+  }
+
   const byLine = new Map<number, string[]>();
   for (const row of rows) {
+    const src = lines[row.line];
+    if (!src || src.spans.length === 0) continue;
     const texts = byLine.get(row.line);
     if (texts) {
       texts.push(row.text);
@@ -182,8 +211,10 @@ export function bodyRowSpans(
 
   const next = new Map<number, number>();
   return rows.map(({ line }) => {
+    const lineSpans = perLine.get(line);
+    if (!lineSpans) return [];
     const index = next.get(line) ?? 0;
     next.set(line, index + 1);
-    return perLine.get(line)?.[index] ?? [];
+    return lineSpans[index] ?? [];
   });
 }

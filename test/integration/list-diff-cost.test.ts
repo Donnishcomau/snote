@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { performance } from 'node:perf_hooks';
 import { change } from 'simperium/lib/simperium/util';
 import { JSONDiff } from 'simperium/lib/simperium/jsondiff/jsondiff';
+import * as jd from 'simperium/lib/simperium/jsondiff';
 
 import { installListDiffFix } from '../../src/core/simperium-list-diff-fix';
 
@@ -95,5 +96,13 @@ describe('#1145 the client applies a long list diff in linear time', () => {
     const out = (apply({ l: { o: 'L', v: d } }, { l: ['a', 'z'] }) as { l: unknown[] }).l;
     expect(out.length).toBe(3); // the library makes a list of 4294967296 entries from this op (one save then throws)
     expect(out).toEqual(['a', 'new', 'z']);
+  });
+
+  it("6: WHEN the client diffs tags `[a, b]` to `[a, b, mine]` THEN the tags op is `'L'`, not `'r'`", () => {
+    installListDiffFix();
+    const ns = jd as unknown as { default?: { default?: { object_diff?: (a: unknown, b: unknown) => { tags?: { o?: string } } }; object_diff?: (a: unknown, b: unknown) => { tags?: { o?: string } } } };
+    const inst = ns.default?.default ?? ns.default;
+    const d = inst?.object_diff?.({ tags: ['a', 'b'] }, { tags: ['a', 'b', 'mine'] });
+    expect(d?.tags?.o).toBe('L');
   });
 });

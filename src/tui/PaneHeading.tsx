@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Text } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so lazy chunks sharing PaneHeading import no Ink
 
 import { theme } from './theme';
 
@@ -9,6 +9,7 @@ import { theme } from './theme';
  * the one-line box clips the padding to the width the pane really gets.
  */
 export function PaneHeading({ label, focused = false, width }: { label: string; focused?: boolean; width?: number }): React.JSX.Element {
+  const { Box, Text } = ink;
   if (focused && width !== undefined) {
     return (
       <Box height={1} overflow="hidden">

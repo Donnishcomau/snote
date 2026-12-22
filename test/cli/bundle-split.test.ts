@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { LAZY_CAP, STARTUP_CAP, UPDATER_ENTRIES, UPDATER_MODULES, chunkGraph, buildSplitDist, type ChunkGraph } from '../helpers/bundle-size';
+import { LAZY_CAP, STARTUP_CAP, UPDATER_ENTRIES, UPDATER_MODULES, buildSplitDist, checkCapMargin, chunkGraph, loadBundleCaps, type ChunkGraph } from '../helpers/bundle-size';
 
 const dirs: string[] = [];
 let graph: ChunkGraph;
@@ -25,20 +25,24 @@ afterAll(() => {
 });
 
 describe('#30cap split bundle caps', () => {
-  it('1: WHEN the split plugin-dist is built THEN its start set (cli.js, snote-main.js and their static imports) is above `1000000` and below `STARTUP_CAP` (`1571700`) bytes', () => {
+  it('1: WHEN the split plugin-dist is built THEN its start set (cli.js, snote-main.js and their static imports) is above `1000000` and below `STARTUP_CAP` from `scripts/bundle-caps.json`', () => {
     expect(graph.start.has('snote-main.js')).toBe(true);
     expect(graph.startBytes).toBeGreaterThan(1000000);
     expect(graph.startBytes).toBeLessThan(STARTUP_CAP);
-    expect(STARTUP_CAP).toBe(1571700);
+    expect(STARTUP_CAP).toBe(loadBundleCaps().STARTUP_CAP);
+    const margin = checkCapMargin('STARTUP_CAP', STARTUP_CAP, graph.startBytes);
+    if (margin.warning) console.warn(margin.warning);
   });
 
-  it('2: WHEN the split plugin-dist is built THEN the lazy set holds one chunk each for `update-check`, `update-run`, `update-watch`, `install-kind` and `release-check-cli` (plus what only they import) and totals above `3000` and below `LAZY_CAP` (`30000`) bytes', () => {
+  it('2: WHEN the split plugin-dist is built THEN the lazy set holds one chunk each for `update-check`, `update-run`, `update-watch`, `install-kind` and `release-check-cli` (plus what only they import) and totals above `3000` and below `LAZY_CAP` from `scripts/bundle-caps.json`', () => {
     expect(UPDATER_ENTRIES).toEqual(['update-check', 'update-run', 'update-watch', 'install-kind', 'release-check-cli']);
     const lazyNames = [...graph.lazy.keys()].map((f) => path.basename(f));
     for (const m of UPDATER_ENTRIES) expect({ m, lazy: lazyNames.some((f) => f.startsWith(`${m}-`)) }).toEqual({ m, lazy: true });
     expect(graph.lazyBytes).toBeGreaterThan(3000);
     expect(graph.lazyBytes).toBeLessThan(LAZY_CAP);
-    expect(LAZY_CAP).toBe(30000);
+    expect(LAZY_CAP).toBe(loadBundleCaps().LAZY_CAP);
+    const margin = checkCapMargin('LAZY_CAP', LAZY_CAP, graph.lazyBytes);
+    if (margin.warning) console.warn(margin.warning);
   });
 
   it('3: WHEN the start set is read THEN no file in it is named `update-check`, `update-run`, `update-watch`, `install-kind`, `release-verify`, `allowed-signers` or `release-check-cli`, and `update-check`, `update-run`, `update-watch`, `install-kind` and `release-check-cli`, where they exist under src/core, are lazy chunks of their own', () => {

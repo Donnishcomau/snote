@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useStdin } from 'ink';
 
 /**
@@ -37,7 +37,14 @@ export interface ReadGateRole {
    * nothing but Ctrl+C; in any other read it quits nothing and ends the read.
    */
   onCtrlC?: () => void;
+  /** Lazy screen loading: hold input events in gate.queue until the chunk mounts (or drop on fail/cancel). */
+  hold?: boolean;
+  /** Called when a lone Escape (or lone n/N during confirm) cancels a hold. */
+  onHoldCancel?: () => void;
 }
+
+/** Maximum events buffered while a lazy chunk loads. */
+const MAX_HELD = 16;
 
 /** The status line App shows when later keys of a read were dropped. */
 export const SEVERAL_KEYS = 'Several keys at once: only the first was used';
@@ -45,6 +52,7 @@ export const SEVERAL_KEYS = 'Several keys at once: only the first was used';
 type Read = (...args: unknown[]) => unknown;
 interface GateStdin {
   stdin?: { read: Read };
+  setRawMode?: (value: boolean) => void;
   internal_eventEmitter?: NodeJS.EventEmitter;
 }
 /** One stdin read: its text, how many pieces it delivered, whether it ended. */
@@ -66,6 +74,7 @@ interface Gate {
   roles: Set<{ current: ReadGateRole }>;
   queue: Item[];
   pumping: boolean;
+  resume: () => void;
   restore: () => void;
 }
 
@@ -90,7 +99,7 @@ function install(stdin: { read: Read }, em: NodeJS.EventEmitter): Gate {
   const realEmit = em.emit;
   const realRead = stdin.read;
   const ownRead = Object.prototype.hasOwnProperty.call(stdin, 'read');
-  const gate: Gate = { users: 0, read: null, last: null, roles: new Set(), queue: [], pumping: false, restore: () => {} };
+  const gate: Gate = { users: 0, read: null, last: null, roles: new Set(), queue: [], pumping: false, resume: () => {}, restore: () => {} };
   stdin.read = function (this: unknown, ...args: unknown[]) {
     const chunk = realRead.apply(this, args);
     gate.read = chunk === null || chunk === undefined ? null : { text: String(chunk), delivered: 0, ended: false, reported: false };
@@ -115,10 +124,7 @@ function install(stdin: { read: Read }, em: NodeJS.EventEmitter): Gate {
     const { ev, data, read } = item;
     if (read.ended) return drop(read);
     // a y/n confirm opened by an earlier piece: a later piece never answers it (CK-3 pre-build)
-    if (roles().some((r) => r.confirm)) {
-      read.ended = true;
-      return;
-    }
+    if (roles().some((r) => r.confirm)) { read.ended = true; return; }
     const mode = entry();
     if (ev === 'paste') return read.delivered === 0 || mode !== null ? emit(ev, data, read) : drop(read);
     // a paste Ink hands to the input channel (no paste listener) is text, never keys
@@ -150,12 +156,19 @@ function install(stdin: { read: Read }, em: NodeJS.EventEmitter): Gate {
   // before it returns ( Check 3), so the next piece is read in the
   // mode the previous one opened.
   const pump = (): void => {
+    if (roles().some((r) => r.hold)) { gate.pumping = false; return; }
     const entry = roles().find((r) => r.entry)?.entry;
     const item = gate.queue.shift();
-    if (item && entry) step(item, entry);
-    else if (item) emit(item.ev, item.data, item.read);
-    if (gate.queue.length > 0) queueMicrotask(pump);
+    if (!item) { gate.pumping = false; return; }
+    if (entry) step(item, entry);
+    else emit(item.ev, item.data, item.read);
+    if (!roles().some((r) => r.hold)) queueMicrotask(pump);
     else gate.pumping = false;
+  };
+  gate.resume = () => {
+    if (gate.pumping || gate.queue.length === 0 || roles().some((r) => r.hold)) return;
+    gate.pumping = true;
+    pump();
   };
   em.emit = function (this: NodeJS.EventEmitter, ev: string | symbol, ...a: unknown[]) {
     if (ev !== 'input' && ev !== 'paste') return realEmit.call(this, ev, ...a);
@@ -174,6 +187,22 @@ function install(stdin: { read: Read }, em: NodeJS.EventEmitter): Gate {
       if (ev === 'input') small(data);
       return false;
     }
+    if (all.some((r) => r.hold)) {
+      if (all.some((r) => r.confirm)) {
+        if (ev === 'input' && (data === '\x1b' || data === 'n' || data === 'N') && wholeKey(read, data)) {
+          gate.queue.length = 0;
+          all.find((r) => r.onHoldCancel)?.onHoldCancel?.();
+        }
+        read.ended = true;
+        return false;
+      }
+      if (ev === 'input' && data === '\x1b' && wholeKey(read, data) && gate.queue.length === 0) {
+        const cancel = all.find((r) => r.onHoldCancel)?.onHoldCancel;
+        if (cancel) { cancel(); return false; }
+      }
+      if (gate.queue.length < MAX_HELD) gate.queue.push({ ev, data, read });
+      return false;
+    }
     if (all.some((r) => r.confirm)) {
       if (ev === 'input' && wholeKey(read, data)) emit(ev, data, read);
       else read.ended = true;
@@ -190,6 +219,7 @@ function install(stdin: { read: Read }, em: NodeJS.EventEmitter): Gate {
     return false;
   } as typeof em.emit;
   gate.restore = () => {
+    gate.queue.length = 0;
     em.emit = realEmit;
     if (ownRead) stdin.read = realRead;
     else delete (stdin as { read?: Read }).read;
@@ -217,4 +247,40 @@ export function useReadGate(role: ReadGateRole): void {
       }
     };
   }, [stdin, em]);
+}
+
+/** Hold stdin events while a lazy chunk loads; replay after passive effects mount the screen, or drop on fail/cancel. */
+export function useHoldInput(holding: boolean, opts?: { confirm?: boolean; drop?: boolean; onCancel?: () => void }): void {
+  const { stdin, setRawMode, internal_eventEmitter: em } = useStdin() as unknown as GateStdin;
+  const role = useRef<ReadGateRole>({});
+  const meta = useRef<{ gate: Gate | null; held: boolean; drop: boolean }>({ gate: null, held: false, drop: false });
+  meta.current.drop = Boolean(opts?.drop);
+  role.current.confirm = holding && Boolean(opts?.confirm);
+  role.current.onHoldCancel = holding ? opts?.onCancel : undefined;
+  useEffect(() => {
+    if (!holding || !setRawMode) return;
+    setRawMode(true);
+    return () => { setRawMode(false); };
+  }, [holding, setRawMode]);
+  useLayoutEffect(() => {
+    if (!stdin || !em) return;
+    const gate = gates.get(em) ?? install(stdin, em);
+    gates.set(em, gate); meta.current.gate = gate; gate.users += 1; gate.roles.add(role);
+    return () => {
+      if (meta.current.held) { gate.queue.length = 0; meta.current.held = false; }
+      role.current.hold = false; role.current.confirm = false;
+      gate.roles.delete(role); gate.users -= 1;
+      if (gate.users === 0) { gate.restore(); gates.delete(em); }
+      meta.current.gate = null;
+    };
+  }, [stdin, em]);
+  useLayoutEffect(() => { if (holding) { role.current.hold = true; meta.current.held = true; } }, [holding]);
+  useEffect(() => {
+    if (holding || !meta.current.held) return;
+    meta.current.held = false; role.current.hold = false; role.current.confirm = false;
+    const gate = meta.current.gate;
+    if (!gate) return;
+    if (meta.current.drop) { gate.queue.length = 0; return; }
+    gate.resume();
+  }, [holding]);
 }

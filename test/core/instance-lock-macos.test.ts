@@ -1,24 +1,21 @@
 /**
- * #446: on macOS the instance lock takes the kernel lock with the Homebrew `flock` formula's program, by its fixed
- * absolute path (never PATH): /opt/homebrew on Apple silicon, /usr/local on Intel (x64). Tests 1 to 3 and 5 replace the
- * spawn of that program in-process with process.platform set to darwin and process.arch pinned; test 4 runs only on a
- * Mac with the formula installed and uses the real program.
+ * #388 + #953: on macOS the instance lock uses the portable atomic-link + heartbeat lock with no external
+ * flock binary (neither /usr/bin/flock nor Homebrew's flock), and checks recycled foreign PIDs via /bin/ps.
  */
+import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { acquireInstanceLock, flockBin } from '../../src/core/instance-lock';
+import { acquireInstanceLock } from '../../src/core/instance-lock';
 import { hostileText } from '../fixtures/hostile';
 import { restorePlatform, setPlatform } from '../helpers/platform';
 
-const BREW_FLOCK = '/opt/homebrew/opt/flock/bin/flock';
-const INTEL_FLOCK = '/usr/local/opt/flock/bin/flock';
+const LOCK_TS = path.join(process.cwd(), 'src', 'core', 'instance-lock.ts');
 type SpawnOpts = { stdio?: unknown[]; encoding?: string; env?: Record<string, string>; timeout?: number; killSignal?: string; maxBuffer?: number; shell?: boolean };
 const fake = vi.hoisted(() => ({
   on: false,
-  answers: [] as unknown[],
   calls: [] as { file: string; args: string[]; opts: SpawnOpts }[],
   ps: { status: 1 as number | null, stdout: '' },
 }));
@@ -32,14 +29,15 @@ vi.mock('node:child_process', async (orig) => {
         fake.calls.push({ file, args: rest[0] as string[], opts: (rest[1] ?? {}) as SpawnOpts });
         return { status: fake.ps.status, signal: null, stdout: fake.ps.stdout, stderr: '' };
       }
-      if (!fake.on || !file.endsWith('/flock')) return (real.spawnSync as (...a: unknown[]) => unknown)(file, ...rest);
-      fake.calls.push({ file, args: rest[0] as string[], opts: (rest[1] ?? {}) as SpawnOpts });
-      return fake.answers.shift() ?? { status: 0, signal: null };
+      if (fake.on && (file === '/usr/bin/flock' || file.endsWith('/flock'))) {
+        fake.calls.push({ file, args: rest[0] as string[], opts: (rest[1] ?? {}) as SpawnOpts });
+        return { status: null, signal: null, error: Object.assign(new Error('ENOENT'), { code: 'ENOENT' }) };
+      }
+      return (real.spawnSync as (...a: unknown[]) => unknown)(file, ...rest);
     },
   };
 });
 
-// #446 review: the darwin row depends on the arch, so a darwin test pins it too (Linux CI runs on x64 and arm64)
 const realArch = Object.getOwnPropertyDescriptor(process, 'arch') as PropertyDescriptor;
 const setArch = (value: string): void => {
   Object.defineProperty(process, 'arch', { ...realArch, value });
@@ -50,6 +48,7 @@ const asDarwin = (arch = 'arm64'): void => {
 };
 const dirs: string[] = [];
 const releases: (() => void)[] = [];
+const kids: ChildProcess[] = [];
 const fresh = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snote-maclock-'));
   dirs.push(dir);
@@ -65,53 +64,73 @@ afterEach(() => {
   restorePlatform();
   Object.defineProperty(process, 'arch', realArch);
   for (const r of releases.splice(0)) r();
+  for (const k of kids.splice(0)) {
+    try { k.kill('SIGKILL'); } catch { /* already gone */ }
+  }
   for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
-  Object.assign(fake, { on: false, answers: [], calls: [], ps: { status: 1, stdout: '' } });
+  Object.assign(fake, { on: false, calls: [], ps: { status: 1, stdout: '' } });
 });
 
-describe('#446 macOS kernel lock through the Homebrew flock formula', () => {
-  it('1: WHEN flockBin is asked for `darwin` on `arm64`, `darwin` on `x64`, `linux` on `x64` and `arm64`, and `freebsd` on `x64` THEN it answers `/opt/homebrew/opt/flock/bin/flock`, `/usr/local/opt/flock/bin/flock`, and `/usr/bin/flock` three times', () => {
-    expect([flockBin('darwin', 'arm64'), flockBin('darwin', 'x64'), flockBin('linux', 'x64'), flockBin('linux', 'arm64'), flockBin('freebsd', 'x64')]).toEqual([BREW_FLOCK, INTEL_FLOCK, '/usr/bin/flock', '/usr/bin/flock', '/usr/bin/flock']);
+describe('#388/#953 macOS portable instance lock (zero flock) and /bin/ps start-time check', () => {
+  it('1: WHEN process.platform is `darwin` on `arm64` or `x64` THEN acquireInstanceLock spawns zero flock binaries and returns unlocked `undefined`', () => {
+    for (const arch of ['arm64', 'x64']) {
+      asDarwin(arch);
+      fake.on = true;
+      fake.calls = [];
+      const dir = fresh();
+      const lock = acquire(dir);
+      expect(fake.calls.filter((c) => c.file.includes('flock'))).toEqual([]);
+      expect(lock.unlocked).toBeUndefined();
+      expect(fs.readFileSync(path.join(dir, 'instance.lock'), 'utf8')).toBe(String(process.pid));
+    }
   });
 
-  it('2: WHEN process.platform is `darwin`, process.arch is `arm64` and the replaced flock spawn answers `status` `0` THEN acquireInstanceLock spawned exactly `/opt/homebrew/opt/flock/bin/flock` once, with the arguments `-n` and `0` and a numeric fd as stdin, and the lock has no `unlocked` reason', () => {
-    asDarwin();
+  it('2: WHEN process.platform is `darwin` and `arm64` and a lock is acquired and released THEN no flock binary is spawned and the folder is empty after release', () => {
+    asDarwin('arm64');
     fake.on = true;
-    const lock = acquire(fresh());
-    expect([fake.calls.map((c) => c.file), fake.calls[0]?.args, typeof fake.calls[0]?.opts.stdio?.[0], lock.unlocked]).toEqual([[BREW_FLOCK], ['-n', '0'], 'number', undefined]);
-  });
-
-  it('3: WHEN process.platform is `darwin` and the flock spawn fails with `ENOENT` (formula not installed), and on another folder answers `status` `1` (held) THEN the first returns a lock with `unlocked` `missing` and the second throws a message containing `it holds the instance lock`', () => {
-    asDarwin();
-    fake.on = true;
-    fake.answers = [{ status: null, signal: null, error: Object.assign(new Error('ENOENT'), { code: 'ENOENT' }) }];
-    expect(acquire(fresh()).unlocked).toBe('missing');
-    fake.answers = [{ status: 1, signal: null }];
-    expect(() => acquire(fresh())).toThrow('it holds the instance lock');
-  });
-
-  it.skipIf(process.platform !== 'darwin' || !fs.existsSync(flockBin()))('4: WHEN, on macOS with the flock formula installed, snote holds the instance lock of a folder THEN the lock has no `unlocked` reason, the real flock program run with `-n` on a new fd of that folder exits `1` (held by snote), and after release it exits `0`', async () => {
-    const { spawnSync } = await vi.importActual<typeof import('node:child_process')>('node:child_process');
     const dir = fresh();
-    const probe = (): number | null => {
-      const fd = fs.openSync(`${dir}/.`, 'r');
-      try {
-        return spawnSync(flockBin(), ['-n', '0'], { stdio: [fd, 'ignore', 'ignore'], timeout: 2000 }).status;
-      } finally {
-        fs.closeSync(fd);
-      }
-    };
     const lock = acquire(dir);
-    const held = probe();
+    expect(fake.calls).toEqual([]);
+    expect(lock.unlocked).toBeUndefined();
     lock.release();
-    expect([lock.unlocked, held, probe()]).toEqual([undefined, 1, 0]);
+    expect(fs.readdirSync(dir)).toEqual([]);
   });
 
-  it('5: WHEN process.platform is `darwin`, process.arch is `x64` (Intel) and the replaced flock spawn answers `status` `0` THEN acquireInstanceLock spawned exactly `/usr/local/opt/flock/bin/flock` once, with the arguments `-n` and `0` and a numeric fd as stdin, and the lock has no `unlocked` reason (#446 review)', () => {
+  it('3: WHEN process.platform is `darwin` and two acquires run on the same folder without releasing THEN the first has unlocked `undefined` and the second throws `it holds the instance lock` with zero flock spawns', () => {
+    asDarwin();
+    fake.on = true;
+    const dir = fresh();
+    expect(acquire(dir).unlocked).toBeUndefined();
+    expect(() => acquire(dir)).toThrow('it holds the instance lock');
+    expect(fake.calls.filter((c) => c.file.includes('flock'))).toEqual([]);
+  });
+
+  it.skipIf(process.platform !== 'darwin')('4: WHEN, on macOS with no flock binary needed, snote holds the instance lock of a folder THEN the lock has no `unlocked` reason, a second real process trying to acquire that folder is refused with `it holds the instance lock`, and after release a second process acquires cleanly', async () => {
+    const dir = fresh();
+    const tryCode = `const { acquireInstanceLock } = await import(${JSON.stringify(LOCK_TS)}); try { const l = acquireInstanceLock(${JSON.stringify(dir)}); l.release(); console.log('ACQUIRED'); } catch (e) { console.log('REFUSED ' + e.message); } process.exit(0);`;
+    const probe = (): Promise<string> => new Promise((resolve) => {
+      const child = spawn(process.execPath, ['--import', 'tsx', '-e', tryCode], { cwd: process.cwd(), env: { ...process.env, PATH: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+      kids.push(child);
+      let out = '';
+      child.stdout?.on('data', (b: Buffer) => { out += String(b); });
+      child.once('close', () => resolve(out.trim()));
+    });
+    const lock = acquire(dir);
+    const held = await probe();
+    lock.release();
+    const after = await probe();
+    expect(lock.unlocked).toBeUndefined();
+    expect(held).toContain('REFUSED ');
+    expect(held).toContain('it holds the instance lock');
+    expect(after).toBe('ACQUIRED');
+  });
+
+  it('5: WHEN process.platform is `darwin` and process.arch is `x64` (Intel) THEN acquireInstanceLock spawns zero flock binaries and returns unlocked `undefined`', () => {
     asDarwin('x64');
     fake.on = true;
     const lock = acquire(fresh());
-    expect([fake.calls.map((c) => c.file), fake.calls[0]?.args, typeof fake.calls[0]?.opts.stdio?.[0], lock.unlocked]).toEqual([[INTEL_FLOCK], ['-n', '0'], 'number', undefined]);
+    expect(fake.calls).toEqual([]);
+    expect(lock.unlocked).toBeUndefined();
   });
 
   it("6: WHEN darwin, ps status 1, lock is ppid plus hostileText('P') THEN the message contains `it holds the instance lock`, `(pid ` + ppid, and `instance.lock`, the file is unchanged, and hostileText('P') is absent", () => {
@@ -213,10 +232,9 @@ describe('#446 macOS kernel lock through the Homebrew flock formula', () => {
     expect(fs.readFileSync(lockPath, 'utf8')).toBe(String(process.pid));
   });
 
-  it('11: WHEN darwin, flock answers status 1 (held) and ps fails with status 1, and the lock holds ppid THEN the throw contains `it holds the instance lock` and `(pid ` + ppid and does not contain `If that process is not snote, remove`, and the file is unchanged', () => {
+  it('11: WHEN darwin, ps fails with status 1, and the lock holds ppid THEN the throw contains `it holds the instance lock`, `(pid ` + ppid, and `If that process is not snote, remove`, and the file is unchanged', () => {
     asDarwin();
     fake.on = true;
-    fake.answers = [{ status: 1, signal: null }];
     fake.ps = { status: 1, stdout: '' };
     const dir = fresh();
     const lockPath = path.join(dir, 'instance.lock');
@@ -233,7 +251,7 @@ describe('#446 macOS kernel lock through the Homebrew flock formula', () => {
     }).toThrow(Error);
     expect(message).toContain('it holds the instance lock');
     expect(message).toContain(`(pid ${body}`);
-    expect(message).not.toContain('If that process is not snote, remove');
+    expect(message).toContain('If that process is not snote, remove');
     expect(fs.readFileSync(lockPath, 'utf8')).toBe(body);
   });
 
@@ -303,23 +321,28 @@ describe('#446 macOS kernel lock through the Homebrew flock formula', () => {
       'Mon Jan  5 10:00:60 2026',
     ];
     const seen: [string, boolean, boolean, string][] = [];
-    for (const row of rows) {
-      asDarwin();
-      fake.on = true;
-      fake.ps = { status: 0, stdout: `${row}\n` };
-      const dir = fresh();
-      const lockPath = path.join(dir, 'instance.lock');
-      const body = String(process.ppid);
-      fs.writeFileSync(lockPath, body);
-      const mtime = new Date(Date.UTC(2026, 0, 5, 10, 0, 0));
-      fs.utimesSync(lockPath, mtime, mtime);
-      let message = '';
-      try {
-        acquire(dir);
-      } catch (err) {
-        message = (err as Error).message;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 5, 10, 0, 10));
+    try {
+      for (const row of rows) {
+        asDarwin();
+        fake.on = true;
+        fake.ps = { status: 0, stdout: `${row}\n` };
+        const dir = fresh();
+        const lockPath = path.join(dir, 'instance.lock');
+        const body = String(process.ppid);
+        fs.writeFileSync(lockPath, body);
+        const mtime = new Date(Date.UTC(2026, 0, 5, 10, 0, 0));
+        fs.utimesSync(lockPath, mtime, mtime);
+        let message = '';
+        try {
+          acquire(dir);
+        } catch (err) {
+          message = (err as Error).message;
+        }
+        seen.push([row, message.includes('it holds the instance lock'), message.includes('If that process is not snote, remove'), fs.readFileSync(lockPath, 'utf8')]);
       }
-      seen.push([row, message.includes('it holds the instance lock'), message.includes('If that process is not snote, remove'), fs.readFileSync(lockPath, 'utf8')]);
+    } finally {
+      nowSpy.mockRestore();
     }
     expect(seen).toEqual(rows.map((row) => [row, true, true, String(process.ppid)]));
   });

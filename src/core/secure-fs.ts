@@ -4,11 +4,14 @@ import {
   fchmodSync,
   fstatSync,
   fsyncSync,
+  futimesSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
+  readSync,
   renameSync,
   rmdirSync,
   rmSync,
@@ -144,6 +147,10 @@ export function secureWriteFileSync(path: string, data: string, opts: { durable?
 /** #634 rev2: who a file is: device, inode and change time (ns), so a reused inode number does not match. */
 export const fileId = (st: { dev: bigint; ino: bigint; ctimeNs: bigint }): string => `${st.dev}:${st.ino}:${st.ctimeNs}`;
 
+/** #388: true when `st` has the same device and inode as a `fileId` string (ignores post-create ctimeNs changes). */
+export const sameDevIno = (id: string, st: { dev: bigint; ino: bigint }): boolean =>
+  id.startsWith(`${st.dev}:${st.ino}:`);
+
 export function secureExclusiveCreate(path: string, data: string, mode: number = 0o600): string {
   const buf = Buffer.from(data, 'utf8');
   const fd = openSync(path, constants.O_WRONLY | CREAT | EXCL | NOFOLLOW, mode);
@@ -190,22 +197,43 @@ export function secureOpenForRead(path: string, opts: { nonBlock?: boolean } = {
 }
 
 /**
- * #676: the text of `path` when it is a regular file; '' when nothing is there or it is unreadable; null when
+ * #676 / #388: the text of `path` when it is a regular file; '' when nothing is there or it is unreadable; null when
  * something else is there (a link, a FIFO, a device, a socket, a folder). One descriptor does it all: the open
  * refuses a symlink and does not wait on a named pipe (nonBlock), fstat of that descriptor must say regular
- * file, and the read uses that same descriptor, so no second lookup of the path can be swapped. It returns at once.
+ * file, and the read uses that same descriptor, so no second lookup of the path can be swapped. When `maxBytes`
+ * is given, reads at most `maxBytes` bytes via `readSync` on that descriptor so an oversized file is capped.
+ * It returns at once.
  * proof: test/core/instance-lock-nonregular.test.ts
+ * proof: test/core/instance-lock-portable.test.ts
  */
-export function readRegularText(path: string): string | null {
+export function readRegularText(path: string, maxBytes?: number): string | null {
   let fd: number | undefined;
   try {
     fd = secureOpenForRead(path, { nonBlock: true });
-    return fstatSync(fd).isFile() ? readFileSync(fd, 'utf8') : null;
+    if (!fstatSync(fd).isFile()) return null;
+    if (maxBytes === undefined) return readFileSync(fd, 'utf8');
+    if (!Number.isFinite(maxBytes) || maxBytes <= 0) return '';
+    const cap = Math.floor(maxBytes);
+    if (cap <= 0) return '';
+    const buf = Buffer.alloc(cap);
+    let off = 0;
+    while (off < cap) {
+      const n = readSync(fd, buf, off, cap - off, off);
+      if (n <= 0) break;
+      off += n;
+    }
+    return buf.toString('utf8', 0, off);
   } catch (e) {
     const code = (e as { code?: string }).code;
     return code === 'ELOOP' || code === 'ENXIO' ? null : '';
   } finally {
-    if (fd !== undefined) closeSync(fd);
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // close error (e.g. EIO/ESTALE) ignored on read-only fd
+      }
+    }
   }
 }
 
@@ -216,6 +244,45 @@ export function readRegularText(path: string): string | null {
  */
 export function secureRename(from: string, to: string): void {
   renameSync(from, to);
+}
+
+/**
+ * Atomically create a hard link `to` pointing to `from`. POSIX `link(2)` fails
+ * with EEXIST when anything (file, symlink, dangling symlink, FIFO, folder) sits
+ * at `to` and never follows a symlink at `to` (#388).
+ * proof: test/core/instance-lock-portable.test.ts
+ */
+export function secureLink(from: string, to: string): void {
+  linkSync(from, to);
+}
+
+/**
+ * Refresh `path`'s timestamps only while it is a regular file matching `expectedId`
+ * (same device and inode). Opens with O_RDONLY|O_NOFOLLOW|O_NONBLOCK so a
+ * symlink or FIFO is never followed or waited on, verifies fstat on that descriptor,
+ * and updates timestamps via futimesSync on the same descriptor (#388).
+ * proof: test/core/instance-lock-portable.test.ts
+ */
+export function secureTouchIfId(path: string, expectedId: string): string | null {
+  let fd: number | undefined;
+  try {
+    fd = secureOpenForRead(path, { nonBlock: true });
+    const st = fstatSync(fd, { bigint: true });
+    if (!st.isFile() || !sameDevIno(expectedId, st)) return null;
+    const now = new Date();
+    futimesSync(fd, now, now);
+    return fileId(fstatSync(fd, { bigint: true }));
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // close error (e.g. EIO/ESTALE) ignored so heartbeat stays exception-safe
+      }
+    }
+  }
 }
 
 /**

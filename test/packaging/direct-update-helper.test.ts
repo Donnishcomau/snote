@@ -1,9 +1,10 @@
 /**
- * Issues #340, #342 and #343 (, 69f2), lane L5c of #30: packaging/direct/install run as the build's
- * update-helper with `--from-stdin`. snote writes one header line `<sha256> <version>` and then the tarball it verified on
+ * Issues #340, #342 and #343 (, 69f2), lane L5c of #30, and #1085 (#434 B6): packaging/direct/install run as the
+ * build's update-helper with `--from-stdin`. snote writes one header line `<sha256> <version>` and then the program tarball
+ * (`snote-<v>-linux-x64.tar.xz`, test/helpers/direct-program.ts) it verified on
  * the helper's stdin (a pipe, or the socket pair Node uses for a child's stdin). The helper downloads nothing, reads all of stdin before it waits for the run lock, hashes the
- * file it wrote before and after unpacking, and then runs the same list, unpack, scan, start check and swap as a download.
- * A `tar` wrapper first on PATH logs each tar mode (and can replace the work file at listing time), so a test sees the
+ * file it wrote before and after unpacking, and then runs the same unpack, list, scan, start check and swap as a download.
+ * A `tar` wrapper first on PATH logs each tar mode (and can replace the listed plain tar, or the downloaded .tar.xz, at listing time), so a test sees the
  * unpacking itself, and a `curl` stub first on PATH logs any call and fails, so a download attempt is seen and never reaches
  * the network. Runner: Linux only (flock, GNU tar). No network.
  */
@@ -15,8 +16,9 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { buildSplitDist } from '../helpers/bundle-size';
+import { INSTALLER, programFiles, xzTar } from '../helpers/direct-program';
 
-const installer = join(process.cwd(), 'packaging', 'direct', 'install');
+const installer = INSTALLER;
 const work = mkdtempSync(join(tmpdir(), 'direct-helper-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 const sha = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
@@ -27,20 +29,12 @@ const put = (file: string, text: string, mode = 0o644): void => {
 const realTar = spawnSync('sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).stdout.trim();
 
 let n = 0;
-/** A release tarball (flat, owner 0/0, mtime 0) for `ver`; `more` may add entries to the folder and the list. */
+/** A program tarball (.tar.xz, flat, owner 0/0, mtime 0) for `ver`; `more` may add entries to the folder and the list. */
 function release(ver: string, more?: (dir: string, list: string[]) => void): Buffer {
   const dir = join(work, `rel-${n++}`);
-  put(join(dir, 'cli.js'), `console.log('snote ${ver}');\n`);
-  put(join(dir, 'VERSION'), ver + '\n');
-  put(join(dir, 'allowed_signers'), '# no keys in the fixture\n');
-  put(join(dir, 'update-helper'), '#!/bin/sh\nexit 0\n', 0o755);
-  const list = ['VERSION', 'allowed_signers', 'cli.js', 'update-helper'];
+  const list = programFiles(dir, ver);
   more?.(dir, list);
-  const out = `${dir}.tgz`;
-  writeFileSync(`${dir}.list`, list.join('\n') + '\n');
-  const r = spawnSync(realTar, ['-C', dir, '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '--no-recursion', '-T', `${dir}.list`, '-czf', out]);
-  expect(r.status).toBe(0);
-  return readFileSync(out);
+  return xzTar(dir, list, `${dir}.txz`, realTar);
 }
 
 interface Home {
@@ -54,17 +48,18 @@ function makeHome(): Home {
   const home = join(work, `home-${n++}`);
   put(join(home, '.local', 'share', 'snote', 'notes.json'), '{"notes":["kept"]}\n');
   const wrap = join(work, `wrap-${n++}`);
-  // the tar wrapper: logs the mode, and at listing time copies $SWAP over the work file when it is set
-  put(join(wrap, 'tar'), `#!/bin/sh\nprintf '%s\\n' "$1" >> "$TARLOG"\nif [ "$1" = -tvzf ] && [ -n "$SWAP" ]; then cat "$SWAP" > "$2"; fi\nexec '${realTar}' "$@"\n`, 0o755);
+  // the tar wrapper: logs the mode, and at listing time copies $SWAP over the listed file ($2, the plain tar that tar lists and
+  // unpacks) or $SWAPXZ over the downloaded .tar.xz beside it, when set
+  put(join(wrap, 'tar'), `#!/bin/sh\nprintf '%s\\n' "$1" >> "$TARLOG"\nif [ "$1" = -tvf ] && [ -n "$SWAP" ]; then cat "$SWAP" > "$2"; fi\nif [ "$1" = -tvf ] && [ -n "$SWAPXZ" ]; then for f in "$(dirname "$2")"/*.tar.xz; do cat "$SWAPXZ" > "$f"; done; fi\nexec '${realTar}' "$@"\n`, 0o755);
   // the curl stub: shadows the real curl in /usr/bin, logs its arguments and fails, so no test can reach the network
   put(join(wrap, 'curl'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CURLLOG"\nexit 1\n`, 0o755);
   return { home, appRoot: join(home, '.local', 'share', 'snote-app'), wrap, log: join(wrap, 'tar.log'), curlLog: join(wrap, 'curl.log') };
 }
 type Run = { status: number | null; stdout: string; stderr: string };
 /** Run the helper with `stdin` written to its pipe (or `stdinFd` as a non-pipe stdin); `ended` fires when snote's write finished. */
-function helper(h: Home, stdin: Buffer | null, o: { swap?: string; stdinFd?: number; ended?: () => void } = {}): Promise<Run> {
+function helper(h: Home, stdin: Buffer | null, o: { swap?: string; swapXz?: string; stdinFd?: number; ended?: () => void } = {}): Promise<Run> {
   return new Promise((done) => {
-    const env = { PATH: `${h.wrap}:/usr/bin:/bin`, HOME: h.home, SNOTE_NODE: process.execPath, TARLOG: h.log, CURLLOG: h.curlLog, SWAP: o.swap ?? '', SNOTE_INSTALL_BASE: 'http://127.0.0.1:9' };
+    const env = { PATH: `${h.wrap}:/usr/bin:/bin`, HOME: h.home, TARLOG: h.log, CURLLOG: h.curlLog, SWAP: o.swap ?? '', SWAPXZ: o.swapXz ?? '', SNOTE_INSTALL_BASE: 'http://127.0.0.1:9' };
     const c = spawn('bash', [installer, '--from-stdin'], { cwd: h.home, env, stdio: [o.stdinFd ?? 'pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
@@ -108,7 +103,7 @@ describe('issues #340 #342 #343 (lane L5c): the update helper reads the verified
     expect(existsSync(h.curlLog)).toBe(false);
   }, 30000);
 
-  it('2: WHEN stdin is not a pipe, or the header is missing, over 128 bytes or not `<64 hex> <version>`, or the tarball is empty or over 8 MiB, or the header hash is not the tarball\'s THEN it exits non-zero with the one `snote install: ...; nothing was installed` line of that case, the curl stub is never run, and the installed build, the data folder and the app folder are byte for byte as they were', async () => {
+  it('2: WHEN stdin is not a pipe, or the header is missing, over 128 bytes or not `<64 hex> <version>`, or the tarball is empty or over 64 MiB, or the header hash is not the tarball\'s THEN it exits non-zero with the one `snote install: ...; nothing was installed` line of that case, the curl stub is never run, and the installed build, the data folder and the app folder are byte for byte as they were', async () => {
     const h = makeHome();
     expect((await helper(h, payload(release(V1), V1))).status).toBe(0);
     const before = snapshot(h.home);
@@ -123,7 +118,8 @@ describe('issues #340 #342 #343 (lane L5c): the update helper reads the verified
       ['bad header', () => helper(h, Buffer.concat([Buffer.from(`${sha(tgz).toUpperCase()} ${V2}\n`), tgz])), 'the update from snote has a bad header line; nothing was installed'],
       ['path version', () => helper(h, Buffer.concat([Buffer.from(`${sha(tgz)} ../0.2.12\n`), tgz])), 'the update from snote has a bad header line; nothing was installed'],
       ['empty', () => helper(h, payload(Buffer.alloc(0), V2)), 'the update from snote is empty or too large; nothing was installed'],
-      ['too large', () => helper(h, payload(Buffer.alloc(8 * 1024 * 1024 + 1, 1), V2)), 'the update from snote is empty or too large; nothing was installed'],
+      ['too large', () => helper(h, payload(Buffer.alloc(64 * 1024 * 1024 + 1, 1), V2)), 'the update from snote is empty or too large; nothing was installed'],
+      ['older', () => helper(h, payload(release('0.2.10'), '0.2.10')), 'the list offers snote 0.2.10, which is older than the 0.2.11 you have; nothing was changed'],
       ['hash', () => helper(h, payload(tgz, V2, sha(Buffer.from('other')))), 'checksum mismatch: the download is not the release it should be; nothing was installed'],
     ];
     for (const [why, run, says] of bad) {
@@ -145,20 +141,25 @@ describe('issues #340 #342 #343 (lane L5c): the update helper reads the verified
     expect(scratch(h)).toEqual([]);
   }, 30000);
 
-  it('4: WHEN the work file is replaced after its first hash (here at listing time, by another valid build of the same version) THEN it refuses with `checksum mismatch: the download changed while it was unpacked`, the old build stays and the replacement is not installed', async () => {
+  it('4: WHEN a file is replaced after the first hash (here at listing time, by another valid build of the same version): the plain tar that tar lists and unpacks, or the downloaded .tar.xz THEN it refuses with `checksum mismatch: the download changed while it was unpacked`, the old build stays and the replacement is not installed', async () => {
     const h = makeHome();
     expect((await helper(h, payload(release(V1), V1))).status).toBe(0);
-    const other = join(work, `swap-${n++}.tgz`);
-    writeFileSync(other, release(V2, (dir) => put(join(dir, 'cli.js'), `console.log('snote ${V2}'); // swapped\n`)));
-    const r = await helper(h, payload(release(V2), V2), { swap: other });
-    expect(r.stderr).toContain('checksum mismatch: the download changed while it was unpacked');
-    expect(r.status).not.toBe(0);
-    expect(installedVersion(h)).toBe(V1);
-    expect(readFileSync(join(h.appRoot, 'app', 'cli.js'), 'utf8')).not.toContain('swapped');
-    expect(scratch(h)).toEqual([]);
+    const otherXz = join(work, `swap-${n++}.txz`);
+    writeFileSync(otherXz, release(V2, (dir) => put(join(dir, 'cli.js'), `console.log('snote ${V2}'); // swapped\n`)));
+    const otherTar = join(work, `swap-${n++}.tar`);
+    const plain = spawnSync('xz', ['-dc', otherXz], { maxBuffer: 64 * 1024 * 1024 });
+    expect(plain.status).toBe(0);
+    writeFileSync(otherTar, plain.stdout);
+    for (const [why, o] of [['program.tar', { swap: otherTar }], ['.tar.xz', { swapXz: otherXz }]] as const) {
+      const r = await helper(h, payload(release(V2), V2), o);
+      expect([why, r.status === 0, r.stderr.trim()]).toEqual([why, false, 'snote install: checksum mismatch: the download changed while it was unpacked; nothing was installed']);
+      expect([why, installedVersion(h)]).toEqual([why, V1]);
+      expect([why, readFileSync(join(h.appRoot, 'app', 'cli.js'), 'utf8').includes('swapped')]).toEqual([why, false]);
+      expect([why, scratch(h)]).toEqual([why, []]);
+    }
   }, 30000);
 
-  it('5: WHEN the tarball holds a symlink entry THEN the listing refuses it before anything is unpacked: tar runs only in list mode (`-tvzf`), never `-xzf`, and nothing is installed', async () => {
+  it('5: WHEN the tarball holds a symlink entry THEN the listing refuses it before anything is unpacked: tar runs only in list mode (`-tvf`, on the unpacked xz stream), never `-xf`, and nothing is installed', async () => {
     const h = makeHome();
     const tgz = release(V2, (dir, list) => {
       symlinkSync('/etc/passwd', join(dir, 'link'));
@@ -166,8 +167,8 @@ describe('issues #340 #342 #343 (lane L5c): the update helper reads the verified
     });
     const r = await helper(h, payload(tgz, V2));
     expect(r.status).not.toBe(0);
-    expect(r.stderr).toContain('not a plain file or folder; nothing was installed');
-    expect(readFileSync(h.log, 'utf8').split('\n').filter(Boolean)).toEqual(['-tvzf']);
+    expect(r.stderr).toContain('not a plain file; nothing was installed');
+    expect(readFileSync(h.log, 'utf8').split('\n').filter(Boolean)).toEqual(['-tvf']);
     expect(existsSync(join(h.appRoot, 'app'))).toBe(false);
   }, 30000);
 
@@ -217,7 +218,7 @@ describe('issues #340 #342 #343 (lane L5c): the update helper reads the verified
     let exited = false;
     const run = helper(h, payload(release(V2), V2), { ended: () => (ended = true) }).finally(() => (exited = true));
     // the helper has read all of stdin and waits for the lock; its folder holds the written tarball
-    const written = (): boolean => scratch(h).some((d) => existsSync(join(h.appRoot, d, `snote-${V2}.tar.gz`)));
+    const written = (): boolean => scratch(h).some((d) => existsSync(join(h.appRoot, d, `snote-${V2}-linux-x64.tar.xz`)));
     while (!(ended && written()) && !exited) await new Promise((r) => setTimeout(r, 20));
     expect([ended, exited, scratch(h).length]).toEqual([true, false, 1]);
     // what another run's leftover sweep does (packaging/direct/install, `rm -rf -- "$d"` on app.XXXXXX)

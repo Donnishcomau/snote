@@ -53,7 +53,10 @@ export function takeHandedOff(getState: object, type: string, id: string, conten
 export function unsentCount(store: { getState(): { simperium: { pendingNotes: Record<string, unknown> } } }): number {
   const pending = store.getState().simperium.pendingNotes;
   let n = Object.keys(pending).length;
-  for (const id of [...(held.get(store) ?? []), ...(unsent.get(store) ?? [])]) if (!Object.hasOwn(pending, id)) n++;
+  const h = held.get(store);
+  if (h) for (const id of h) if (!Object.hasOwn(pending, id)) n++;
+  const u = unsent.get(store);
+  if (u) for (const id of u) if (!Object.hasOwn(pending, id)) n++;
   return n;
 }
 

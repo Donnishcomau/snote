@@ -31,17 +31,21 @@ export function publishInfo(message: string): void {
   emit(message, true);
 }
 
-function emit(message: string, info: boolean): void {
-  const line = message.replace(/\s+/g, ' ');
-  current = line;
-  currentInfo = info;
-  for (const listener of listeners) {
+function notify(line: string, info: boolean, cleared = false): void {
+  for (const listener of listeners as Set<(line: string, info: boolean, cleared?: boolean) => void>) {
     try {
-      listener(line, info);
+      listener(line, info, ...(cleared ? [true] as const : []));
     } catch {
       // one bad listener must not stop the rest
     }
   }
+}
+
+function emit(message: string, info: boolean): void {
+  const line = message.replace(/\s+/g, ' ');
+  current = line;
+  currentInfo = info;
+  notify(line, info);
 }
 
 /**
@@ -60,18 +64,26 @@ export function currentProblemIsInfo(): boolean {
   return current !== null && currentInfo;
 }
 
-/** Subscribe to problems; returns the unsubscribe function. */
-export function onProblem(listener: (message: string, info: boolean) => void): () => void {
+/** Subscribe to problems; returns the unsubscribe function. A clear passes `cleared`. */
+export function onProblem(listener: (message: string, info: boolean, cleared?: boolean) => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
 
-/** #655: a new session starts without the last session's notice; the listeners stay. */
-export function clearProblem(): void {
+/**
+ * #655: a new session starts without the last session's notice; the listeners stay.
+ * #1441: listeners are notified so a mounted notice drops. `only` clears just that exact line
+ * and sends that text so the TUI can leave a different screen notice (save, export, update).
+ * A bare call still clears everything (#655).
+ */
+export function clearProblem(only?: string): void {
+  if (only !== undefined && current !== only) return;
+  const line = only !== undefined ? only : '';
   current = null;
   currentInfo = false;
+  notify(line, false, true);
 }
 
 /** Tests only: clear the stored value and every listener. */

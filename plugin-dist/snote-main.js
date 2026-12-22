@@ -3,26 +3,8 @@ import { createRequire as __cr } from 'node:module';
 const require = __cr(import.meta.url);
 import {
   guardOutputStream,
-  setPlainOutput,
-  signupLink
-} from "./chunks/chunk-NEVL4BNV.js";
-import {
-  copyToClipboard,
-  editorFinishHint,
-  envReport,
-  findOnPath,
-  headingStyle,
-  headingTheme,
-  installLines,
-  isTerminalEditor,
-  keyNameFromEvent,
-  require_jsx_runtime,
-  selectEditor,
-  setInk,
-  setShownVersion,
-  statusTag,
-  theme
-} from "./chunks/chunk-UFZVR2US.js";
+  setPlainOutput
+} from "./chunks/chunk-NPMV7K3T.js";
 import {
   currentUpdate,
   onUpdate
@@ -34,9 +16,71 @@ import {
   runningIsNewestRelease
 } from "./chunks/chunk-KC7W25YK.js";
 import {
-  documentsDir,
-  exportFileName
-} from "./chunks/chunk-SBKO4XSA.js";
+  tagHashOf,
+  tagNameOf,
+  withTag,
+  withoutTag
+} from "./chunks/chunk-VKQLQAZT.js";
+import {
+  FileGhostStore,
+  accountDir,
+  clearProblem,
+  currentProblem,
+  currentProblemIsInfo,
+  dataRoot,
+  defaultDataDir,
+  endGhostWrites,
+  hasKept,
+  keptChangesNotice,
+  keptElsewhere,
+  loadToken,
+  logout,
+  logoutShown,
+  onProblem,
+  prepareDataDir,
+  problemText,
+  publishInfo,
+  publishProblem,
+  saveToken,
+  setActiveAccount,
+  setDataRoot,
+  signOutByServer,
+  sweepStaleTemps,
+  unsyncedChanges
+} from "./chunks/chunk-B2UTDOS7.js";
+import {
+  splitPastedInput
+} from "./chunks/chunk-WTNNMZA2.js";
+import {
+  PaneHeading
+} from "./chunks/chunk-LZBXGT2O.js";
+import {
+  Divider
+} from "./chunks/chunk-5AOUEJZC.js";
+import {
+  cellWidth
+} from "./chunks/chunk-JWNN23RD.js";
+import {
+  keyNameFromEvent,
+  setShownVersion,
+  statusTag
+} from "./chunks/chunk-M6FISLXP.js";
+import "./chunks/chunk-DY5DUY5Y.js";
+import "./chunks/chunk-F5Y5NT2X.js";
+import {
+  setExtraInk
+} from "./chunks/chunk-XS2CKYPY.js";
+import {
+  headingStyle,
+  require_jsx_runtime,
+  setInk,
+  theme
+} from "./chunks/chunk-JEIENNCC.js";
+import {
+  CRASH_NOTICE,
+  hasUnreportedCrash,
+  markCrashHandedOff
+} from "./chunks/chunk-26PJ3FBM.js";
 import {
   APP_ID
 } from "./chunks/chunk-S4I2QST2.js";
@@ -47,33 +91,54 @@ import {
 } from "./chunks/chunk-2ZBJ7SS7.js";
 import {
   sanitizeForTerminal
-} from "./chunks/chunk-FOPN4G4L.js";
+} from "./chunks/chunk-MRU7ONUA.js";
 import {
-  isShownInvisible,
-  keptFlagAt
-} from "./chunks/chunk-C2S7DXWY.js";
-import {
-  DEFAULT_BLOG_ORIGIN,
   blogOriginFromEnv
 } from "./chunks/chunk-35YNABTO.js";
 import {
+  expectNote,
+  releaseDraftsAfterSave
+} from "./chunks/chunk-YIGIWR5D.js";
+import {
+  editorFinishHint,
+  isTerminalEditor,
+  selectEditor
+} from "./chunks/chunk-FEKZGOGO.js";
+import {
+  copyToClipboard
+} from "./chunks/chunk-ILZ6VJOP.js";
+import {
+  clearAfterSave,
+  draftsDir,
+  setDraftsDir,
+  setSaverStopped,
+  takeAfterSave
+} from "./chunks/chunk-S6EX7GRT.js";
+import {
+  documentsDir,
+  exportFileName
+} from "./chunks/chunk-SBKO4XSA.js";
+import "./chunks/chunk-C2S7DXWY.js";
+import {
+  pushKeyEvent
+} from "./chunks/chunk-JHP7YQLL.js";
+import {
   Box_default,
   Text,
-  measure_element_default,
+  init_supports_color,
   render_default,
-  stringWidth,
+  supports_color_exports,
   use_app_default,
-  use_box_metrics_default,
   use_input_default,
   use_is_screen_reader_enabled_default,
   use_paste_default,
   use_stdin_default,
   use_stdout_default
-} from "./chunks/chunk-5EGW2XOQ.js";
-import "./chunks/chunk-NOMMW5CJ.js";
+} from "./chunks/chunk-F34XEIIX.js";
+import "./chunks/chunk-HXF2MP2Z.js";
 import {
   require_react
-} from "./chunks/chunk-MB2YZ7IC.js";
+} from "./chunks/chunk-EKR3KJML.js";
 import "./chunks/chunk-GGREWLKO.js";
 import {
   require_change,
@@ -81,28 +146,29 @@ import {
   require_jsondiff,
   require_jsondiff2,
   simperium_default
-} from "./chunks/chunk-WJLSI67I.js";
+} from "./chunks/chunk-75NT2IYU.js";
 import {
   ensureDir,
   fileId,
   isSymlinkFolder,
   readRegularText,
+  sameDevIno,
   secureExclusiveCreate,
+  secureLink,
   secureMkdir,
-  secureMkdtemp,
   secureOpenForRead,
-  secureRemoveTree,
   secureRename,
-  secureRmdir,
+  secureTouchIfId,
   secureUnlink,
   secureWriteFileSync
-} from "./chunks/chunk-MUBGD3J2.js";
+} from "./chunks/chunk-TW2E4AGF.js";
 import {
   __commonJS,
   __export,
   __require,
+  __toCommonJS,
   __toESM
-} from "./chunks/chunk-SRSFEH3H.js";
+} from "./chunks/chunk-JU3QH7IU.js";
 
 // node_modules/remove-markdown/index.js
 var require_remove_markdown = __commonJS({
@@ -354,9 +420,9 @@ var require_redux = __commonJS({
         } finally {
           isDispatching = false;
         }
-        var listeners2 = currentListeners = nextListeners;
-        for (var i = 0; i < listeners2.length; i++) {
-          var listener2 = listeners2[i];
+        var listeners = currentListeners = nextListeners;
+        for (var i = 0; i < listeners.length; i++) {
+          var listener2 = listeners[i];
           listener2();
         }
         return action;
@@ -559,118 +625,11 @@ var require_redux = __commonJS({
   }
 });
 
-// node_modules/has-flag/index.js
-var require_has_flag = __commonJS({
-  "node_modules/has-flag/index.js"(exports, module) {
-    "use strict";
-    module.exports = (flag, argv = process.argv) => {
-      const prefix = flag.startsWith("-") ? "" : flag.length === 1 ? "-" : "--";
-      const position = argv.indexOf(prefix + flag);
-      const terminatorPosition = argv.indexOf("--");
-      return position !== -1 && (terminatorPosition === -1 || position < terminatorPosition);
-    };
-  }
-});
-
-// node_modules/supports-color/index.js
+// debug-supports-color:supports-color
 var require_supports_color = __commonJS({
-  "node_modules/supports-color/index.js"(exports, module) {
-    "use strict";
-    var os3 = __require("os");
-    var tty = __require("tty");
-    var hasFlag = require_has_flag();
-    var { env } = process;
-    var forceColor;
-    if (hasFlag("no-color") || hasFlag("no-colors") || hasFlag("color=false") || hasFlag("color=never")) {
-      forceColor = 0;
-    } else if (hasFlag("color") || hasFlag("colors") || hasFlag("color=true") || hasFlag("color=always")) {
-      forceColor = 1;
-    }
-    if ("FORCE_COLOR" in env) {
-      if (env.FORCE_COLOR === "true") {
-        forceColor = 1;
-      } else if (env.FORCE_COLOR === "false") {
-        forceColor = 0;
-      } else {
-        forceColor = env.FORCE_COLOR.length === 0 ? 1 : Math.min(parseInt(env.FORCE_COLOR, 10), 3);
-      }
-    }
-    function translateLevel(level) {
-      if (level === 0) {
-        return false;
-      }
-      return {
-        level,
-        hasBasic: true,
-        has256: level >= 2,
-        has16m: level >= 3
-      };
-    }
-    function supportsColor(haveStream, streamIsTTY) {
-      if (forceColor === 0) {
-        return 0;
-      }
-      if (hasFlag("color=16m") || hasFlag("color=full") || hasFlag("color=truecolor")) {
-        return 3;
-      }
-      if (hasFlag("color=256")) {
-        return 2;
-      }
-      if (haveStream && !streamIsTTY && forceColor === void 0) {
-        return 0;
-      }
-      const min = forceColor || 0;
-      if (env.TERM === "dumb") {
-        return min;
-      }
-      if (process.platform === "win32") {
-        const osRelease = os3.release().split(".");
-        if (Number(osRelease[0]) >= 10 && Number(osRelease[2]) >= 10586) {
-          return Number(osRelease[2]) >= 14931 ? 3 : 2;
-        }
-        return 1;
-      }
-      if ("CI" in env) {
-        if (["TRAVIS", "CIRCLECI", "APPVEYOR", "GITLAB_CI", "GITHUB_ACTIONS", "BUILDKITE"].some((sign) => sign in env) || env.CI_NAME === "codeship") {
-          return 1;
-        }
-        return min;
-      }
-      if ("TEAMCITY_VERSION" in env) {
-        return /^(9\.(0*[1-9]\d*)\.|\d{2,}\.)/.test(env.TEAMCITY_VERSION) ? 1 : 0;
-      }
-      if (env.COLORTERM === "truecolor") {
-        return 3;
-      }
-      if ("TERM_PROGRAM" in env) {
-        const version = parseInt((env.TERM_PROGRAM_VERSION || "").split(".")[0], 10);
-        switch (env.TERM_PROGRAM) {
-          case "iTerm.app":
-            return version >= 3 ? 3 : 2;
-          case "Apple_Terminal":
-            return 2;
-        }
-      }
-      if (/-256(color)?$/i.test(env.TERM)) {
-        return 2;
-      }
-      if (/^screen|^xterm|^vt100|^vt220|^rxvt|color|ansi|cygwin|linux/i.test(env.TERM)) {
-        return 1;
-      }
-      if ("COLORTERM" in env) {
-        return 1;
-      }
-      return min;
-    }
-    function getSupportLevel(stream) {
-      const level = supportsColor(stream, stream && stream.isTTY);
-      return translateLevel(level);
-    }
-    module.exports = {
-      supportsColor: getSupportLevel,
-      stdout: translateLevel(supportsColor(true, tty.isatty(1))),
-      stderr: translateLevel(supportsColor(true, tty.isatty(2)))
-    };
+  "debug-supports-color:supports-color"(exports, module) {
+    var sc = (init_supports_color(), __toCommonJS(supports_color_exports));
+    module.exports = sc && sc.default ? sc.default : sc;
   }
 });
 
@@ -1152,270 +1111,13 @@ if (process.stdout.isTTY === true) {
 }
 
 // src/cli/main.tsx
-var import_react24 = __toESM(require_react(), 1);
-import fs8 from "node:fs";
-import os2 from "node:os";
+var import_react19 = __toESM(require_react(), 1);
+import fs7 from "node:fs";
+import os from "node:os";
 import path8 from "node:path";
 
-// src/core/crash-redact.ts
-var KNOWN_WORDS = new Set(
-  "a an and are as at be before by cannot could not is it of on or to the in for from with within no such file directory open read write stat unlink rename scandir mkdir permission denied operation permitted already exists exist too many files connection refused reset timed out undefined null reading properties property function defined object iterable constructor unexpected token json position end input string number invalid valid hook call maximum update depth exceeded stack size access initialization assignment constant variable raw mode supported enoent eacces eexist eperm enotdir eisdir emfile econnrefused econnreset etimedout enotfound epipe eaddrinuse err http blog origin configured unauthorized rate limited title required long editor failed exit timeout waiting notes load another snote using pid holds enospc enotempty eai_again ebusy einval exdev erofs enfile err_invalid_arg_type err_invalid_arg_value err_out_of_range err_stream_destroyed err_stream_premature_close err_socket_closed err_unhandled_rejection err_module_not_found err_require_esm instance lock answer reach must start https got non empty".split(" ")
-);
-var MARK = "";
-var QUOTED = /"[^"]*"|'[^']*'|`[^`]*`/g;
-var WORD = /<(?:w|str)>|[^\s()[\]{}<>,:;\u0001]+/g;
-var CONTROL = /[\u0000-\u001f\u007f-\u009f‪-‮]/g;
-function redactMessage(raw) {
-  const text = raw.replace(CONTROL, " ").replace(QUOTED, MARK).replace(
-    WORD,
-    (word) => KNOWN_WORDS.has(word.toLowerCase()) || /^\d{1,3}$/.test(word) || word === "<w>" || word === "<str>" ? word : "<w>"
-  ).replaceAll(MARK, "<str>");
-  return text.replace(/\s+/g, " ").trim().slice(0, 200);
-}
-function redactStack(stack, home, name, message) {
-  const header = message ? `${name}: ${message}` : name;
-  let body;
-  if (stack.startsWith(header) && (stack.length === header.length || stack[header.length] === "\n")) {
-    body = stack.slice(header.length);
-  } else {
-    return [];
-  }
-  const lines = body.split("\n");
-  const cut = lines.findIndex((line) => CAUSE_MARKER.test(line));
-  return frameLines(cut < 0 ? lines : lines.slice(0, cut), home);
-}
-var CAUSE_MARKER = /^\s*(?:caused by:|\[cause\]:|\[errors\]:)/i;
-var FRAME = /^ {4}at (?:(?:async |new )?[^\s()]+ \()?(?:[^\s()]+:\d+:\d+|<anonymous>|native)\)?$/;
-function frameLines(lines, home) {
-  return lines.filter((line) => FRAME.test(line)).map((line) => home ? line.replaceAll(home, "~") : line).map((line) => line.replace(/[^\s/()]*@[^\s/()]*/g, "<w>")).slice(0, 12);
-}
-function safeName(name) {
-  return typeof name === "string" && /^[A-Za-z][A-Za-z0-9]{0,40}$/.test(name) ? name : "Error";
-}
-function safeCode(code) {
-  return typeof code === "string" && /^[A-Z][A-Z0-9_]{1,40}$/.test(code) && KNOWN_WORDS.has(code.toLowerCase()) ? code : void 0;
-}
-function storedFrames(e, home) {
-  const lines = e.stack.filter((l) => typeof l === "string");
-  if (lines.every((line) => FRAME.test(line))) return frameLines(lines, home);
-  return typeof e.message === "string" ? redactStack(lines.join("\n"), home, String(e.name), e.message) : [];
-}
-function redactStoredError(error, home) {
-  if (typeof error !== "object" || error === null) return void 0;
-  const e = error;
-  const code = safeCode(e.code);
-  return {
-    name: safeName(e.name),
-    message: typeof e.message === "string" ? redactMessage(e.message) : "Unknown",
-    ...code === void 0 ? {} : { code },
-    stack: Array.isArray(e.stack) ? storedFrames(e, home) : []
-  };
-}
-var COMMAND_KEYS = new Set("/?abcegEhijJkKLnNqrRstvwxyY".split(""));
-var KEY_FLAG_NAMES = [
-  "upArrow",
-  "downArrow",
-  "leftArrow",
-  "rightArrow",
-  "pageDown",
-  "pageUp",
-  "home",
-  "end",
-  "return",
-  "escape",
-  "ctrl",
-  "shift",
-  "tab",
-  "backspace",
-  "delete",
-  "meta",
-  "super",
-  "hyper",
-  "capsLock",
-  "numLock"
-];
-var KEY_EVENT_TYPES = /* @__PURE__ */ new Set(["press", "repeat", "release"]);
-function safeKey(key) {
-  if (typeof key !== "object" || key === null) return {};
-  const k = key;
-  const out = {};
-  for (const name of KEY_FLAG_NAMES) {
-    if (typeof k[name] === "boolean") out[name] = k[name];
-  }
-  const eventType = k.eventType;
-  if (typeof eventType === "string" && KEY_EVENT_TYPES.has(eventType)) out.eventType = eventType;
-  return out;
-}
-function redactStoredKeys(keys) {
-  if (!Array.isArray(keys)) return [];
-  const out = [];
-  for (const k of keys) {
-    if (typeof k !== "object" || k === null) continue;
-    const { input, key } = k;
-    const keep = input === "" || typeof input === "string" && COMMAND_KEYS.has(input);
-    out.push({
-      input: keep ? input : "<text>",
-      key: safeKey(key)
-    });
-  }
-  return out;
-}
-function isLockError(err) {
-  try {
-    const msg = err instanceof Error ? err.message : String(err);
-    return typeof msg === "string" && msg.includes("holds the instance lock");
-  } catch {
-    return false;
-  }
-}
-
-// src/core/crash-report.ts
-function crashReport(err, ctx) {
-  let name = "Unknown";
-  let message = "Unknown";
-  let code;
-  let stackLines = [];
-  try {
-    if (err instanceof Error) {
-      name = safeName(err.name);
-      const rawMessage = err.message;
-      message = typeof rawMessage === "string" ? redactMessage(rawMessage) : "Unknown";
-      code = safeCode(err.code);
-      const stack = err.stack;
-      if (typeof stack === "string" && stack && typeof rawMessage === "string") {
-        stackLines = redactStack(stack, ctx.home, String(err.name), rawMessage);
-      }
-    } else {
-      message = redactMessage(String(err));
-    }
-  } catch {
-  }
-  const record = {
-    version: ctx.version,
-    when: ctx.when.toISOString(),
-    terminal: `${ctx.columns}x${ctx.rows}`,
-    error: {
-      name,
-      message,
-      ...code === void 0 ? {} : { code },
-      stack: stackLines
-    }
-  };
-  const messageText = [
-    "snote hit a bug and stopped.",
-    `A report was saved to: {path}`,
-    "Hand that file to your coding agent, or read it before you attach it to an issue."
-  ].join("\n");
-  return { record, message: messageText };
-}
-
-// src/core/crash-bundle.ts
-var TOP_TEXT = ["version", "when", "terminal"];
-var SESSION_TEXT = ["version", "terminal", "collectionType"];
-var SESSION_COUNTS = ["noteCount", "tagCount"];
-function isCount(value) {
-  return typeof value === "number" && Number.isFinite(value);
-}
-function storedSession(raw) {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return void 0;
-  }
-  const old = raw;
-  const session = {};
-  for (const name of SESSION_TEXT) {
-    if (typeof old[name] === "string") {
-      session[name] = old[name];
-    }
-  }
-  for (const name of SESSION_COUNTS) {
-    if (isCount(old[name])) {
-      session[name] = old[name];
-    }
-  }
-  if (Array.isArray(old.noteLengths) && old.noteLengths.every(isCount)) {
-    session.noteLengths = old.noteLengths;
-  }
-  if (old.keysMasked === true) {
-    session.keys = redactStoredKeys(old.keys);
-    session.keysMasked = true;
-  } else {
-    session.keys = [];
-    session.keysDropped = "older version";
-  }
-  return session;
-}
-function storedCrashBundle(old, home) {
-  const bundle = {};
-  for (const name of TOP_TEXT) {
-    if (typeof old[name] === "string") {
-      bundle[name] = old[name];
-    }
-  }
-  const error = redactStoredError(old.error, home);
-  if (error !== void 0) {
-    bundle.error = error;
-  }
-  const session = storedSession(old.session);
-  if (session !== void 0) {
-    bundle.session = session;
-  }
-  bundle.source = "crash";
-  return bundle;
-}
-
-// src/core/crash-ring.ts
-var MAX_KEY_EVENTS = 20;
-function pushKeyEvent(ring, event) {
-  const newRing = [...ring, event];
-  if (newRing.length > MAX_KEY_EVENTS) {
-    return newRing.slice(newRing.length - MAX_KEY_EVENTS);
-  }
-  return newRing;
-}
-function sessionSnapshot(state, keys, term) {
-  const noteLengths = [];
-  state.data.notes.forEach((note) => {
-    noteLengths.push((note.content ?? "").length);
-  });
-  return {
-    version: term.version,
-    terminal: `${term.columns}x${term.rows}`,
-    noteCount: state.data.notes.size,
-    noteLengths,
-    tagCount: state.data.tags.size,
-    collectionType: state.ui.collection.type,
-    keys
-  };
-}
-
 // src/tui/app-keys.ts
-var import_react2 = __toESM(require_react(), 1);
-
-// vendor/simplenote/utils/tag-hash.ts
-var tagHashOf = (tagName) => {
-  const normalized = tagName.normalize("NFC");
-  const lowercased = normalized.toLocaleLowerCase("en-US");
-  const encoded = encodeURIComponent(lowercased.replace(new RegExp("\\p{Cs}", "gu"), "\uFFFD"));
-  return encoded.replace(
-    /[!'()*\-_~.]/g,
-    (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()
-  );
-};
-var tagNameOf = (tagHash) => decodeURIComponent(tagHash);
-var withTag = (tags2, tag) => {
-  const hash = tagHashOf(tag);
-  const tagAt = tags2.findIndex((tagName) => tagHashOf(tagName) === hash);
-  return tagAt > -1 ? tags2 : [...tags2, tag];
-};
-var withoutTag = (tags2, tag) => {
-  const hash = tagHashOf(tag);
-  for (const tagName of tags2) {
-    if (tagHashOf(tagName) === hash) {
-      return tags2.filter((tagName2) => tagHashOf(tagName2) !== hash);
-    }
-  }
-  return tags2;
-};
+var import_react6 = __toESM(require_react(), 1);
 
 // vendor/simplenote/utils/is-email-tag.ts
 var naiveEmailPattern = /^(?:[^@]+)@(?:.+)(?:\.[^.]{2,})$/;
@@ -1436,7 +1138,7 @@ function tagRowsStored(tags2) {
   });
   return arr.map((tag) => tag.name);
 }
-function inCollection(note, collection2, hasQuery = false) {
+function inCollection(note, collection2, hasQuery = false, tagHash) {
   if (collection2.type === "all" || collection2.type === "trash") {
     return true;
   }
@@ -1446,12 +1148,22 @@ function inCollection(note, collection2, hasQuery = false) {
   if (hasQuery) {
     return true;
   }
-  const hash = tagHashOf(collection2.tagName);
-  return note.tags.some((tagName) => tagHashOf(tagName) === hash);
+  const tags2 = note.tags;
+  if (tags2.length === 0) {
+    return false;
+  }
+  const hash = tagHash ?? tagHashOf(collection2.tagName);
+  for (let i = 0; i < tags2.length; i++) {
+    if (tagHashOf(tags2[i]) === hash) {
+      return true;
+    }
+  }
+  return false;
 }
 function moveTagActions(rows, tagName, delta) {
+  const targetHash = tagHashOf(tagName);
   const i = rows.findIndex(
-    (name) => tagHashOf(name) === tagHashOf(tagName)
+    (name) => tagHashOf(name) === targetHash
   );
   if (i === -1) {
     return [];
@@ -1638,6 +1350,9 @@ function restoreRevisionAction(state, noteId, version) {
 
 // src/core/layout.ts
 function paneLayout(width, tagsOpen, tagsFocused, reading = false) {
+  if (reading && !(tagsOpen && tagsFocused)) {
+    return { tagsWidth: 0, listWidthProp: 0, previewWidthProp: Math.ceil((width - 1) / 0.6) };
+  }
   if (width >= 80) {
     const tagsWidth = tagsOpen ? width >= 100 ? 24 : 14 : 0;
     return {
@@ -1667,9 +1382,6 @@ function paneLayout(width, tagsOpen, tagsFocused, reading = false) {
       listWidthProp: 0,
       previewWidthProp: 0
     };
-  }
-  if (reading) {
-    return { tagsWidth: 0, listWidthProp: 0, previewWidthProp: Math.ceil((width - 1) / 0.6) };
   }
   return {
     tagsWidth: 0,
@@ -1920,542 +1632,7 @@ function onNewRequest(l) {
 }
 
 // src/tui/app-actions.ts
-import { basename as basename2, join as join5 } from "node:path";
-
-// src/core/editor.ts
-import { spawn } from "node:child_process";
-import { readFileSync as readFileSync2 } from "node:fs";
-import { join as join4, basename } from "node:path";
-
-// src/core/editor-drafts.ts
-import { createHash } from "node:crypto";
-import { closeSync, fstatSync, lstatSync as lstatSync2, lutimesSync, readdirSync, readSync } from "node:fs";
-import { join as join3 } from "node:path";
-
-// src/core/persistence.ts
-import * as fs from "node:fs";
-import * as path from "node:path";
-
-// src/core/problem-signal.ts
-var current = null;
-var currentInfo = false;
-var listeners = /* @__PURE__ */ new Set();
-function publishProblem(message) {
-  emit(message, false);
-}
-function publishInfo(message) {
-  emit(message, true);
-}
-function emit(message, info) {
-  const line = message.replace(/\s+/g, " ");
-  current = line;
-  currentInfo = info;
-  for (const listener2 of listeners) {
-    try {
-      listener2(line, info);
-    } catch {
-    }
-  }
-}
-function currentProblem() {
-  const taken = current;
-  current = null;
-  currentInfo = false;
-  return taken;
-}
-function currentProblemIsInfo() {
-  return current !== null && currentInfo;
-}
-function onProblem(listener2) {
-  listeners.add(listener2);
-  return () => {
-    listeners.delete(listener2);
-  };
-}
-function clearProblem() {
-  current = null;
-  currentInfo = false;
-}
-function problemText(label, err) {
-  if (typeof err === "object" && err !== null && typeof err.code === "string") {
-    return `${label}: ${err.code}`;
-  }
-  if (err instanceof Error) {
-    return `${label}: ${err.message}`;
-  }
-  return `${label}: ${String(err)}`;
-}
-
-// src/core/persistence.ts
-function reviver(_key, value) {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    if ("__map" in value) {
-      const entries = value.__map;
-      const map = /* @__PURE__ */ new Map();
-      for (const [k, v] of entries) {
-        map.set(k, reviver("", v));
-      }
-      return map;
-    }
-    if ("__set" in value) {
-      return new Set(value.__set);
-    }
-  }
-  return value;
-}
-function replacer(_key, value) {
-  if (value instanceof Map) {
-    const entries = [];
-    value.forEach((v, k) => {
-      entries.push([String(k), v]);
-    });
-    return { __map: entries };
-  }
-  if (value instanceof Set) {
-    return { __set: [...value] };
-  }
-  return value;
-}
-function saveState(state, dir) {
-  const data = state.data;
-  const toSave = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (key === "noteRevisions") {
-      continue;
-    }
-    toSave[key] = value;
-  }
-  const file = { version: 1, data: toSave };
-  const filePath = path.join(dir, "state.json");
-  secureMkdir(dir);
-  secureWriteFileSync(filePath, JSON.stringify(file, replacer));
-}
-var SET_ASIDE_NOTICE = "Could not read saved data: kept it as state.json.corrupt. Offline notes kept.";
-function loadState(dir) {
-  const filePath = path.join(dir, "state.json");
-  if (!fs.existsSync(filePath)) {
-    return void 0;
-  }
-  let raw;
-  try {
-    raw = fs.readFileSync(filePath, "utf8");
-  } catch {
-    return void 0;
-  }
-  let file;
-  try {
-    file = JSON.parse(raw);
-  } catch {
-    return void 0;
-  }
-  if (file?.version !== 1) {
-    return void 0;
-  }
-  const revivedData = {};
-  let drawable = false;
-  try {
-    for (const [key, value] of Object.entries(file.data)) {
-      revivedData[key] = reviver(key, value);
-    }
-    drawable = [...Map.prototype.values.call(revivedData.notes)].every(
-      (n) => typeof n.content === "string" && [n.tags, n.systemTags].every((v) => !Array.isArray(v) || v.every((x) => typeof x === "string"))
-    );
-  } catch {
-  }
-  if (!drawable || ["noteTags", "preferences", "tags"].some((k) => k in revivedData && !(revivedData[k] instanceof Map))) {
-    return void 0;
-  }
-  const { tags: tags2, noteTags: noteTags2 } = revivedData;
-  tags2?.forEach((v, k) => {
-    if (typeof v?.name !== "string") tags2.delete(k);
-  });
-  noteTags2?.forEach((v, k) => {
-    if (!(v instanceof Set)) noteTags2.delete(k);
-  });
-  delete revivedData.noteRevisions;
-  return { data: revivedData };
-}
-var AFTER_SAVE_STEP_FAILED = "notes saved; could not update the editor drafts";
-var afterSave = [];
-var saverStopped = false;
-function afterNextSave(fn) {
-  if (saverStopped) return;
-  afterSave.push(fn);
-}
-function persistOnChange(store, dir, delayMs = 500) {
-  let timer = null;
-  let lastState = null;
-  saverStopped = false;
-  const flush = () => {
-    if (lastState) {
-      try {
-        saveState(lastState, dir);
-        lastState = null;
-        const waiting = afterSave.splice(0);
-        for (const fn of waiting) {
-          try {
-            fn();
-          } catch (err) {
-            const code = err?.code;
-            publishProblem(typeof code === "string" ? `${AFTER_SAVE_STEP_FAILED}: ${code}` : AFTER_SAVE_STEP_FAILED);
-          }
-        }
-      } catch (err) {
-        publishProblem(problemText("could not save notes", err));
-      }
-    }
-    timer = null;
-  };
-  const schedule = () => {
-    const state = store.getState();
-    if (lastState && lastState.data === state.data) {
-      return;
-    }
-    lastState = state;
-    if (timer !== null) {
-      clearTimeout(timer);
-    }
-    timer = setTimeout(flush, delayMs);
-  };
-  const unsubscribe = store.subscribe(schedule);
-  const unsubscribeAndFlush = () => {
-    unsubscribe();
-    if (timer !== null) clearTimeout(timer);
-    flush();
-    const saved = lastState === null;
-    lastState = null;
-    afterSave.length = 0;
-    saverStopped = true;
-    return saved;
-  };
-  return unsubscribeAndFlush;
-}
-
-// src/core/editor-drafts.ts
-var MAX_DRAFT_BYTES = 1048576;
-var SOURCE_FILE = "source.json";
-var SOURCE_MAX_BYTES = 4096;
-var NOTE_ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
-var SHA256_SHAPE = /^[0-9a-f]{64}$/;
-var sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
-function writeSource(folder, noteId, text, draft) {
-  try {
-    secureWriteFileSync(join3(folder, SOURCE_FILE), JSON.stringify({ v: 1, noteId, sha256: sha256(text) }));
-    if (draft) lutimesSync(join3(folder, SOURCE_FILE), Date.now() / 1e3, lstatSync2(draft).mtimeMs / 1e3 - 1.5);
-  } catch {
-  }
-}
-function readSource(folder) {
-  const read = readDraft(join3(folder, SOURCE_FILE), SOURCE_MAX_BYTES);
-  if (read === null || !("text" in read)) return null;
-  try {
-    const j = JSON.parse(read.text);
-    if (typeof j !== "object" || j === null) return null;
-    const { v, noteId, sha256: hash } = j;
-    if (v !== 1 || typeof noteId !== "string" || typeof hash !== "string") return null;
-    return NOTE_ID_SHAPE.test(noteId) && SHA256_SHAPE.test(hash) ? { noteId, sha256: hash, at: lstatSync2(join3(folder, SOURCE_FILE)).mtimeMs } : null;
-  } catch {
-    return null;
-  }
-}
-var accountDrafts = null;
-function setDraftsDir(dir) {
-  accountDrafts = dir;
-}
-function draftsDir(env = process.env) {
-  if (accountDrafts !== null) return accountDrafts;
-  const state = env.XDG_STATE_HOME ? env.XDG_STATE_HOME : join3(env.HOME ?? "", ".local", "state");
-  return join3(state, "snote", "drafts");
-}
-function isRealDir(p) {
-  try {
-    return lstatSync2(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
-function ensureDraftsDir() {
-  const dir = draftsDir();
-  let exists = true;
-  try {
-    lstatSync2(dir);
-  } catch {
-    exists = false;
-  }
-  if (exists && !isRealDir(dir)) throw new Error("drafts folder is not a folder: " + dir);
-  secureMkdir(dir);
-  return dir;
-}
-function readDraft(path9, cap = MAX_DRAFT_BYTES) {
-  let fd;
-  try {
-    fd = secureOpenForRead(path9, { nonBlock: true });
-  } catch {
-    const st = lstatSync2(path9, { throwIfNoEntry: false });
-    return st && !st.isSymbolicLink() ? { unreadable: true } : null;
-  }
-  try {
-    const st = fstatSync(fd);
-    if (!st.isFile()) return null;
-    if (st.size > cap) return { tooLarge: st.size };
-    const buf = Buffer.alloc(st.size + 1);
-    let n = 0;
-    while (n < buf.length) {
-      const got = readSync(fd, buf, n, buf.length - n, n);
-      if (got === 0) break;
-      n += got;
-    }
-    if (n > st.size) return { tooLarge: n };
-    return { text: buf.toString("utf-8", 0, n) };
-  } catch {
-    return { unreadable: true };
-  } finally {
-    closeSync(fd);
-  }
-}
-function removeDrafts(folders) {
-  for (const folder of folders) {
-    try {
-      secureRemoveTree(folder);
-    } catch {
-    }
-  }
-}
-function readFolder(folder) {
-  const r = { texts: [], kept: 0, at: 0, sig: "", big: [] };
-  for (const f of readdirSync(folder).filter((n) => n.endsWith(".md"))) {
-    const draft = readDraft(join3(folder, f));
-    if (draft === null) continue;
-    r.at = lstatSync2(join3(folder, f)).mtimeMs;
-    if ("text" in draft) {
-      r.texts.push(draft.text);
-      r.sig += JSON.stringify([f, r.at, draft.text]);
-    } else {
-      r.kept++;
-      if ("tooLarge" in draft) r.big.push(draft.tooLarge);
-    }
-  }
-  return r;
-}
-function unchanged(folder, sig) {
-  try {
-    const r = readFolder(folder);
-    return r.kept === 0 && r.sig === sig;
-  } catch {
-    return false;
-  }
-}
-function recoverDrafts(store, dir = draftsDir(), tooLarge, report) {
-  if (!isRealDir(dir)) return 0;
-  let folders;
-  try {
-    folders = readdirSync(dir).filter((n) => n.startsWith("snote-"));
-  } catch {
-    return 0;
-  }
-  const restored = [];
-  let count = 0;
-  for (const name of folders) {
-    const folder = join3(dir, name);
-    let read;
-    try {
-      if (!isRealDir(folder)) continue;
-      read = readFolder(folder);
-    } catch {
-      continue;
-    }
-    const { texts, kept, at, sig } = read;
-    for (const bytes of read.big) tooLarge?.push({ folder, bytes });
-    const notes2 = [...store.getState().data.notes.values()].map((n) => n.content);
-    const fresh = texts.filter((t) => t.trim() !== "" && !notes2.includes(t));
-    const source = fresh.length === 1 && texts.length === 1 && kept === 0 ? readSource(folder) : null;
-    const target = source ? store.getState().data.notes.get(source.noteId) : void 0;
-    if (source && target && !target.deleted && sha256(fresh[0]) === source.sha256 && Math.abs(at - source.at - 1500) < 2) {
-      removeDrafts([folder]);
-      continue;
-    }
-    if (source && target && !target.deleted && sha256(target.content ?? "") === source.sha256) {
-      store.dispatch({ type: "EDIT_NOTE", noteId: source.noteId, changes: { content: fresh[0] } });
-    } else {
-      if (source && report) report.changed++;
-      for (const content of fresh) {
-        store.dispatch({
-          type: "CREATE_NOTE_WITH_ID",
-          noteId: crypto.randomUUID(),
-          note: { content, systemTags: [], tags: [] }
-        });
-      }
-    }
-    count += fresh.length;
-    if (fresh.length > 0 && kept === 0) restored.push([folder, sig]);
-    else if (texts.length > 0 && kept === 0) removeDrafts([folder]);
-  }
-  if (restored.length > 0) afterNextSave(() => removeDrafts(restored.filter(([f, s]) => unchanged(f, s)).map(([f]) => f)));
-  return count;
-}
-function recoveryNotice(restored, tooLarge, changed = 0) {
-  const parts = [];
-  const plain = restored - changed;
-  if (plain > 0) parts.push(`Restored ${plain} ${plain === 1 ? "note" : "notes"} from an unfinished editor session`);
-  if (changed > 0) parts.push(`Restored ${changed} ${changed === 1 ? "note as a new note" : "notes as new notes"}: the original changed meanwhile`);
-  if (tooLarge.length === 1) {
-    parts.push(`Draft too large to restore (${Math.ceil(tooLarge[0].bytes / 1024)} KB), kept on disk: ${tooLarge[0].folder}`);
-  } else if (tooLarge.length > 1) {
-    parts.push(`${tooLarge.length} drafts too large to restore, kept on disk in ${draftsDir()}`);
-  }
-  return parts.length > 0 ? parts.join(". ") : null;
-}
-
-// src/core/editor.ts
-var handedBack = [];
-var editing = null;
-var creating = null;
-function expectNote(noteId, newNote = null) {
-  editing = noteId;
-  creating = newNote;
-}
-function releaseDraftsAfterSave() {
-  const drafts = handedBack;
-  handedBack = [];
-  if (drafts.length > 0) afterNextSave(() => removeDrafts(drafts));
-}
-var NVIM_HINT = "snote \xB7 i insert \xB7 Esc done \xB7 :w save & sync \xB7 :wq save & return \xB7 :q! discard";
-var NVIM_SAVED = "last saved TIME \xB7 :w save & sync \xB7 :wq save & return \xB7 :q! keep last save";
-var UNSAVED_WARN_MS = 3e4;
-var UNSAVED_WARN_TYPED = 200;
-var UNSAVED_ALERT_MS = 12e4;
-function nvimHintLuaString(text) {
-  const level = text.includes("]") ? "=" : "";
-  const safe = text.replaceAll("%", "%%");
-  return "[" + level + "[" + safe + "]" + level + "]";
-}
-function leadAndRest(text) {
-  const at = text.indexOf(" \xB7 ");
-  return [nvimHintLuaString(text.slice(0, at)), nvimHintLuaString(text.slice(at))];
-}
-function nvimHintArgs() {
-  const [hintLead, hintRest] = leadAndRest(NVIM_HINT);
-  const [savedLead, savedRest] = leadAndRest(NVIM_SAVED);
-  const isNote = "vim.api.nvim_get_current_buf() == vim.g.snote_buf";
-  const bar = '_G.snote_bar = function() local a = vim.g.snote_alert local s = a and ("%#" .. a .. "#" .. vim.g.snote_lead .. vim.g.snote_rest) or ("%#" .. vim.g.snote_hl .. "#" .. vim.g.snote_lead .. "%#Comment#" .. vim.g.snote_rest) for _, w in ipairs(vim.fn.win_findbuf(vim.g.snote_buf)) do if vim.api.nvim_win_get_config(w).relative == "" then vim.api.nvim_set_option_value("winbar", s, { win = w }) end end end';
-  const tick = "_G.snote_tick = function() local b = vim.g.snote_buf if not vim.api.nvim_buf_is_valid(b) then return end local a = nil if vim.bo[b].modified then local now = vim.fn.localtime() if vim.g.snote_dirty == nil then vim.g.snote_dirty = now end local age = (now - vim.g.snote_dirty) * 1000 if age >= " + UNSAVED_ALERT_MS + ' then a = "DiagnosticError" elseif age >= ' + UNSAVED_WARN_MS + " or vim.g.snote_typed >= " + UNSAVED_WARN_TYPED + ' then a = "DiagnosticWarn" end else vim.g.snote_dirty = nil vim.g.snote_typed = 0 end if a ~= vim.g.snote_alert then vim.g.snote_alert = a _G.snote_bar() end end';
-  const recordBuf = "vim.g.snote_buf = vim.api.nvim_get_current_buf() vim.g.snote_file = vim.api.nvim_buf_get_name(0) vim.g.snote_lead = " + hintLead + " vim.g.snote_rest = " + hintRest + ' vim.g.snote_hl = "Comment" vim.g.snote_typed = 0 ' + bar + " " + tick + ' _G.snote_bar() vim.fn.timer_start(1000, function() _G.snote_tick() end, { ["repeat"] = -1 }) vim.api.nvim_create_autocmd("InsertCharPre", { callback = function() if ' + isNote + " then vim.g.snote_typed = vim.g.snote_typed + 1 end end })";
-  const onWrite = 'if tonumber(vim.fn.expand("<abuf>")) == vim.g.snote_buf and vim.fn.expand("<afile>:p") == vim.g.snote_file then vim.g.snote_lead = ((' + savedLead + '):gsub("TIME", os.date("%H:%M"))) vim.g.snote_rest = ' + savedRest + ' vim.g.snote_hl = "DiagnosticOk" vim.g.snote_dirty = nil vim.g.snote_typed = 0 vim.g.snote_alert = nil _G.snote_bar() end';
-  const guard = 'if vim.api.nvim_win_get_config(0).relative == "" and ' + isNote + " then _G.snote_bar() end";
-  return [
-    "-c",
-    "lua " + recordBuf,
-    "-c",
-    "autocmd BufWinEnter,WinEnter * lua " + guard,
-    "-c",
-    "autocmd BufWritePost * lua " + onWrite
-  ];
-}
-async function runChild(cmd, args, stdio, stdin) {
-  const shared = stdio === "inherit";
-  if (shared) {
-    await new Promise((r) => setImmediate(r));
-    stdin.pause();
-  }
-  const result = await new Promise((resolve) => {
-    let done = false;
-    const finish = (r) => {
-      if (done) return;
-      done = true;
-      resolve(r);
-    };
-    try {
-      const child = spawn(cmd, args, { stdio });
-      child.once("error", (error) => finish({ error, status: null }));
-      child.once("close", (status) => finish({ status }));
-    } catch (error) {
-      finish({ error, status: null });
-    }
-  });
-  if (shared) stdin.resume();
-  return result;
-}
-var QUICK_RETURN = "Set SNOTE_EDITOR to a command that waits, e.g. code --wait. Nothing was saved";
-async function editInEditor(initial, opts) {
-  const editor = opts?.editor ?? selectEditor(process.env);
-  const noteId = editing;
-  const fresh = creating;
-  const target = noteId ?? fresh?.id ?? null;
-  editing = null;
-  creating = null;
-  const parts = editor.split(/\s+/);
-  const cmd = parts[0];
-  const args = parts.slice(1);
-  const tmpDir = secureMkdtemp(join4(ensureDraftsDir(), "snote-"));
-  const stem = exportFileName(initial);
-  const tmpFile = join4(tmpDir, `${stem}.md`);
-  secureWriteFileSync(tmpFile, initial);
-  if (noteId !== null) writeSource(tmpDir, noteId, initial);
-  let stopWatch;
-  let closed = false;
-  let renewSidecar;
-  const onWrite = opts?.onWrite ?? fresh?.onWrite;
-  if (onWrite && target !== null) {
-    let sidecar;
-    let stampedText;
-    const handOn = (text) => {
-      stampedText = void 0;
-      onWrite(text);
-      const waiting = sidecar !== void 0;
-      sidecar = text;
-      if (!waiting) {
-        afterNextSave(() => {
-          try {
-            if (sidecar !== void 0) {
-              writeSource(tmpDir, target, sidecar, tmpFile);
-              stampedText = sidecar;
-            }
-          } finally {
-            sidecar = void 0;
-          }
-        });
-      }
-    };
-    renewSidecar = (text) => {
-      if (sidecar === void 0 && text === stampedText) writeSource(tmpDir, target, text, tmpFile);
-    };
-    void import("./chunks/editor-write-watch-7EGQOFVS.js").then((m) => {
-      if (!closed) stopWatch = m.watchDraftWrites(tmpFile, initial, readDraft, handOn, void 0, renewSidecar);
-    }).catch(() => void 0);
-  }
-  const direct = process.env.SNOTE_EDITOR_DIRECT === "1";
-  const uwsm = direct ? null : findOnPath("uwsm", process.env.PATH);
-  const hint = basename(cmd) === "nvim" ? nvimHintArgs() : [];
-  const stdin = opts?.stdin ?? process.stdin;
-  const ignored = ["ignore", "ignore", "ignore"];
-  const terminal = isTerminalEditor(cmd);
-  const startedAt = performance.now();
-  const result = terminal ? await runChild(cmd, [...args, ...hint, tmpFile], "inherit", stdin) : uwsm ? await runChild("uwsm", ["app", "-S", "both", "--", cmd, ...args, tmpFile], ignored, stdin) : await runChild(cmd, [...args, tmpFile], ignored, stdin);
-  closed = true;
-  const last = stopWatch?.() ?? initial;
-  const kept = ". Your text is kept in " + tmpFile;
-  if (result.error) {
-    throw new Error(
-      "editor failed: " + (result.error.code ?? result.error.message) + kept
-    );
-  }
-  if (result.status !== 0) {
-    throw new Error("editor failed: exit " + result.status + kept);
-  }
-  const edited = readFileSync2(tmpFile, "utf-8");
-  if (edited === initial && last === initial) {
-    removeDrafts([tmpDir]);
-    const raw = process.env.SNOTE_EDITOR_QUICK_MS;
-    const quick = raw !== void 0 && /^\d{1,7}$/.test(raw) ? parseInt(raw, 10) : 2e3;
-    if (!terminal && quick > 0 && performance.now() - startedAt <= quick) {
-      throw new Error(QUICK_RETURN);
-    }
-    return null;
-  }
-  if (edited === last) renewSidecar?.(edited);
-  handedBack.push(tmpDir);
-  return edited;
-}
+import { basename, join as join2 } from "node:path";
 
 // src/core/new-note.ts
 function newNoteFields(collection2, topNote) {
@@ -2536,33 +1713,33 @@ function insertChecklistItem(content, afterIndex, text) {
 
 // src/core/editor-conflict-merge.ts
 var import_change = __toESM(require_change(), 1);
-var conflictBlock = (local, current2) => `${local}
+var conflictBlock = (local, current) => `${local}
 
 --- conflicting change from another device ---
-${current2}`;
+${current}`;
 var MERGE_MAX_CHARS = 5e4;
-function wholeMerge(base, local, current2, merged) {
-  const expected = current2.length + local.length - base.length;
-  return Math.abs(merged.length - expected) <= Math.max(1024, Math.max(base.length, local.length, current2.length) / 4);
+function wholeMerge(base, local, current, merged) {
+  const expected = current.length + local.length - base.length;
+  return Math.abs(merged.length - expected) <= Math.max(1024, Math.max(base.length, local.length, current.length) / 4);
 }
 var mendOwn = (base, own) => own === base ? own : own.replace(new RegExp("\\p{Cs}", "gu"), "\uFFFD");
-function mergeEditorReturn(base, edited, current2, maxChars = MERGE_MAX_CHARS) {
+function mergeEditorReturn(base, edited, current, maxChars = MERGE_MAX_CHARS) {
   const local = mendOwn(base, edited);
-  if (current2 === base) {
+  if (current === base) {
     return { content: local, conflict: false };
   }
   if (local === base) {
-    return { content: current2, conflict: false };
+    return { content: current, conflict: false };
   }
-  if (local === current2 && !new RegExp("\\p{Cs}", "u").test(base)) {
-    return { content: current2, conflict: false };
+  if (local === current && !new RegExp("\\p{Cs}", "u").test(base)) {
+    return { content: current, conflict: false };
   }
-  if (Math.max(base.length, local.length, current2.length) > maxChars || new RegExp("\\p{Cs}", "u").test(`${base} ${current2}`)) {
-    return { content: conflictBlock(local, current2), conflict: true };
+  if (Math.max(base.length, local.length, current.length) > maxChars || new RegExp("\\p{Cs}", "u").test(`${base} ${current}`)) {
+    return { content: conflictBlock(local, current), conflict: true };
   }
   const b = { content: base };
   const l = { content: local };
-  const c = { content: current2 };
+  const c = { content: current };
   const localDiff = (0, import_change.diff)(b, l);
   const remoteDiff = (0, import_change.diff)(b, c);
   let merged;
@@ -2574,11 +1751,11 @@ function mergeEditorReturn(base, edited, current2, maxChars = MERGE_MAX_CHARS) {
   } catch {
     merged = void 0;
   }
-  if (merged && typeof merged.content === "string" && wholeMerge(base, local, current2, merged.content)) {
+  if (merged && typeof merged.content === "string" && wholeMerge(base, local, current, merged.content)) {
     return { content: merged.content, conflict: false };
   }
   return {
-    content: conflictBlock(local, current2),
+    content: conflictBlock(local, current),
     conflict: true
   };
 }
@@ -2589,10 +1766,10 @@ function lineCounts(text) {
   for (const line of text.split("\n")) counts.set(line, (counts.get(line) ?? 0) + 1);
   return counts;
 }
-function editIncluded(base, edited, current2) {
+function editIncluded(base, edited, current) {
   const b = lineCounts(base);
   const l = lineCounts(edited);
-  const c = lineCounts(current2);
+  const c = lineCounts(current);
   for (const line of /* @__PURE__ */ new Set([...b.keys(), ...l.keys()])) {
     const inBase = b.get(line) ?? 0;
     const inEdited = l.get(line) ?? 0;
@@ -2712,10 +1889,10 @@ function alignSure(a, b) {
   if (!x || !y) return void 0;
   return x.map((v, i) => v === y[i] ? v : -1);
 }
-function heldBase(base, edited, current2) {
+function heldBase(base, edited, current) {
   const b = base.split("\n");
   const e = edited.split("\n");
-  const c = current2.split("\n");
+  const c = current.split("\n");
   const be = alignSure(b, e);
   const bc = alignSure(b, c);
   const ec = alignSure(e, c);
@@ -2794,25 +1971,25 @@ function mergeLines(base, local, remote) {
   }
   return void 0;
 }
-function mergeKeepingText(base, edited, current2) {
+function mergeKeepingText(base, edited, current) {
   const local = mendOwn(base, edited);
-  const char = mergeEditorReturn(base, local, current2);
-  if (char.conflict || !mergeLoses(base, local, current2, char.content)) return char;
-  const lines = mergeLines(base, local, current2);
-  return lines === void 0 ? { content: conflictBlock(local, current2), conflict: true } : { content: lines, conflict: false };
+  const char = mergeEditorReturn(base, local, current);
+  if (char.conflict || !mergeLoses(base, local, current, char.content)) return char;
+  const lines = mergeLines(base, local, current);
+  return lines === void 0 ? { content: conflictBlock(local, current), conflict: true } : { content: lines, conflict: false };
 }
-function mergeEditorKeepingText(base, edited, current2) {
+function mergeEditorKeepingText(base, edited, current) {
   const local = mendOwn(base, edited);
-  const char = mergeEditorReturn(base, local, current2);
-  return char.conflict || !mergeLoses(base, local, current2, char.content) ? char : { content: conflictBlock(local, current2), conflict: true };
+  const char = mergeEditorReturn(base, local, current);
+  return char.conflict || !mergeLoses(base, local, current, char.content) ? char : { content: conflictBlock(local, current), conflict: true };
 }
 function noteWriter(store, noteId, initial) {
   let base = initial;
   let conflict = false;
   return {
     write(text) {
-      const current2 = store.getState().data.notes.get(noteId)?.content ?? "";
-      const merged = mergeEditorKeepingText(base, text, current2);
+      const current = store.getState().data.notes.get(noteId)?.content ?? "";
+      const merged = mergeEditorKeepingText(base, text, current);
       try {
         store.dispatch(editNote(noteId, { content: merged.content }));
       } catch (err) {
@@ -2832,12 +2009,13 @@ function noteWriter(store, noteId, initial) {
 
 // src/tui/app-actions.ts
 var editorOpen = false;
+var lazyEditInEditor = (initial, opts) => import("./chunks/editor-JVTQARSD.js").then((m) => m.editInEditor(initial, opts));
 function editSelectedNote(ctx) {
   const { store, selectedEntry, setRawMode, runEditor, onEditorError, suspend } = ctx;
   if (selectedEntry && !editorOpen) {
     editorOpen = true;
     setRawMode(false);
-    const editor = runEditor ?? editInEditor;
+    const editor = runEditor ?? lazyEditInEditor;
     let result = null;
     const w = noteWriter(store, selectedEntry.id, selectedEntry.note.content ?? "");
     let editorError;
@@ -2866,8 +2044,8 @@ function editSelectedNote(ctx) {
         return;
       }
       if (result !== null) {
-        const current2 = store.getState().data.notes.get(selectedEntry.id)?.content ?? "";
-        const merged = mergeEditorKeepingText(w.base(), result, current2);
+        const current = store.getState().data.notes.get(selectedEntry.id)?.content ?? "";
+        const merged = mergeEditorKeepingText(w.base(), result, current);
         if (result !== w.base()) store.dispatch({
           type: "EDIT_NOTE",
           noteId: selectedEntry.id,
@@ -2900,7 +2078,7 @@ function createNote(ctx) {
   editorOpen = true;
   setRawMode(false);
   const noteId = crypto.randomUUID();
-  const editor = runEditor ?? editInEditor;
+  const editor = runEditor ?? lazyEditInEditor;
   let w;
   const write = (text) => {
     if (w) return w.write(text);
@@ -2985,15 +2163,15 @@ function announceEditorIfGui() {
   const cmd = selectEditor(process.env);
   if (isTerminalEditor(cmd) || !process.stdout.isTTY) return;
   const first = cmd.trim().split(/\s+/)[0] ?? "";
-  const displayName = sanitizeForTerminal(basename2(first)).replace(/^./, (c) => c.toUpperCase());
+  const displayName = sanitizeForTerminal(basename(first)).replace(/^./, (c) => c.toUpperCase());
   process.stdout.write(`Editing in ${displayName} \u2014 ${editorFinishHint(cmd)}
 `);
 }
 function exportSelectedNote(ctx) {
   const { selectedEntry, value, setNotice, setNoticeError } = ctx;
   if (!selectedEntry) return;
-  const target = value.trim() !== "" ? value : join5(documentsDir(), `${exportFileName(selectedEntry.note.content ?? "")}.md`);
-  import("./chunks/export-note-DJUOHAHA.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path9) => setNotice(`exported: ${path9}`)).catch(
+  const target = value.trim() !== "" ? value : join2(documentsDir(), `${exportFileName(selectedEntry.note.content ?? "")}.md`);
+  import("./chunks/export-note-2THT4RRQ.js").then((m) => m.exportTo(selectedEntry.note, target)).then((path9) => setNotice(`exported: ${path9}`)).catch(
     (err) => setNoticeError(`export failed: ${err instanceof Error ? err.message : String(err)}`)
   );
 }
@@ -3046,13 +2224,65 @@ function removeBoundTag(ctx) {
   ctx.store.dispatch({ type: "REMOVE_NOTE_TAG", noteId, tagName: ctx.name });
 }
 
-// src/tui/split-input.ts
-function splitPastedInput(input) {
-  if (input.length > 1 && !input.includes("\x1B")) {
-    return [...input];
+// src/tui/pane-arrows.ts
+var lastTagsSetter = null;
+var lastNoteSetter = null;
+var focusedStore = null;
+var boundStore = null;
+var boundNoteSetter = null;
+function syncNoteFocus(store, focused) {
+  if (focused) {
+    focusedStore = store;
+    if (lastNoteSetter) {
+      boundStore = store;
+      boundNoteSetter = lastNoteSetter;
+    }
+  } else if (focusedStore === store) {
+    focusedStore = null;
   }
-  return null;
 }
+function clearSyncedNoteFocus(store) {
+  if (focusedStore === store) focusedStore = null;
+}
+function isNoteFocused(store) {
+  return focusedStore === store;
+}
+function clearNoteFocusForStore(store) {
+  if (boundStore === store && boundNoteSetter) boundNoteSetter(false);
+  if (focusedStore === store) focusedStore = null;
+}
+function clearNoteFocusForTags(setTagsFocused) {
+  if (lastTagsSetter === setTagsFocused && lastNoteSetter) {
+    lastNoteSetter(false);
+    lastTagsSetter = null;
+    lastNoteSetter = null;
+  }
+}
+function handlePaneArrow(keyName, ctx) {
+  lastTagsSetter = ctx.setTagsFocused;
+  lastNoteSetter = ctx.setNoteFocused;
+  if (keyName === "Tab" && ctx.noteFocused) {
+    ctx.setNoteFocused(false);
+    return true;
+  }
+  if (keyName === "leftArrow") {
+    if (ctx.noteFocused) ctx.setNoteFocused(false);
+    else {
+      ctx.setTagsOpen(true);
+      ctx.setTagsFocused(true);
+    }
+    return true;
+  }
+  if (keyName === "rightArrow") {
+    if (!ctx.noteFocused) ctx.setNoteFocused(true);
+    return true;
+  }
+  return false;
+}
+
+// src/tui/report-ask.tsx
+var import_react4 = __toESM(require_react(), 1);
+import path from "node:path";
 
 // src/tui/key-ring.ts
 var PASTE_START = "\x1B[200~";
@@ -3082,11 +2312,587 @@ function getKeyLog() {
   return keyLog;
 }
 
-// src/tui/key-ring-listener.ts
+// src/tui/read-gate.ts
 var import_react = __toESM(require_react(), 1);
+var MAX_HELD = 16;
+var SEVERAL_KEYS = "Several keys at once: only the first was used";
+var gates = /* @__PURE__ */ new WeakMap();
+function wholeKey(read, input) {
+  if (read.delivered > 0 || input !== read.text) return false;
+  return [...input].length === 1 || input.startsWith("\x1B[") || input.startsWith("\x1BO");
+}
+function readOf(gate, data) {
+  if (gate.read) return gate.read;
+  const last = gate.last;
+  gate.last = null;
+  if (last && last.text.endsWith(data)) return last;
+  return { text: data, delivered: 0, ended: false, reported: false };
+}
+function install(stdin, em) {
+  const realEmit = em.emit;
+  const realRead = stdin.read;
+  const ownRead = Object.prototype.hasOwnProperty.call(stdin, "read");
+  const gate = { users: 0, read: null, last: null, roles: /* @__PURE__ */ new Set(), queue: [], pumping: false, resume: () => {
+  }, restore: () => {
+  } };
+  stdin.read = function(...args) {
+    const chunk = realRead.apply(this, args);
+    gate.read = chunk === null || chunk === void 0 ? null : { text: String(chunk), delivered: 0, ended: false, reported: false };
+    if (gate.read) gate.last = gate.read;
+    return chunk;
+  };
+  const roles = () => [...gate.roles].map((r) => r.current);
+  const emit = (ev, data, read) => {
+    read.delivered += 1;
+    realEmit.call(em, ev === "paste" && em.listenerCount("paste") === 0 ? "input" : ev, data);
+  };
+  const drop = (read) => {
+    read.ended = true;
+    if (read.reported) return;
+    read.reported = true;
+    roles().find((r) => r.onDropped)?.onDropped?.();
+  };
+  const step = (item, entry) => {
+    const { ev, data, read } = item;
+    if (read.ended) return drop(read);
+    if (roles().some((r) => r.confirm)) {
+      read.ended = true;
+      return;
+    }
+    const mode = entry();
+    if (ev === "paste") return read.delivered === 0 || mode !== null ? emit(ev, data, read) : drop(read);
+    if (read.text.includes(`\x1B[200~${data}\x1B[201~`)) return mode !== null ? emit(ev, data, read) : drop(read);
+    if (mode === "whole" || data.startsWith("\x1B")) {
+      if (read.delivered > 0 && mode === null) return drop(read);
+      return emit(ev, data, read);
+    }
+    if (mode === null) {
+      if (read.delivered > 0) return drop(read);
+      const first = [...data][0];
+      emit(ev, first, read);
+      if (data.length > first.length) gate.queue.unshift({ ev, data: data.slice(first.length), read });
+      return;
+    }
+    const at = data.indexOf(mode);
+    if (at === -1) return emit(ev, data, read);
+    if (at > 0) {
+      emit(ev, data.slice(0, at), read);
+      gate.queue.unshift({ ev, data: data.slice(at), read });
+      return;
+    }
+    emit(ev, mode, read);
+    read.ended = true;
+    if (data.length > mode.length) drop(read);
+  };
+  const pump = () => {
+    if (roles().some((r) => r.hold)) {
+      gate.pumping = false;
+      return;
+    }
+    const entry = roles().find((r) => r.entry)?.entry;
+    const item = gate.queue.shift();
+    if (!item) {
+      gate.pumping = false;
+      return;
+    }
+    if (entry) step(item, entry);
+    else emit(item.ev, item.data, item.read);
+    if (!roles().some((r) => r.hold)) queueMicrotask(pump);
+    else gate.pumping = false;
+  };
+  gate.resume = () => {
+    if (gate.pumping || gate.queue.length === 0 || roles().some((r) => r.hold)) return;
+    gate.pumping = true;
+    pump();
+  };
+  em.emit = function(ev, ...a) {
+    if (ev !== "input" && ev !== "paste") return realEmit.call(this, ev, ...a);
+    const data = String(a[0]);
+    const read = readOf(gate, data);
+    const all = roles();
+    const ctrlC = all.find((r) => r.onCtrlC)?.onCtrlC;
+    if (ctrlC && ev === "input" && /^\x03+$/.test(data)) {
+      if (/^\x03+$/.test(read.text)) ctrlC();
+      read.ended = true;
+      return false;
+    }
+    const small = all.find((r) => r.whileSmall)?.whileSmall;
+    if (small) {
+      if (ev === "input") small(data);
+      return false;
+    }
+    if (all.some((r) => r.hold)) {
+      if (all.some((r) => r.confirm)) {
+        if (ev === "input" && (data === "\x1B" || data === "n" || data === "N") && wholeKey(read, data)) {
+          gate.queue.length = 0;
+          all.find((r) => r.onHoldCancel)?.onHoldCancel?.();
+        }
+        read.ended = true;
+        return false;
+      }
+      if (ev === "input" && data === "\x1B" && wholeKey(read, data) && gate.queue.length === 0) {
+        const cancel = all.find((r) => r.onHoldCancel)?.onHoldCancel;
+        if (cancel) {
+          cancel();
+          return false;
+        }
+      }
+      if (gate.queue.length < MAX_HELD) gate.queue.push({ ev, data, read });
+      return false;
+    }
+    if (all.some((r) => r.confirm)) {
+      if (ev === "input" && wholeKey(read, data)) emit(ev, data, read);
+      else read.ended = true;
+      return false;
+    }
+    const entry = all.find((r) => r.entry)?.entry;
+    if (!entry) return realEmit.call(this, ev, ...a);
+    gate.queue.push({ ev, data, read });
+    if (gate.pumping) return false;
+    gate.pumping = true;
+    if (read.delivered > 0) queueMicrotask(pump);
+    else pump();
+    return false;
+  };
+  gate.restore = () => {
+    gate.queue.length = 0;
+    em.emit = realEmit;
+    if (ownRead) stdin.read = realRead;
+    else delete stdin.read;
+  };
+  return gate;
+}
+function useReadGate(role) {
+  const { stdin, internal_eventEmitter: em } = use_stdin_default();
+  const roleRef = (0, import_react.useRef)(role);
+  roleRef.current = role;
+  (0, import_react.useLayoutEffect)(() => {
+    if (!stdin || !em) return;
+    const gate = gates.get(em) ?? install(stdin, em);
+    gates.set(em, gate);
+    gate.users += 1;
+    gate.roles.add(roleRef);
+    return () => {
+      gate.roles.delete(roleRef);
+      gate.users -= 1;
+      if (gate.users === 0) {
+        gate.restore();
+        gates.delete(em);
+      }
+    };
+  }, [stdin, em]);
+}
+function useHoldInput(holding, opts) {
+  const { stdin, setRawMode, internal_eventEmitter: em } = use_stdin_default();
+  const role = (0, import_react.useRef)({});
+  const meta = (0, import_react.useRef)({ gate: null, held: false, drop: false });
+  meta.current.drop = Boolean(opts?.drop);
+  role.current.confirm = holding && Boolean(opts?.confirm);
+  role.current.onHoldCancel = holding ? opts?.onCancel : void 0;
+  (0, import_react.useEffect)(() => {
+    if (!holding || !setRawMode) return;
+    setRawMode(true);
+    return () => {
+      setRawMode(false);
+    };
+  }, [holding, setRawMode]);
+  (0, import_react.useLayoutEffect)(() => {
+    if (!stdin || !em) return;
+    const gate = gates.get(em) ?? install(stdin, em);
+    gates.set(em, gate);
+    meta.current.gate = gate;
+    gate.users += 1;
+    gate.roles.add(role);
+    return () => {
+      if (meta.current.held) {
+        gate.queue.length = 0;
+        meta.current.held = false;
+      }
+      role.current.hold = false;
+      role.current.confirm = false;
+      gate.roles.delete(role);
+      gate.users -= 1;
+      if (gate.users === 0) {
+        gate.restore();
+        gates.delete(em);
+      }
+      meta.current.gate = null;
+    };
+  }, [stdin, em]);
+  (0, import_react.useLayoutEffect)(() => {
+    if (holding) {
+      role.current.hold = true;
+      meta.current.held = true;
+    }
+  }, [holding]);
+  (0, import_react.useEffect)(() => {
+    if (holding || !meta.current.held) return;
+    meta.current.held = false;
+    role.current.hold = false;
+    role.current.confirm = false;
+    const gate = meta.current.gate;
+    if (!gate) return;
+    if (meta.current.drop) {
+      gate.queue.length = 0;
+      return;
+    }
+    gate.resume();
+  }, [holding]);
+}
+
+// src/tui/update-ask.tsx
+var import_react3 = __toESM(require_react(), 1);
+
+// src/core/update-offer.ts
+var VERSION_TEXT = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?$/;
+var offerKind = null;
+var requested = null;
+function allowUpdateOffer(kind) {
+  offerKind = kind;
+}
+function currentOffer() {
+  const b = offerKind === null ? null : currentBanner();
+  return b !== null && VERSION_TEXT.test(b.running) && VERSION_TEXT.test(b.available) ? b : null;
+}
+function requestHandOff() {
+  if (currentOffer() === null) return false;
+  requested = offerKind;
+  return true;
+}
+function handOffRequested() {
+  return requested;
+}
+
+// src/tui/banner.tsx
+var import_react2 = __toESM(require_react(), 1);
+var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
+function BannerRow() {
+  const [banner, setBanner] = (0, import_react2.useState)(currentBanner);
+  (0, import_react2.useEffect)(() => {
+    setBanner(currentBanner());
+    return onBanner(() => setBanner(currentBanner()));
+  }, []);
+  if (banner === null) {
+    return null;
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${banner.running} -> ${banner.available}`) });
+}
+function dismissOnEscape(keyName) {
+  if (keyName === "Escape" && currentBanner() !== null) {
+    dismissBanner();
+    return true;
+  }
+  return false;
+}
+
+// src/tui/update-ask.tsx
+var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
+var open = false;
+var seen = false;
+var redraw = null;
+var set = (v) => {
+  if (v) seen = true;
+  open = v;
+  redraw?.();
+};
+function updateAskSeen() {
+  return seen;
+}
+var starNote = () => {
+};
+var starKey = () => false;
+var starBlock = () => false;
+var starTake = () => "";
+var starDraw = null;
+function bindStarRuntime(note, key, block, take, _consent) {
+  starNote = note;
+  starKey = key;
+  starBlock = block;
+  starTake = take;
+}
+function starKeyHeld(input, escape) {
+  return starKey(input, escape);
+}
+function pokeStar() {
+  starDraw?.();
+}
+function useStarHost(load, snap) {
+  const [Pane, setPane] = (0, import_react3.useState)(null);
+  const [, setTick] = (0, import_react3.useState)(0);
+  const ref = (0, import_react3.useRef)(snap);
+  ref.current = snap;
+  (0, import_react3.useEffect)(() => {
+    const mine = () => setTick((n) => n + 1);
+    starDraw = mine;
+    let live = true;
+    void import("./chunks/star-prompt-KII4RE22.js").then((m) => {
+      if (live) m.attachStarUi({ poke: pokeStar, askOpen: updateAskOpen, askSeen: updateAskSeen, bind: bindStarRuntime, read: () => ref.current(), handed: () => handOffRequested() !== null });
+    });
+    return () => {
+      live = false;
+      if (starDraw === mine) {
+        starDraw = null;
+        starNote = () => {
+        };
+      }
+    };
+  }, []);
+  (0, import_react3.useEffect)(() => {
+    starNote();
+    const line = starTake();
+    if (line) ref.current().setNotice(line);
+    if (starBlock() && !Pane) void load().then((m) => setPane(() => m.StarPrompt));
+  });
+  if (!Pane) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pane, { useReadGate, useInput: use_input_default, renderLine: (line) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(line) }) });
+}
+var offerGone = () => open && currentOffer() === null;
+function updateAskOpen() {
+  if (!offerGone()) return open;
+  set(false);
+  return true;
+}
+var busy = () => true;
+var guardUntil = 0;
+function openUpdateAskFromBar() {
+  if (busy() !== null || open || currentOffer() === null || starBlock()) return;
+  guardUntil = Date.now() + 300;
+  set(true);
+}
+function openUpdateAskOnU(input) {
+  if (input !== "U" || currentOffer() === null || starBlock()) return false;
+  set(true);
+  return true;
+}
+function UpdateAsk({ quit, entry }) {
+  const [, tick] = (0, import_react3.useState)(0);
+  busy = entry;
+  (0, import_react3.useEffect)(() => {
+    const draw = () => tick((t) => t + 1);
+    const l = () => {
+      if (offerGone()) open = false;
+      draw();
+    };
+    redraw = draw;
+    const off = onBanner(l);
+    return () => {
+      off();
+      if (redraw === draw) redraw = null;
+      open = false;
+      busy = () => true;
+    };
+  }, []);
+  const offered = currentOffer();
+  const offer = open ? offered : null;
+  useReadGate({ confirm: offer !== null });
+  use_input_default((input, key) => {
+    if (offer === null || Date.now() < guardUntil) return;
+    if (key.escape || input === "n" || input === "N") queueMicrotask(() => set(false));
+    else if (input === "y" || input === "Y") {
+      queueMicrotask(() => set(false));
+      if (requestHandOff()) quit();
+    }
+  });
+  if (offer === null) {
+    return offered === null ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(BannerRow, {}) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${offered.running} -> ${offered.available}, press U to update`) });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { flexShrink: 0, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { color: theme.warning.color, children: sanitizeForTerminal(`Update snote ${offer.running} to ${offer.available}? (y/n)`) }) });
+}
+
+// src/tui/report-ask.tsx
+var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
+var cell = null;
+var seq = 0;
+var gen = 0;
+var closing = false;
+var extraRows = 0;
+var extraListener = null;
+var fold = (s) => s.replace(/[\r\n\t]/g, " ");
+var clean = (s) => sanitizeForTerminal(fold(s));
+function setExtraRows(n) {
+  if (extraRows === n) return;
+  extraRows = n;
+  extraListener?.();
+}
+function useReportFooterExtra() {
+  return (0, import_react4.useSyncExternalStore)(
+    (cb) => {
+      extraListener = cb;
+      return () => {
+        if (extraListener === cb) extraListener = null;
+      };
+    },
+    () => extraRows
+  );
+}
+function wrappedRows(text, width) {
+  const w = Math.max(1, width);
+  if (!text) return 1;
+  let rows = 1;
+  let col = 0;
+  for (const seg of text.split(/( +)/)) {
+    if (!seg) continue;
+    let p = seg;
+    if (col > 0 && col + p.length > w) {
+      if (p.trim() === "") continue;
+      rows += 1;
+      col = 0;
+    }
+    while (col + p.length > w) {
+      p = p.slice(w - col);
+      rows += 1;
+      col = 0;
+    }
+    col += p.length;
+  }
+  return rows;
+}
+var askLines = (ask) => [
+  clean(`Report saved (${ask.sizeLabel}): ${ask.path}`),
+  "Open in your agent? (y/n)"
+];
+var fbLines = (info) => [
+  clean(`Report saved (${info.sizeLabel}): ${info.path}`),
+  clean(`${info.reason === "launch-failed" ? "Could not start agent" : "No agent configured"}. Run: ${info.command}`)
+];
+var extraFor = (a, b, width) => Math.max(0, wrappedRows(a, width) + wrappedRows(b, width) - 2);
+function reportAskOpen() {
+  return cell?.active === true && !cell.blocked && !updateAskOpen();
+}
+function triggerReportAsk(store, fb) {
+  const t = cell;
+  if (t?.blocked || updateAskOpen()) return;
+  const state = store.getState();
+  const keyLog2 = getKeyLog();
+  const g = ++gen;
+  const stale = () => g !== gen || updateAskOpen() || t !== null && (cell === null || cell.owner !== t.owner || cell.blocked);
+  void import("./chunks/report-agent-HXWWA6PG.js").then(
+    async (m) => {
+      if (stale()) return;
+      const r = await m.prepareTuiReport({ state, keyLog: keyLog2 });
+      if (stale()) return;
+      const live = t ? cell : null;
+      live?.clearCrash();
+      if (r.ok === false) (live ? live.setErr : fb)?.(r.error);
+      else if (!r.agent) {
+        if (r.source === "crash") markCrashHandedOff(path.dirname(r.path), r.path);
+        const info = { path: r.path, sizeLabel: r.sizeLabel, command: m.fallbackCommand(r.path), reason: "no-agent" };
+        if (live) {
+          const [a, b] = fbLines(info);
+          setExtraRows(extraFor(a, b, live.width));
+          live.setFb(info);
+        } else fb?.(m.noAgentNotice(r.path, r.sizeLabel));
+      } else {
+        closing = false;
+        const prompt = { path: r.path, sizeLabel: r.sizeLabel, agent: r.agent, source: r.source };
+        if (live) {
+          const [a, b] = askLines(prompt);
+          setExtraRows(extraFor(a, b, live.width));
+          live.setAsk(prompt);
+        } else fb?.(`${clean(r.path)} (${clean(r.sizeLabel)})`);
+      }
+    },
+    () => {
+      if (!stale()) (t && cell ? cell.setErr : fb)?.("could not be saved");
+    }
+  );
+}
+function useReportAskState(owns, blocked, width, setNotice, setErr) {
+  const [owner] = (0, import_react4.useState)(() => ++seq);
+  const [ask, setAsk] = (0, import_react4.useState)(null);
+  const [fallback, setFb] = (0, import_react4.useState)(null);
+  const [crashNotice, setCrash] = (0, import_react4.useState)(() => hasUnreportedCrash());
+  const prev = (0, import_react4.useRef)(false);
+  if (owns && blocked && !prev.current) gen += 1;
+  prev.current = blocked;
+  const active = owns && !blocked;
+  const wantExtra = !active ? 0 : ask ? extraFor(...askLines(ask), width) : fallback ? extraFor(...fbLines(fallback), width) : crashNotice ? 1 : 0;
+  (0, import_react4.useEffect)(() => {
+    if (owns) setExtraRows(wantExtra);
+  }, [owns, wantExtra]);
+  (0, import_react4.useEffect)(() => {
+    if (owns && blocked && (ask !== null || fallback !== null)) {
+      closing = false;
+      setAsk(null);
+      setFb(null);
+    }
+  }, [owns, blocked, ask, fallback]);
+  (0, import_react4.useEffect)(() => () => {
+    if (cell?.owner === owner) {
+      cell = null;
+      gen += 1;
+      closing = false;
+      setExtraRows(0);
+    }
+  }, [owner]);
+  useReadGate({ confirm: active && ask !== null });
+  const dismiss = () => {
+    closing = true;
+    setExtraRows(0);
+    queueMicrotask(() => {
+      closing = false;
+      setAsk(null);
+    });
+  };
+  use_input_default((input, key) => {
+    if (key.escape) gen += 1;
+    if (input === "U") queueMicrotask(() => {
+      if (updateAskOpen()) gen += 1;
+    });
+    if (fallback !== null && ask === null) {
+      setExtraRows(0);
+      setFb(null);
+    }
+    if (ask === null || closing || !active || updateAskOpen()) return;
+    const plain = !key.ctrl && !key.meta;
+    if (key.escape || plain && (input === "n" || input === "N")) {
+      dismiss();
+      return;
+    }
+    if (plain && (input === "y" || input === "Y")) {
+      const c = ask;
+      dismiss();
+      void import("./chunks/report-agent-HXWWA6PG.js").then(
+        async (m) => {
+          if (await m.launchCodingAgent(c.agent, c.path)) {
+            if (c.source === "crash") markCrashHandedOff(path.dirname(c.path), c.path);
+            setNotice("Opened report in your coding agent");
+          } else if (cell?.owner === owner && !cell.blocked) {
+            const info = { path: c.path, sizeLabel: c.sizeLabel, command: m.fallbackCommand(c.path), reason: "launch-failed" };
+            const [a, b] = fbLines(info);
+            setExtraRows(extraFor(a, b, cell.width));
+            setFb(info);
+          } else {
+            setErr(`Could not start agent. Run: ${m.fallbackCommand(c.path)}`);
+          }
+        },
+        () => setErr("Could not start agent")
+      );
+    }
+  }, { isActive: active });
+  if (owns) cell = { owner, active: ask !== null && !blocked, blocked, width, setAsk, setFb, clearCrash: () => setCrash(false), setErr };
+  return { ask, fallback, crashNotice };
+}
+function WrappedLines({ color, a, b }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Box_default, { flexDirection: "column", flexShrink: 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Text, { color, wrap: "wrap", children: sanitizeForTerminal(fold(a)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Text, { color, wrap: "wrap", children: sanitizeForTerminal(fold(b)) })
+  ] });
+}
+function ReportAskBar({ ask }) {
+  const [a, b] = askLines(ask);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(WrappedLines, { color: theme.warning.color, a, b });
+}
+function ReportFallbackNotice({ info }) {
+  const [a, b] = fbLines(info);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(WrappedLines, { color: info.reason === "launch-failed" ? theme.error.color : theme.success.color, a, b });
+}
+
+// src/tui/key-ring-listener.ts
+var import_react5 = __toESM(require_react(), 1);
 function useKeyRingTextListener() {
   const emitter = use_stdin_default().internal_eventEmitter;
-  import_react.default.useEffect(() => {
+  import_react5.default.useEffect(() => {
     const handleInput = (chunk) => {
       const chars = pastedCharsOf(chunk);
       if (chars !== null) {
@@ -3104,6 +2910,7 @@ function useKeyRingTextListener() {
 var EXTERNAL_KEY = {};
 function handleSearchKey(input, key, ctx) {
   const { store, setSearchOpen, setQuery, setSelectedIndex, rememberSelection } = ctx;
+  clearNoteFocusForStore(store);
   if (key.return) {
     setSearchOpen(false);
     return;
@@ -3139,7 +2946,7 @@ function handleSearchKey(input, key, ctx) {
   return;
 }
 function handleSearchClearKey(keyName, ctx) {
-  if (keyName !== "Escape" || !ctx.query) return false;
+  if (keyName !== "Escape" || !ctx.query || (ctx.noteFocused ?? isNoteFocused(ctx.store))) return false;
   ctx.remember(ctx.selectedId, true);
   return true;
 }
@@ -3150,6 +2957,7 @@ function dispatchTagRow(store, tagNames, index) {
 }
 function handleTagsKey(input, keyName, ctx) {
   const { store, tagNames, tagIndex, setTagIndex, setSelectedIndex, setTagsFocused, setTagsOpen, setTagDialog } = ctx;
+  clearNoteFocusForTags(setTagsFocused);
   if (keyName === "downArrow" || input === "j") {
     const next = Math.min(tagIndex + 1, tagNames.length + 2);
     setTagIndex(next);
@@ -3175,7 +2983,7 @@ function handleTagsKey(input, keyName, ctx) {
     setTagsFocused(false);
     return;
   }
-  if (input === "t" || keyName === "Escape") {
+  if (input === "t" || keyName === "Escape" || keyName === "leftArrow") {
     setTagsOpen(false);
     setTagsFocused(false);
     return;
@@ -3232,11 +3040,21 @@ function handleHistoryKey(input, keyName, ctx) {
   }
   return;
 }
+var closeHistoryFn = null;
+function closeHistory() {
+  const f = closeHistoryFn;
+  closeHistoryFn = null;
+  f?.();
+}
 function openHistory(ctx) {
   const { store, selectedEntry, setHistoryOpen, setHistoryIndex } = ctx;
   if (selectedEntry) {
     store.dispatch({ type: "OPEN_NOTE", noteId: selectedEntry.id });
     store.dispatch({ type: "REVISIONS_TOGGLE" });
+    closeHistoryFn = () => {
+      store.dispatch({ type: "CLOSE_REVISION" });
+      setHistoryOpen(false);
+    };
     setHistoryOpen(true);
     setHistoryIndex(0);
   }
@@ -3259,32 +3077,31 @@ function handleIdleKey(input, ctx) {
     }
   } else if (input === "y") {
     copyLink({ selectedEntry, copyText: ctx.copyText, setCopyResult: ctx.setCopyResult });
-  } else if (input === "r") {
-    forceSyncNow({ store, onForceSync: ctx.onForceSync, timerRef: ctx.syncedTimerRef, setSyncedAt: ctx.setSyncedAt });
-  } else if (input === "E") {
+  } else if (input === "r") forceSyncNow({ store, onForceSync: ctx.onForceSync, timerRef: ctx.syncedTimerRef, setSyncedAt: ctx.setSyncedAt });
+  else if (input === "E") {
     const n = emptyTrashActions(store.getState()).length;
     if (n > 0) ctx.setEmptyAsk(n);
-  }
+  } else if (input === "!") triggerReportAsk(store, ctx.setNotice);
 }
 function useNewRequestEffect(onNew, startNew) {
-  const latest = import_react2.default.useRef(onNew);
+  const latest = import_react6.default.useRef(onNew);
   latest.current = onNew;
-  import_react2.default.useEffect(() => {
+  import_react6.default.useEffect(() => {
     if (startNew) latest.current();
   }, []);
-  import_react2.default.useEffect(() => onNewRequest(() => latest.current()), []);
+  import_react6.default.useEffect(() => onNewRequest(() => latest.current()), []);
 }
 function useAppEffects(width, tagCount, setTagsOpen, syncedTimerRef, onNew, startNew) {
   useKeyRingTextListener();
-  const autoOpened = import_react2.default.useRef(false);
-  import_react2.default.useEffect(() => {
+  const autoOpened = import_react6.default.useRef(false);
+  import_react6.default.useEffect(() => {
     if (!autoOpened.current && shouldAutoOpenTags(width, tagCount)) {
       autoOpened.current = true;
       setTagsOpen(true);
     }
   }, [width, tagCount]);
   useNewRequestEffect(onNew, startNew);
-  import_react2.default.useEffect(() => () => {
+  import_react6.default.useEffect(() => () => {
     if (syncedTimerRef.current) {
       clearTimeout(syncedTimerRef.current);
       syncedTimerRef.current = null;
@@ -4373,7 +4190,14 @@ function takeHandedOff(getState, type, id, content) {
 function unsentCount(store) {
   const pending = store.getState().simperium.pendingNotes;
   let n = Object.keys(pending).length;
-  for (const id of [...held.get(store) ?? [], ...unsent.get(store) ?? []]) if (!Object.hasOwn(pending, id)) n++;
+  const h = held.get(store);
+  if (h) {
+    for (const id of h) if (!Object.hasOwn(pending, id)) n++;
+  }
+  const u = unsent.get(store);
+  if (u) {
+    for (const id of u) if (!Object.hasOwn(pending, id)) n++;
+  }
   return n;
 }
 var unsent = /* @__PURE__ */ new WeakMap();
@@ -4389,6 +4213,153 @@ function keepUnsent(store, ids) {
     if (left.length === 0) stop();
   });
 }
+
+// src/core/notes-map.ts
+var MAX_DELTA_WALK = 16;
+var MAX_CHAIN_DEPTH = 512;
+var NotesMap = class _NotesMap extends Map {
+  core;
+  next = null;
+  deltaKey = void 0;
+  deltaHad = false;
+  deltaVal = void 0;
+  chainDepth;
+  pinned = false;
+  forEachDepth = 0;
+  constructor(core, chainDepth = 0) {
+    super();
+    this.core = core;
+    this.chainDepth = chainDepth;
+  }
+  /** Adopt a plain Map once (defensive copy) or pass through an existing NotesMap. */
+  static from(source) {
+    if (source instanceof _NotesMap) return source;
+    return new _NotesMap(new Map(source));
+  }
+  materialize() {
+    if (this.core !== null) return this.core;
+    const chain = [];
+    let cur = this;
+    while (cur.core === null) {
+      chain.push(cur);
+      cur = cur.next;
+    }
+    const copy = new Map(cur.core);
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const node = chain[i];
+      if (node.deltaHad) copy.set(node.deltaKey, node.deltaVal);
+      else copy.delete(node.deltaKey);
+    }
+    this.core = copy;
+    this.next = null;
+    this.deltaKey = void 0;
+    this.deltaVal = void 0;
+    this.pinned = true;
+    return copy;
+  }
+  withSet(key, value) {
+    const core = this.core ?? this.materialize();
+    if (core.has(key) && Object.is(core.get(key), value)) return this;
+    if (this.pinned || this.forEachDepth > 0 || this.chainDepth >= MAX_CHAIN_DEPTH) {
+      const copy = new Map(core);
+      copy.set(key, value);
+      return new _NotesMap(copy);
+    }
+    const had = core.has(key);
+    const prev = core.get(key);
+    core.set(key, value);
+    const head = new _NotesMap(core, this.chainDepth + 1);
+    this.core = null;
+    this.next = head;
+    this.deltaKey = key;
+    this.deltaHad = had;
+    this.deltaVal = prev;
+    this.chainDepth = 0;
+    return head;
+  }
+  withDelete(key) {
+    const core = this.core ?? this.materialize();
+    if (!core.has(key)) return this;
+    if (this.pinned || this.forEachDepth > 0 || this.chainDepth >= MAX_CHAIN_DEPTH) {
+      const copy = new Map(core);
+      copy.delete(key);
+      return new _NotesMap(copy);
+    }
+    const prev = core.get(key);
+    core.delete(key);
+    const head = new _NotesMap(core, this.chainDepth + 1);
+    this.core = null;
+    this.next = head;
+    this.deltaKey = key;
+    this.deltaHad = true;
+    this.deltaVal = prev;
+    this.chainDepth = 0;
+    return head;
+  }
+  set(_key, _value) {
+    throw new TypeError("NotesMap is immutable; use withSet/withDelete");
+  }
+  delete(_key) {
+    throw new TypeError("NotesMap is immutable; use withSet/withDelete");
+  }
+  clear() {
+    throw new TypeError("NotesMap is immutable; use withSet/withDelete");
+  }
+  get size() {
+    return (this.core ?? this.materialize()).size;
+  }
+  get(key) {
+    if (this.core !== null) return this.core.get(key);
+    let cur = this;
+    for (let steps = 0; cur.core === null && steps < MAX_DELTA_WALK; steps++) {
+      if (Object.is(cur.deltaKey, key) || cur.deltaKey === key) {
+        return cur.deltaHad ? cur.deltaVal : void 0;
+      }
+      cur = cur.next;
+    }
+    return cur.core !== null ? cur.core.get(key) : this.materialize().get(key);
+  }
+  has(key) {
+    if (this.core !== null) return this.core.has(key);
+    let cur = this;
+    for (let steps = 0; cur.core === null && steps < MAX_DELTA_WALK; steps++) {
+      if (Object.is(cur.deltaKey, key) || cur.deltaKey === key) {
+        return cur.deltaHad;
+      }
+      cur = cur.next;
+    }
+    return cur.core !== null ? cur.core.has(key) : this.materialize().has(key);
+  }
+  entries() {
+    const core = this.core ?? this.materialize();
+    this.pinned = true;
+    return core.entries();
+  }
+  keys() {
+    const core = this.core ?? this.materialize();
+    this.pinned = true;
+    return core.keys();
+  }
+  values() {
+    const core = this.core ?? this.materialize();
+    this.pinned = true;
+    return core.values();
+  }
+  [Symbol.iterator]() {
+    const core = this.core ?? this.materialize();
+    this.pinned = true;
+    return core[Symbol.iterator]();
+  }
+  forEach(callbackfn, thisArg) {
+    const core = this.core ?? this.materialize();
+    this.forEachDepth++;
+    try {
+      core.forEach((v, k) => callbackfn.call(thisArg, v, k, this));
+    } finally {
+      this.forEachDepth--;
+    }
+  }
+};
 
 // vendor/simplenote/state/simperium/middleware.ts
 var import_debug2 = __toESM(require_node(), 1);
@@ -4486,7 +4457,7 @@ __export(actions_exports6, {
   filterNotes: () => filterNotes,
   focusSearchField: () => focusSearchField,
   hideAlternateLoginPrompt: () => hideAlternateLoginPrompt,
-  logout: () => logout,
+  logout: () => logout2,
   openNote: () => openNote,
   openTag: () => openTag,
   reallyLogOut: () => reallyLogOut,
@@ -4546,7 +4517,7 @@ var filterNotes = (noteIds, tagHashes) => ({
 var focusSearchField = () => ({
   type: "FOCUS_SEARCH_FIELD"
 });
-var logout = () => ({
+var logout2 = () => ({
   type: "LOGOUT"
 });
 var openNote = (noteId) => ({
@@ -4652,6 +4623,8 @@ var BucketQueue = class {
   runTimer = null;
   min = null;
   // OMARCHY: #1146 a lower bound on the earliest due time, so add() does not walk the queue; null: walk once
+  cursor = null;
+  // OMARCHY: #1432 keep the Map iterator across runs; restart after add
   constructor(bucket) {
     this.bucket = bucket;
     this.log = (0, import_debug.default)(`bucket-queue:${bucket.name}`);
@@ -4665,6 +4638,7 @@ var BucketQueue = class {
     this.log(`added "${entityId}" with deadline ${new Date(nextDeadline)}`);
     this.queue.set(entityId, nextDeadline);
     this.min = this.min === null ? null : Math.min(this.min, nextDeadline);
+    this.cursor = null;
     this.schedule();
   }
   has(entityId) {
@@ -4718,12 +4692,16 @@ var BucketQueue = class {
   }
   getNextNote() {
     const now = Date.now();
-    for (const [entityId, deadline] of this.queue) {
-      if (deadline <= now) {
-        return entityId;
+    if (this.cursor === null) this.cursor = this.queue[Symbol.iterator]();
+    for (; ; ) {
+      const step = this.cursor.next();
+      if (step.done) {
+        this.cursor = null;
+        return null;
       }
+      const [entityId, deadline] = step.value;
+      if (deadline <= now) return entityId;
     }
-    return null;
   }
 };
 
@@ -5108,7 +5086,7 @@ var initSimperium = (appId, logout3, token, username, clientOptions, ghostStoreP
   if ("Notification" in window) {
     import(
       /* webpackChunkName: 'change-announcer' */
-      "./chunks/change-announcer-BLVXA55G.js"
+      "./chunks/change-announcer-AOUMF7SG.js"
     ).then(
       ({ announceNoteUpdates }) => noteBucket.channel.on("update", announceNoteUpdates())
     );
@@ -5435,6 +5413,20 @@ function installSimperiumVersionFix(client) {
 
 // src/core/simperium-reconnect-fix.ts
 var openNetworkQueues = /* @__PURE__ */ new WeakMap();
+var drainWaiters = /* @__PURE__ */ new WeakMap();
+var onDrained = (nq, fn) => {
+  let l = drainWaiters.get(nq);
+  if (!l) drainWaiters.set(nq, l = { h: void 0 });
+  const node = { fn, n: l.h };
+  if (l.h) l.h.p = node;
+  l.h = node;
+  return () => {
+    if (node.p) node.p.n = node.n;
+    else if (l.h === node) l.h = node.n;
+    if (node.n) node.n.p = node.p;
+    node.p = node.n = void 0;
+  };
+};
 var firstCatchUps = /* @__PURE__ */ new WeakMap();
 function guardUntilIdle(obj, key, countOpen, beforeCall, invoke, capture) {
   const original = obj[key];
@@ -5472,12 +5464,21 @@ function installOnChannel(channel) {
   const open2 = openNetworkQueues.get(networkQueue) ?? /* @__PURE__ */ new Set();
   openNetworkQueues.set(networkQueue, open2);
   const countOpen = () => open2.size;
+  let firstReady = false;
+  let resolveFirst;
+  const tryFirst = () => {
+    if (!firstReady || resolveFirst === void 0 || open2.size !== 0) return;
+    const done = resolveFirst;
+    resolveFirst = void 0;
+    done();
+  };
   const once = channel.once;
   if (typeof once === "function") {
     firstCatchUps.set(channel, new Promise((resolve) => {
+      resolveFirst = resolve;
       once.call(channel, "ready", () => {
-        const check = () => void (open2.size === 0 ? resolve() : setTimeout(check, 10));
-        setTimeout(check, 10);
+        firstReady = true;
+        setTimeout(tryFirst, 0);
       });
     }));
   }
@@ -5489,6 +5490,12 @@ function installOnChannel(channel) {
       queue.on("finish", () => {
         open2.delete(id);
         drainedSinceLastPurge.add(id);
+        tryFirst();
+        if (open2.size === 0) for (let c = drainWaiters.get(networkQueue)?.h; c; ) {
+          const n = c.n;
+          c.fn();
+          c = n;
+        }
       });
     }
     return queue;
@@ -5523,9 +5530,17 @@ function installOnChannel(channel) {
   const sentOnCurrentConnection = (change) => authGen > 0 && typeof change === "object" && change !== null && sentOnGen.get(change) === authGen;
   const ackSeen = /* @__PURE__ */ new WeakSet();
   channel?.message?.on("c", (data) => {
+    const sent = localQueue.sent;
+    if (!sent || authGen === 0) return;
+    let active = false;
+    for (const id in sent) if (Object.prototype.hasOwnProperty.call(sent, id) && sentOnCurrentConnection(sent[id])) {
+      active = true;
+      break;
+    }
+    if (!active) return;
     try {
       for (const change of JSON.parse(data)) {
-        const own = !change?.error && change?.id !== void 0 ? localQueue.sent?.[change.id] : void 0;
+        const own = !change?.error && change?.id !== void 0 && Object.prototype.hasOwnProperty.call(sent, change.id) ? sent[change.id] : void 0;
         if (own && Array.isArray(change.ccids) && change.ccids.includes(own.ccid)) ackSeen.add(own);
       }
     } catch {
@@ -5550,17 +5565,17 @@ function installOnChannel(channel) {
         callOriginal();
         return;
       }
-      const hidden2 = [];
+      const hidden = [];
       for (const id of Object.keys(sent)) {
         if (sent[id] !== snapshot2.get(id) || sentOnCurrentConnection(sent[id])) {
-          hidden2.push([id, sent[id]]);
+          hidden.push([id, sent[id]]);
           delete sent[id];
         }
       }
       try {
         callOriginal();
       } finally {
-        for (const [id, change] of hidden2) sent[id] = change;
+        for (const [id, change] of hidden) sent[id] = change;
       }
     },
     () => (
@@ -5588,6 +5603,8 @@ function whenCatchUpApplied(client, bucketName, fallback = true) {
   return new Promise((resolve) => {
     let settled = false;
     let fallbackTimer;
+    let readyTimer;
+    let removeDrainWaiter;
     const clearFallback = () => {
       if (fallbackTimer !== void 0) {
         clearTimeout(fallbackTimer);
@@ -5598,9 +5615,32 @@ function whenCatchUpApplied(client, bucketName, fallback = true) {
       if (settled) return;
       settled = true;
       clearFallback();
+      if (readyTimer !== void 0) {
+        clearTimeout(readyTimer);
+        readyTimer = void 0;
+      }
+      removeDrainWaiter?.();
+      removeDrainWaiter = void 0;
+      (channel.off ?? channel.removeListener)?.call(channel, "ready", onReady);
       channel.message?.off?.("auth", onAuthMessage);
       clientEmitter.off?.("disconnect", onDisconnect);
       resolve();
+    };
+    const tryDrain = () => {
+      if (settled) return;
+      const open2 = channel.networkQueue ? openNetworkQueues.get(channel.networkQueue) : void 0;
+      if (!open2 || open2.size === 0) finish();
+    };
+    const onReady = () => {
+      if (settled) return;
+      readyTimer = setTimeout(() => {
+        readyTimer = void 0;
+        if (settled) return;
+        const nq = channel.networkQueue;
+        const open2 = nq ? openNetworkQueues.get(nq) : void 0;
+        if (!open2 || open2.size === 0) finish();
+        else if (nq) removeDrainWaiter = onDrained(nq, tryDrain);
+      }, 10);
     };
     const onAuthMessage = (data) => {
       let isErrorReply = true;
@@ -5618,15 +5658,7 @@ function whenCatchUpApplied(client, bucketName, fallback = true) {
     };
     channel.message?.on("auth", onAuthMessage);
     clientEmitter.on?.("disconnect", onDisconnect);
-    channel.once?.("ready", () => {
-      const check = () => {
-        if (settled) return;
-        const open2 = channel.networkQueue ? openNetworkQueues.get(channel.networkQueue) : void 0;
-        if (!open2 || open2.size === 0) finish();
-        else setTimeout(check, 10);
-      };
-      setTimeout(check, 10);
-    });
+    channel.once?.("ready", onReady);
   });
 }
 function whenFirstCatchUpApplied(client, bucketName) {
@@ -5646,26 +5678,33 @@ function installOnChannel2(channel, store) {
   }
   installed.add(channel);
   const seenDuringIndex = /* @__PURE__ */ new Set();
+  const clearSeen = () => {
+    seenDuringIndex.clear();
+  };
   const reconcile = (queuePaused) => {
     if (!queuePaused) {
       return;
     }
-    const { notes: notes2 } = store.getState().data;
-    const { pendingNotes } = store.getState().simperium;
-    for (const id of notes2.keys()) {
-      if (seenDuringIndex.has(id) || Object.hasOwn(pendingNotes, id) || isHeld(store, id) || isUnsent(store, id)) {
-        continue;
+    try {
+      const { notes: notes2 } = store.getState().data;
+      const { pendingNotes } = store.getState().simperium;
+      for (const id of notes2.keys()) {
+        if (seenDuringIndex.has(id) || Object.hasOwn(pendingNotes, id) || isHeld(store, id) || isUnsent(store, id)) {
+          continue;
+        }
+        store.dispatch({
+          type: "REMOTE_NOTE_DELETE_FOREVER",
+          noteId: id
+        });
+        void channel.store?.remove(id);
       }
-      store.dispatch({
-        type: "REMOTE_NOTE_DELETE_FOREVER",
-        noteId: id
-      });
-      void channel.store?.remove(id);
+    } finally {
+      clearSeen();
     }
   };
   channel.on("indexingStateChange", (isIndexing) => {
     if (isIndexing) {
-      seenDuringIndex.clear();
+      clearSeen();
     }
   });
   channel.on("update", (id, _data, _original, _patch, isIndexing) => {
@@ -5793,22 +5832,25 @@ function connectionWord(sim, socketOpen, failed = false) {
 var REASONS = {
   unreachable: "can't reach the sync server, retrying",
   unanswered: "sync server not answering, retrying",
+  refused: "sync address not allowed",
+  // #1313: not "retrying"; retries make no request
   lost: "connection lost, retrying"
 };
 function offlineReason(word, failure2) {
-  return word === "offline" ? REASONS[failure2 ?? "lost"] : void 0;
+  const text = word === "offline" ? REASONS[failure2 ?? "lost"] : void 0;
+  return text === void 0 ? void 0 : sanitizeForTerminal(text);
 }
 
 // src/core/websocket-provider.ts
 import * as http from "node:http";
 import * as https from "node:https";
 import { isUtf8 } from "node:buffer";
-import { createHash as createHash2, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 // package.json
 var package_default = {
   name: "snote",
-  version: "0.2.15",
+  version: "0.2.16",
   description: "Simplenote client for Omarchy: keyboard-driven TUI on the official Simperium sync engine",
   license: "GPL-2.0-only",
   type: "module",
@@ -5910,8 +5952,8 @@ function snoteWebsocketProvider(url, handshakeTimeoutMs = HANDSHAKE_TIMEOUT_MS) 
     clearTimeout(giveUp);
     unanswered = 0;
   });
-  socket.addEventListener("error", () => {
-    failure = timedOut ? "unanswered" : "unreachable";
+  socket.addEventListener("error", (e) => {
+    failure = timedOut ? "unanswered" : e.message === SYNC_SOCKET_REFUSED ? "refused" : "unreachable";
   });
   socket.addEventListener("open", () => {
     failure = null;
@@ -5995,7 +6037,7 @@ var SnoteSocket = class {
     }
     const u = new URL(url);
     const key = randomBytes(16).toString("base64");
-    const accept = createHash2("sha1").update(key + GUID).digest("base64");
+    const accept = createHash("sha1").update(key + GUID).digest("base64");
     const opts = {
       hostname: u.hostname.replace(/^\[|\]$/g, ""),
       port: u.port || (tls ? 443 : 80),
@@ -6199,6 +6241,7 @@ var SnoteSocket = class {
 
 // src/core/stale-reconnect.ts
 var STALE_RECONNECT_MS = 3e4;
+var QUIET_NOTICE = "sync connection went quiet, reconnecting";
 var JUMP_MS = 5e3;
 function installStaleReconnect(client, store, staleMs = STALE_RECONNECT_MS) {
   const c = client;
@@ -6208,12 +6251,18 @@ function installStaleReconnect(client, store, staleMs = STALE_RECONNECT_MS) {
   let mono = performance.now();
   const reconnect = () => {
     since = void 0;
-    publishProblem("sync connection went quiet, reconnecting");
+    publishProblem(QUIET_NOTICE);
     c.disconnect();
     return true;
   };
+  const unsubscribe = store.subscribe(() => {
+    if (store.getState().simperium.connected) clearProblem(QUIET_NOTICE);
+  });
   const tick = setInterval(() => {
-    if (c.reconnect === false) return clearInterval(tick);
+    if (c.reconnect === false) {
+      unsubscribe();
+      return clearInterval(tick);
+    }
     const now = performance.now();
     const jumped = Date.now() - wall - (now - mono) > JUMP_MS;
     wall = Date.now();
@@ -6360,6 +6409,7 @@ function applyListDiff(library, s, diffs) {
 }
 function installListDiffFix() {
   const inst = instance();
+  if (inst?.options) inst.options.list_diff = true;
   if (inst && inst.apply_list_diff && !inst.apply_list_diff.__listDiffFix) {
     const fixed = applyListDiff.bind(inst, inst.apply_list_diff);
     fixed.__listDiffFix = true;
@@ -6406,6 +6456,29 @@ var rootReducer = (state, action) => {
       return state;
     }
   }
+  if (state !== void 0 && !action.meta) {
+    if (action.type === "REMOTE_NOTE_UPDATE" && state.ui.editorSelection.size === 0 || action.type === "NOTE_BUCKET_UPDATE") {
+      const prevNotes = state.data.notes;
+      if (prevNotes.has(action.noteId) && prevNotes.get(action.noteId) === action.note) {
+        return state;
+      }
+      const nextNotes = NotesMap.from(prevNotes).withSet(action.noteId, action.note);
+      return { ...state, data: { ...state.data, notes: nextNotes } };
+    }
+    if (action.type === "NOTE_BUCKET_REMOVE" || action.type === "REMOTE_NOTE_DELETE_FOREVER") {
+      const prevNotes = state.data.notes;
+      const nextNotes = prevNotes.has(action.noteId) ? NotesMap.from(prevNotes).withDelete(action.noteId) : prevNotes;
+      const nextSimperium = action.type === "REMOTE_NOTE_DELETE_FOREVER" ? simperiumReducer(state.simperium, action) : state.simperium;
+      if (nextNotes === prevNotes && nextSimperium === state.simperium) {
+        return state;
+      }
+      return {
+        ...state,
+        data: nextNotes === prevNotes ? state.data : { ...state.data, notes: nextNotes },
+        simperium: nextSimperium
+      };
+    }
+  }
   const next = baseReducer(state, action);
   const wasOpen = state?.ui?.showRevisions === true;
   if (wasOpen && !next.ui?.showRevisions && (next.data?.noteRevisions?.size ?? 0) > 0) {
@@ -6428,9 +6501,16 @@ var mendWrite = (cur, t) => {
   return t.slice(0, n).replace(new RegExp("\\p{Cs}", "gu"), "\uFFFD") + t.slice(n);
 };
 var mendMiddleware = (api) => (next) => (action0) => {
-  const action = action0.note ? { ...action0, note: fillTags(action0.note) } : action0;
+  const note0 = action0.note;
+  const filled = note0 ? fillTags(note0) : note0;
+  const action = filled !== note0 ? { ...action0, note: filled } : action0;
   const a = action;
   if (takeHandedOff(api.getState, a.type, a.noteId, a.note?.content)) return action;
+  const notes2 = api.getState().data.notes;
+  if (!a.meta && (a.type === "NOTE_BUCKET_UPDATE" || a.type === "REMOTE_NOTE_UPDATE" && api.getState().ui.editorSelection.size === 0) && a.note !== void 0 && notes2.has(a.noteId) && notes2.get(a.noteId) === a.note) {
+    return action;
+  }
+  if (!a.meta && a.type === "NOTE_BUCKET_REMOVE" && !notes2.has(a.noteId)) return action;
   const key = a.changes ? "changes" : "note";
   const text = a[key]?.content;
   if (/^(EDIT|CREATE|IMPORT|RESTORE)_NOTE/.test(a.type) && typeof text === "string") {
@@ -6446,6 +6526,30 @@ function endSyncClient(s) {
     c?.socket?.close();
   } catch {
   }
+}
+function flushGhostStores(s) {
+  try {
+    const buckets = s?.client?.buckets;
+    for (const bucket of buckets ?? []) void bucket.channel?.store?.flush?.();
+  } catch {
+  }
+}
+function normalizePreloadedNotes(preloadedBase) {
+  const src = preloadedBase.data?.notes;
+  if (!src) return preloadedBase;
+  if (src instanceof NotesMap) {
+    let next = src;
+    src.forEach((n, id) => {
+      const filled = fillTags(n);
+      if (filled !== n) next = next.withSet(id, filled);
+    });
+    return next === src ? preloadedBase : { ...preloadedBase, data: { ...preloadedBase.data, notes: next } };
+  }
+  src.forEach((n, id, m) => {
+    const filled = fillTags(n);
+    if (filled !== n) m.set(id, filled);
+  });
+  return preloadedBase;
 }
 function makeStore(opts = {}) {
   let middleware = (0, import_redux4.applyMiddleware)(mendMiddleware);
@@ -6475,14 +6579,14 @@ function makeStore(opts = {}) {
     );
     middleware = (0, import_redux4.applyMiddleware)(mendMiddleware, syncMiddleware);
   }
-  const preloadedBase = opts.preloadedState || {};
-  preloadedBase.data?.notes?.forEach((n, id, m) => m.set(id, fillTags(n)));
+  const preloadedBase = normalizePreloadedNotes(opts.preloadedState || {});
   const preloaded = opts.sync && !opts.stubClient && !preloadedBase.simperium ? { ...preloadedBase, simperium: { ...initialState, tracking: true } } : preloadedBase;
   const enhancedStore = (0, import_redux4.createStore)(rootReducer, preloaded, middleware);
   opts = { ...opts, preloadedState: void 0 };
   const store = enhancedStore;
   if (opts.sync && !opts.stubClient) {
     store.stopSync = () => {
+      flushGhostStores(store);
       store.dispatch({ type: "LOGOUT" });
     };
     store.forceSync = () => {
@@ -6538,153 +6642,191 @@ function makeStore(opts = {}) {
   return store;
 }
 
-// src/core/ghost-store.ts
-import { readFileSync as readFileSync3, existsSync as existsSync2 } from "node:fs";
-import { join as join6 } from "node:path";
-var COALESCE_WINDOW_MS = 100;
-var logoutSweeps = 0;
-function endGhostWrites() {
-  logoutSweeps += 1;
+// src/core/persistence.ts
+import * as fs from "node:fs";
+import * as path2 from "node:path";
+function isStringArray(arr) {
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== "string") {
+      return false;
+    }
+  }
+  return true;
 }
-var FileGhostStore = class {
-  dir;
-  filePath;
-  cv;
-  ghosts;
-  // coalescing state.
-  lastWrite = 0;
-  timer = null;
-  _dirExists = false;
-  // OMARCHY: boundary cast
-  sweepsAtStart = logoutSweeps;
-  // #1127: set while the start-up hand-off holds notes (src/core/requeue.ts); see gate()
-  before = null;
-  constructor(dir, bucketName) {
-    this.dir = dir;
-    this.filePath = join6(dir, `ghosts-${bucketName}.json`);
-    this.cv = "";
-    this.ghosts = /* @__PURE__ */ new Map();
-    this._dirExists = existsSync2(this.dir);
-    if (existsSync2(this.filePath)) {
+function reviver(_key, value) {
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    if ("__map" in value) {
+      const entries = value.__map;
+      const map = /* @__PURE__ */ new Map();
+      if (Array.isArray(entries)) {
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          let k;
+          let v;
+          if (Array.isArray(entry)) {
+            k = entry[0];
+            v = entry[1];
+          } else {
+            [k, v] = entry;
+          }
+          if (v !== null && typeof v === "object") {
+            const vo = v;
+            map.set(k, vo.__map !== void 0 || vo.__set !== void 0 ? reviver("", v) : v);
+          } else {
+            map.set(k, v);
+          }
+        }
+      } else {
+        for (const [k, v] of entries) {
+          map.set(k, reviver("", v));
+        }
+      }
+      return map;
+    }
+    if ("__set" in value) {
+      return new Set(value.__set);
+    }
+  }
+  return value;
+}
+function encodeForJson(value) {
+  if (value instanceof Map) {
+    const entries = new Array(value.size);
+    let i = 0;
+    for (const [k, v] of value) {
+      entries[i++] = [
+        typeof k === "string" ? k : String(k),
+        v instanceof Map || v instanceof Set ? encodeForJson(v) : v
+      ];
+    }
+    return { __map: entries };
+  }
+  if (value instanceof Set) {
+    const items = new Array(value.size);
+    let i = 0;
+    for (const v of value) {
+      items[i++] = v instanceof Map || v instanceof Set ? encodeForJson(v) : v;
+    }
+    return { __set: items };
+  }
+  return value;
+}
+function saveState(state, dir) {
+  const data = state.data;
+  const toSave = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "noteRevisions") {
+      continue;
+    }
+    toSave[key] = encodeForJson(value);
+  }
+  const file = { version: 1, data: toSave };
+  const filePath = path2.join(dir, "state.json");
+  const replacer = void 0;
+  secureMkdir(dir);
+  secureWriteFileSync(filePath, JSON.stringify(file, replacer));
+}
+var SET_ASIDE_NOTICE = "Could not read saved data: kept it as state.json.corrupt. Offline notes kept.";
+function loadState(dir) {
+  const filePath = path2.join(dir, "state.json");
+  if (!fs.existsSync(filePath)) {
+    return void 0;
+  }
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, "utf8");
+  } catch {
+    return void 0;
+  }
+  let file;
+  try {
+    file = JSON.parse(raw);
+  } catch {
+    return void 0;
+  }
+  if (file?.version !== 1 || !file.data || typeof file.data !== "object" || Array.isArray(file.data)) {
+    return void 0;
+  }
+  const revivedData = {};
+  let drawable = false;
+  try {
+    for (const [key, value] of Object.entries(file.data)) {
+      if (key === "__proto__") continue;
+      revivedData[key] = reviver(key, value);
+    }
+    let valid = true;
+    for (const n of Map.prototype.values.call(revivedData.notes)) {
+      if (typeof n.content !== "string" || Array.isArray(n.tags) && !isStringArray(n.tags) || Array.isArray(n.systemTags) && !isStringArray(n.systemTags)) {
+        valid = false;
+        break;
+      }
+    }
+    drawable = valid;
+  } catch {
+  }
+  if (!drawable || "noteTags" in revivedData && !(revivedData.noteTags instanceof Map) || "preferences" in revivedData && !(revivedData.preferences instanceof Map) || "tags" in revivedData && !(revivedData.tags instanceof Map)) {
+    return void 0;
+  }
+  const { tags: tags2, noteTags: noteTags2 } = revivedData;
+  tags2?.forEach((v, k) => {
+    if (typeof v?.name !== "string") tags2.delete(k);
+  });
+  noteTags2?.forEach((v, k) => {
+    if (!(v instanceof Set)) noteTags2.delete(k);
+  });
+  delete revivedData.noteRevisions;
+  return { data: revivedData };
+}
+var AFTER_SAVE_STEP_FAILED = "notes saved; could not update the editor drafts";
+function persistOnChange(store, dir, delayMs = 500) {
+  let timer = null;
+  let lastState = null;
+  setSaverStopped(false);
+  const flush = () => {
+    if (lastState) {
       try {
-        const raw = readFileSync3(this.filePath, "utf8");
-        const file = JSON.parse(raw);
-        if (file.version !== 1) {
-          return;
+        saveState(lastState, dir);
+        lastState = null;
+        const waiting = takeAfterSave();
+        for (const fn of waiting) {
+          try {
+            fn();
+          } catch (err) {
+            const code = err?.code;
+            publishProblem(typeof code === "string" ? `${AFTER_SAVE_STEP_FAILED}: ${code}` : AFTER_SAVE_STEP_FAILED);
+          }
         }
-        this.cv = file.cv ?? "";
-        for (const entry of file.ghosts) {
-          this.ghosts.set(entry.key, {
-            key: entry.key,
-            version: entry.version,
-            data: entry.data
-          });
-        }
-      } catch {
+      } catch (err) {
+        publishProblem(problemText("could not save notes", err));
       }
     }
-  }
-  persist() {
-    if (this.sweepsAtStart !== logoutSweeps) return;
-    if (!existsSync2(this.dir)) {
-      if (this._dirExists) {
-        return;
-      }
-      secureMkdir(this.dir);
-      this._dirExists = true;
-    }
-    const file = {
-      version: 1,
-      cv: this.cv,
-      ghosts: Array.from(this.ghosts.values()).map((g) => ({
-        key: g.key,
-        version: g.version,
-        data: g.data
-      }))
-    };
-    this.before?.();
-    secureWriteFileSync(this.filePath, JSON.stringify(file));
-    this._dirExists = true;
-  }
-  /**
-   * #1127: while `before` is set, it runs ahead of every write of this file, and a change version
-   * set within 100 ms of the last write shares one delayed write with the puts, as a put does. A chain of
-   * catch-up changes to a held note then costs one state.json and one ghost write per 100 ms, not one each
-   * per change. The pair on disk only moves forward together (state first, then ghosts with their cv in one
-   * file), so a stop inside the window restarts from the last pair and the catch-up brings the rest again.
-   * proof: test/integration/change-frame-cost-saves.test.ts
-   */
-  gate(before) {
-    this.before = before;
-  }
-  // a lone write goes at once; writes within 100 ms of the last write on disk share ONE delayed write.
-  soon() {
-    if (this.timer !== null) return;
-    if (Date.now() - this.lastWrite >= COALESCE_WINDOW_MS) {
-      this.writeNow();
+    timer = null;
+  };
+  const schedule = () => {
+    const state = store.getState();
+    if (lastState && lastState.data === state.data) {
       return;
     }
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      try {
-        if (existsSync2(this.filePath)) {
-          this.persist();
-          this.lastWrite = Date.now();
-        }
-      } catch {
-      }
-    }, COALESCE_WINDOW_MS);
-    this.timer.unref();
-  }
-  // write everything now, cancelling any delayed write.
-  writeNow() {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
+    lastState = state;
+    if (timer !== null) {
+      clearTimeout(timer);
     }
-    try {
-      this.persist();
-      this.lastWrite = Date.now();
-    } catch (err) {
-      publishProblem(problemText("could not save sync state", err));
-    }
-  }
-  getChangeVersion() {
-    return Promise.resolve(this.cv);
-  }
-  setChangeVersion(version) {
-    this.cv = version;
-    if (this.before) this.soon();
-    else this.writeNow();
-    return Promise.resolve();
-  }
-  get(entityId) {
-    const ghost = this.ghosts.get(entityId);
-    if (ghost) {
-      return Promise.resolve(ghost);
-    }
-    return Promise.resolve({ key: entityId, version: 0, data: {} });
-  }
-  put(entityId, version, data) {
-    const ghost = { key: entityId, version, data };
-    this.ghosts.set(entityId, ghost);
-    this.soon();
-    return Promise.resolve(ghost);
-  }
-  remove(entityId) {
-    const ghost = this.ghosts.get(entityId);
-    this.ghosts.delete(entityId);
-    this.writeNow();
-    return Promise.resolve(ghost ?? { key: entityId, version: 0, data: {} });
-  }
-  eachGhost(iterator) {
-    this.ghosts.forEach((ghost) => iterator(ghost));
-  }
-  flush() {
-    this.writeNow();
-    return Promise.resolve();
-  }
-};
+    timer = setTimeout(flush, delayMs);
+  };
+  const unsubscribe = store.subscribe(schedule);
+  const unsubscribeAndFlush = (failed) => {
+    unsubscribe();
+    if (timer !== null) clearTimeout(timer);
+    if (failed) lastState = null;
+    else flush();
+    const saved = lastState === null;
+    lastState = null;
+    clearAfterSave();
+    setSaverStopped(true);
+    return saved;
+  };
+  return unsubscribeAndFlush;
+}
 
 // src/core/signal-flush.ts
 function flushOnSignal(proc, unmount, flush) {
@@ -6713,11 +6855,11 @@ function flushOnSignal(proc, unmount, flush) {
 
 // src/core/unsynced.ts
 import * as fs2 from "node:fs";
-import * as path2 from "node:path";
+import * as path3 from "node:path";
 var UNSYNCED_FILE = "unsynced.json";
 var UNSYNCED_NOTES_FILE = "unsynced-notes.json";
 function loadUnsynced(dir) {
-  const filePath = path2.join(dir, UNSYNCED_FILE);
+  const filePath = path3.join(dir, UNSYNCED_FILE);
   if (!fs2.existsSync(filePath)) {
     return idRecord();
   }
@@ -6740,7 +6882,7 @@ function loadUnsynced(dir) {
 }
 function loadUnsyncedNotes(dir) {
   try {
-    const parsed = JSON.parse(fs2.readFileSync(path2.join(dir, UNSYNCED_NOTES_FILE), "utf8"));
+    const parsed = JSON.parse(fs2.readFileSync(path3.join(dir, UNSYNCED_NOTES_FILE), "utf8"));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? Object.assign(idRecord(), Object.fromEntries(Object.entries(parsed).filter(([, v]) => typeof v?.content === "string" && Number.isFinite(Number(v.modificationDate)) && v.modificationDate !== "" && v.modificationDate !== null))) : idRecord();
   } catch {
     return idRecord();
@@ -6768,7 +6910,7 @@ function overlayUnsyncedNotes(preloaded, record, saved) {
   return next ? { ...preloaded, data: { ...preloaded.data, notes: next } } : preloaded;
 }
 var writeJson = (dir, name, value) => {
-  const filePath = path2.join(dir, name);
+  const filePath = path3.join(dir, name);
   try {
     secureMkdir(dir);
     secureWriteFileSync(filePath, JSON.stringify(value));
@@ -6789,7 +6931,7 @@ var recordEquals = (a, b) => {
   }
   return aIds.every((id) => Object.prototype.hasOwnProperty.call(b, id) && a[id] === b[id]);
 };
-function trackUnsynced(store, dir, stateBroken = false) {
+function trackUnsynced(store, dir, stateBroken = false, onConfirm) {
   let stateGood = !stateBroken;
   let lastNotes = store.getState().data.notes;
   let carried = loadUnsynced(dir);
@@ -6813,17 +6955,31 @@ function trackUnsynced(store, dir, stateBroken = false) {
     }
     return next;
   };
+  const hasOwnKey = (o) => {
+    for (const k in o) {
+      if (Object.hasOwn(o, k)) return true;
+    }
+    return false;
+  };
   let stopped = false;
   const onStoreChange = () => {
     if (stopped) return;
+    const state = store.getState();
     const prevNotes = lastNotes;
-    lastNotes = store.getState().data.notes;
-    const next = build(snapshot(store.getState()));
+    lastNotes = state.data.notes;
+    if (!hasOwnKey(state.simperium.pendingNotes) && !hasOwnKey(carried) && !hasOwnKey(written)) {
+      return;
+    }
+    const next = build(snapshot(state));
     if (recordEquals(next, written)) {
       return;
     }
+    const prevWritten = written;
     written = next;
     const notesNow = store.getState().data.notes;
+    if (onConfirm && Object.keys(prevWritten).some((id) => !Object.prototype.hasOwnProperty.call(written, id) && notesNow.has(id))) {
+      onConfirm();
+    }
     const keep = idRecord();
     for (const [id, date] of Object.entries(written)) {
       const note = notesNow.get(id);
@@ -6835,7 +6991,7 @@ function trackUnsynced(store, dir, stateBroken = false) {
     }
     savedNotes = keep;
     const back = Object.keys(written).some((id) => Number(notesNow.get(id)?.modificationDate) < Number(prevNotes.get(id)?.modificationDate));
-    if (!stateGood || back || !fs2.existsSync(path2.join(dir, "state.json"))) {
+    if (!stateGood || back || !fs2.existsSync(path3.join(dir, "state.json"))) {
       try {
         saveState(store.getState(), dir);
         stateGood = true;
@@ -6971,15 +7127,15 @@ function sessionSet(into, held2, server, now) {
   }
   return out;
 }
-function withSessionChanges(note, held2, current2, now) {
-  const newest = Math.max(Number(held2.modificationDate) || 0, Number(current2.modificationDate) || 0);
+function withSessionChanges(note, held2, current, now) {
+  const newest = Math.max(Number(held2.modificationDate) || 0, Number(current.modificationDate) || 0);
   if (!(Number(now.modificationDate) > newest)) return note;
   const merged = { ...note };
   for (const key of Object.keys(held2)) {
     if (key === "content" || key === "modificationDate") continue;
     const k = key;
-    if (SET_FIELDS.has(key)) merged[key] = sessionSet(merged[key], held2[k], current2[k], now[k]);
-    else if (!same(now[k], held2[k]) && !same(now[k], current2[k])) merged[key] = now[k];
+    if (SET_FIELDS.has(key)) merged[key] = sessionSet(merged[key], held2[k], current[k], now[k]);
+    else if (!same(now[k], held2[k]) && !same(now[k], current[k])) merged[key] = now[k];
   }
   return merged;
 }
@@ -6990,37 +7146,37 @@ function noteFieldsEqual(a, b) {
   const bSys = asSet(b.systemTags ?? []);
   return a.content === b.content && !!a.deleted === !!b.deleted && aTags.size === bTags.size && [...aTags].every((tag) => bTags.has(tag)) && aSys.size === bSys.size && [...aSys].every((tag) => bSys.has(tag));
 }
-function rebaseOfflineEdit(base, local, current2, notify = true) {
-  const merged = { ...current2 };
+function rebaseOfflineEdit(base, local, current, notify = true) {
+  const merged = { ...current };
   for (const key of Object.keys(local)) {
     if (key === "content") continue;
     const k = key;
     if (SET_FIELDS.has(key)) merged[key] = mergeSet(merged[key], base[k], local[k]);
     else if (!same(local[k], base[k])) merged[key] = local[k];
   }
-  const kept = mergeKeepingText(String(base.content ?? ""), String(local.content ?? ""), String(current2.content ?? ""));
+  const kept = mergeKeepingText(String(base.content ?? ""), String(local.content ?? ""), String(current.content ?? ""));
   if (kept.conflict && notify) publishProblem(`kept both versions of ${sanitizeForTerminal(kept.content.split("\n").find((line) => line.trim()) ?? "").trim().slice(0, 60)}`);
   merged.content = kept.content;
   merged.modificationDate = Math.max(Number(local.modificationDate) || 0, Date.now() / 1e3);
   return merged;
 }
-function handOff(h, current2, now, offlineCopy, pending, notify = true) {
+function handOff(h, current, now, offlineCopy, pending, notify = true) {
   const { base, local: heldLocal } = h;
   if (!h.hadGhost) {
-    if (current2.modificationDate) {
-      return !noteFieldsEqual(heldLocal, current2) && heldLocal.modificationDate > current2.modificationDate ? heldLocal : null;
+    if (current.modificationDate) {
+      return !noteFieldsEqual(heldLocal, current) && heldLocal.modificationDate > current.modificationDate ? heldLocal : null;
     }
     return heldLocal;
   }
   if (!now) return null;
-  if (now.content !== heldLocal.content && now.content !== current2.content) return null;
+  if (now.content !== heldLocal.content && now.content !== current.content) return null;
   const offline = String((offlineCopy ?? heldLocal).content ?? "");
   const baseText = String(base.content ?? "");
-  const currentText = String(current2.content ?? "");
+  const currentText = String(current.content ?? "");
   if (offline !== baseText && heldBase(baseText, offline, currentText) === offline) return null;
   const mergeBase = { ...base, content: heldBase(baseText, String(heldLocal.content ?? ""), currentText) };
-  const note = withSessionChanges(rebaseOfflineEdit(mergeBase, heldLocal, current2, notify), heldLocal, current2, now);
-  if (same({ ...note, modificationDate: 0 }, { ...current2, modificationDate: 0 })) return null;
+  const note = withSessionChanges(rebaseOfflineEdit(mergeBase, heldLocal, current, notify), heldLocal, current, now);
+  if (same({ ...note, modificationDate: 0 }, { ...current, modificationDate: 0 })) return null;
   if (pending && noteFieldsEqual(note, now)) return null;
   return note;
 }
@@ -7117,10 +7273,10 @@ async function requeueUnsynced(store, ghosts, whenCaughtUp, unsynced = {}, loade
       } catch {
       }
       for (const h of held2) {
-        const current2 = (await ghosts.get(h.id)).data ?? h.base;
+        const current = (await ghosts.get(h.id)).data ?? h.base;
         const inStore = store.getState().data.notes.get(h.id);
         const now = h.mine && same(inStore, h.mine) ? h.local : inStore;
-        const note = handOff(h, current2, now, loadedNotes?.get(h.id), Object.hasOwn(store.getState().simperium.pendingNotes, h.id));
+        const note = handOff(h, current, now, loadedNotes?.get(h.id), Object.hasOwn(store.getState().simperium.pendingNotes, h.id));
         if (note) store.dispatch({ type: "IMPORT_NOTE_WITH_ID", noteId: h.id, note });
         done++;
       }
@@ -7140,10 +7296,10 @@ var import_change2 = __toESM(require_change(), 1);
 
 // src/core/sent-changes.ts
 import * as fs3 from "node:fs";
-import * as path3 from "node:path";
+import * as path4 from "node:path";
 var SENT_CHANGES_FILE = "sent-changes.json";
 function loadSentChanges(dir) {
-  const filePath = path3.join(dir, SENT_CHANGES_FILE);
+  const filePath = path4.join(dir, SENT_CHANGES_FILE);
   if (!fs3.existsSync(filePath)) {
     return idRecord();
   }
@@ -7165,7 +7321,7 @@ function loadSentChanges(dir) {
   }
 }
 var writeRecord = (dir, record) => {
-  const filePath = path3.join(dir, SENT_CHANGES_FILE);
+  const filePath = path4.join(dir, SENT_CHANGES_FILE);
   try {
     secureMkdir(dir);
     secureWriteFileSync(filePath, JSON.stringify(record));
@@ -7176,21 +7332,21 @@ function createSentChanges(dir) {
   const loaded = loadSentChanges(dir);
   const fresh = /* @__PURE__ */ Object.create(null);
   const superseded = /* @__PURE__ */ Object.create(null);
-  const current2 = () => ({ ...loaded, ...fresh });
+  const current = () => ({ ...loaded, ...fresh });
   return {
     sent(id, ccid) {
       fresh[id] = ccid;
       if (loaded[id] !== void 0) superseded[id] = loaded[id];
       delete loaded[id];
-      writeRecord(dir, current2());
+      writeRecord(dir, current());
     },
     acknowledged(id, ccid) {
-      const record = current2();
+      const record = current();
       if (record[id] === ccid) {
         delete loaded[id];
         delete fresh[id];
       }
-      writeRecord(dir, current2());
+      writeRecord(dir, current());
     },
     settle() {
       for (const id of Object.keys(loaded)) {
@@ -7199,7 +7355,7 @@ function createSentChanges(dir) {
       for (const id of Object.keys(superseded)) {
         delete superseded[id];
       }
-      writeRecord(dir, current2());
+      writeRecord(dir, current());
     },
     echoes(data, inFlight) {
       let changes;
@@ -7238,14 +7394,14 @@ function createSentChanges(dir) {
 
 // src/core/tombstones.ts
 import * as fs4 from "node:fs";
-import * as path4 from "node:path";
+import * as path5 from "node:path";
 var TOMBSTONE_FILE = "tombstones.json";
 var MAX_TOMBSTONES_BYTES = 1024 * 1024;
 var MAX_TOMBSTONES_READ_BYTES = 8 * 1024 * 1024;
 var TOMBSTONE_QUEUE_FULL = "could not record the deletion: the list is full";
 var TOMBSTONE_QUEUE_UNREADABLE = "could not record the deletion: the list cannot be read";
 function loadTombstones(dir) {
-  const filePath = path4.join(dir, TOMBSTONE_FILE);
+  const filePath = path5.join(dir, TOMBSTONE_FILE);
   let fd;
   try {
     fd = secureOpenForRead(filePath, { nonBlock: true });
@@ -7283,7 +7439,7 @@ function loadTombstones(dir) {
   }
 }
 function existingTombstonesHostile(dir) {
-  const filePath = path4.join(dir, TOMBSTONE_FILE);
+  const filePath = path5.join(dir, TOMBSTONE_FILE);
   let fd;
   try {
     fd = secureOpenForRead(filePath, { nonBlock: true });
@@ -7307,7 +7463,7 @@ function saveTombstones(dir, ids) {
   if (Buffer.byteLength(payload, "utf8") > MAX_TOMBSTONES_BYTES) {
     return TOMBSTONE_QUEUE_FULL;
   }
-  const filePath = path4.join(dir, TOMBSTONE_FILE);
+  const filePath = path5.join(dir, TOMBSTONE_FILE);
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(ids));
   return true;
@@ -7557,15 +7713,105 @@ function installTombstoneIndexFix(client, dir) {
 // src/core/simperium-stale-change-fix.ts
 var import_change3 = __toESM(require_change(), 1);
 var import_jsondiff2 = __toESM(require_jsondiff(), 1);
-var same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+var SURROGATE_RE = /[\ud800-\udfff]/;
+function jsonStrLen(s) {
+  const n = s.length;
+  let extra = 2;
+  for (let i = 0; i < n; i++) {
+    const c = s.charCodeAt(i);
+    if (c > 92) {
+      if (c < 55296 || c > 57343) continue;
+      if (c <= 56319 && i + 1 < n && s.charCodeAt(i + 1) >= 56320 && s.charCodeAt(i + 1) <= 57343) {
+        i++;
+        continue;
+      }
+      extra += 5;
+    } else if (c >= 32) {
+      if (c === 34 || c === 92) extra++;
+    } else extra += c === 10 || c === 9 || c === 13 || c === 8 || c === 12 ? 1 : 5;
+  }
+  return n + extra;
+}
+function intLen(n) {
+  let l = 1;
+  if (n < 0) {
+    l = 2;
+    n = -n;
+  }
+  if (n >= 1e8) {
+    l += 8;
+    n = Math.floor(n / 1e8);
+  }
+  if (n >= 1e4) {
+    l += 4;
+    n = Math.floor(n / 1e4);
+  }
+  if (n >= 100) {
+    l += 2;
+    n = Math.floor(n / 100);
+  }
+  return n >= 10 ? l + 1 : l;
+}
+function estimateJsonLength(v, depth = 0, noEsc = false) {
+  if (depth > 32) return Infinity;
+  if (v === null) return 4;
+  const t = typeof v;
+  if (t === "string") return noEsc ? v.length + 2 : jsonStrLen(v);
+  if (t === "number") return Number.isFinite(v) ? Number.isSafeInteger(v) ? intLen(v) : 25 : 4;
+  if (t === "boolean") return v ? 4 : 5;
+  if (t !== "object" || typeof v.toJSON === "function" || boxed(v)) return Infinity;
+  if (Array.isArray(v)) {
+    let total2 = v.length ? v.length + 1 : 2;
+    for (let i = 0; i < v.length; i++) {
+      const e = v[i], et = typeof e;
+      total2 += e === void 0 || et === "function" || et === "symbol" ? 4 : estimateJsonLength(e, depth + 1, noEsc);
+      if (total2 === Infinity) return Infinity;
+    }
+    return total2;
+  }
+  const o = v;
+  let total = 2, n = 0;
+  for (const k in o) {
+    if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
+    const val = o[k], vt = typeof val;
+    if (val === void 0 || vt === "function" || vt === "symbol") continue;
+    if (n++) total++;
+    total += (noEsc ? k.length + 2 : jsonStrLen(k)) + 1 + estimateJsonLength(val, depth + 1, noEsc);
+    if (total === Infinity) return Infinity;
+  }
+  return total;
+}
+var prim = (v) => v === null || typeof v === "string" || typeof v === "boolean" || typeof v === "number" && Number.isFinite(v);
+var boxed = (v) => v instanceof Number || v instanceof Boolean || v instanceof String;
+var same2 = (a, b) => {
+  if (a === b) return true;
+  if (prim(a) && prim(b)) return false;
+  if (a && b && typeof a === "object" && typeof b === "object" && typeof a.toJSON !== "function" && typeof b.toJSON !== "function" && !boxed(a) && !boxed(b)) {
+    if (Array.isArray(a) || Array.isArray(b)) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return prim(a[i]) && prim(b[i]) ? false : JSON.stringify(a) === JSON.stringify(b);
+      return true;
+    }
+    const ao2 = a, bo = b, ka = Object.keys(ao2), kb = Object.keys(bo);
+    if (ka.length === kb.length) {
+      for (let i = 0; i < ka.length; i++) {
+        const k = ka[i];
+        if (k !== kb[i]) return JSON.stringify(a) === JSON.stringify(b);
+        if (ao2[k] !== bo[k]) return prim(ao2[k]) && prim(bo[k]) ? false : JSON.stringify(a) === JSON.stringify(b);
+      }
+      return true;
+    }
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
+};
 var empty = (d) => !d || Object.keys(d).length === 0;
 function installStaleChangeFix(client) {
   for (const b of client?.buckets ?? []) {
     const ch = b?.channel;
-    if (ch?.message && ch.store && !ch.staleFix) install(ch, b.store, b.name === "note");
+    if (ch?.message && ch.store && !ch.staleFix) install2(ch, b.store, b.name === "note");
   }
 }
-function install(ch, live, isNote) {
+function install2(ch, live, isNote) {
   const records = /* @__PURE__ */ new Map();
   const h = ch.staleFix = { n: 0, b: 0 };
   let swept = 0;
@@ -7584,6 +7830,7 @@ function install(ch, live, isNote) {
       for (const [k, l] of records) if (now - l[0].at > 6e4) while (records.has(k)) take(k);
     }
     try {
+      const noEscapes = frame.indexOf("\\") === -1 && !SURROGATE_RE.test(frame);
       for (const c of JSON.parse(frame)) {
         const s = c?.o === "M" && !c.error ? ch.localQueue.sent[c.id] : void 0;
         const r = s?.ccid && Array.isArray(c.ccids) && c.ccids.includes(s.ccid) ? out.get(s) : void 0;
@@ -7592,7 +7839,8 @@ function install(ch, live, isNote) {
         const k = c.id + "." + c.sv;
         const l = records.get(k) ?? [];
         if (l.length > 63) continue;
-        const b = JSON.stringify(c).length;
+        const est = estimateJsonLength(c, 0, noEscapes);
+        const b = est > 4194304 || h.b + est > 4194304 ? JSON.stringify(c).length : est;
         if (!l.length) records.set(k, l);
         l.push({ c, at: now, b });
         h.n++;
@@ -7690,14 +7938,14 @@ function install(ch, live, isNote) {
       if (local && base && data && !same2(local, base) && libraryLoses(base, local, data, patch)) keptNotes.set(base, rebaseOfflineEdit(base, local, data));
       return local;
     };
-    const emit2 = ch.emit.bind(ch);
+    const emit = ch.emit.bind(ch);
     ch.emit = (e, ...a) => {
       const id = a[0];
       const note = e === "update" && a[2] && typeof a[2] === "object" ? keptNotes.get(a[2]) : void 0;
-      if (note === void 0) return emit2(e, ...a);
+      if (note === void 0) return emit(e, ...a);
       keptNotes.delete(a[2]);
       ch.localQueue.queue({ type: "modify", id, object: note });
-      return emit2(e, id, note, ...a.slice(2));
+      return emit(e, id, note, ...a.slice(2));
     };
   } else {
     ch.onBeforeNetworkChange = rebased;
@@ -7750,6 +7998,9 @@ function starPromptFlag(argv) {
     noStarPrompt: argv.includes("--no-star-prompt")
   };
 }
+function splitSuggestFlag(argv) {
+  return { args: argv.filter((a) => a !== "--suggest"), suggest: argv.includes("--suggest") };
+}
 function splitNotifyFlag(argv) {
   return {
     args: argv.filter((a) => a !== "--notify-new" && a !== "--ask-update"),
@@ -7787,24 +8038,6 @@ function checkReport(info) {
     `terminal: ${info.columns}x${info.rows}`
   ].join("\n");
 }
-var USAGE = [
-  "usage: snote [options]",
-  "",
-  "Options:",
-  "  --check          Check configuration and exit",
-  "  --logout         Logout current account",
-  "  --help, -h       Show this help message",
-  "  --version, -v    Print the snote version and exit",
-  "  --data-dir <value>   Data directory path",
-  "  --app-id <value>     Simperium app ID",
-  "  --server <value>     Simperium server URL",
-  "  --report        Write a bundle for your coding agent",
-  "  --new            Open the editor for a new note at start",
-  "  --notify-new     Ask a running snote to open a new note, then exit",
-  "  --screen-reader      Screen-reader mode: one linear column, no colour; Help and the editor hand-off work (or SNOTE_SCREEN_READER=1)",
-  "  --no-screen-reader   Leave it off even when SNOTE_SCREEN_READER=1 is set",
-  "  --no-star-prompt     Never show the one-time request to star snote on GitHub"
-].join("\n");
 
 // src/cli/screen-reader.ts
 var SCREEN_READER_FLAG = "--screen-reader";
@@ -7820,7 +8053,7 @@ function screenReaderMode(argv, env) {
 
 // src/core/status-file.ts
 import * as fs5 from "node:fs";
-import * as path5 from "node:path";
+import * as path6 from "node:path";
 var MAX_TITLE_CHARS = 40;
 var RELEASE_VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 function statusTitle(note) {
@@ -7832,25 +8065,23 @@ function statusTitle(note) {
   return title;
 }
 function buildStatus(state, synced, update, updateVersion) {
-  const live = [];
+  let count = 0;
+  let bestId = null;
+  let bestNote = null;
   for (const [id, note] of state.data.notes) {
-    if (!note.deleted) {
-      live.push([id, note]);
+    if (note.deleted) continue;
+    count++;
+    if (bestNote === null || note.modificationDate > bestNote.modificationDate || note.modificationDate === bestNote.modificationDate && id.localeCompare(bestId) < 0) {
+      bestId = id;
+      bestNote = note;
     }
   }
-  live.sort(([idA, a], [idB, b]) => {
-    if (a.modificationDate !== b.modificationDate) {
-      return b.modificationDate - a.modificationDate;
-    }
-    return idA.localeCompare(idB);
-  });
-  const lastEntry = live[0];
   const status = {
     version: 1,
-    count: live.length,
-    last: lastEntry ? {
-      title: statusTitle(lastEntry[1]),
-      modified: lastEntry[1].modificationDate
+    count,
+    last: bestNote ? {
+      title: statusTitle(bestNote),
+      modified: bestNote.modificationDate
     } : null,
     synced
   };
@@ -7864,7 +8095,7 @@ function buildStatus(state, synced, update, updateVersion) {
 }
 function writeStatusFile(dir, status) {
   ensureDir(dir);
-  const filePath = path5.join(dir, "status.json");
+  const filePath = path6.join(dir, "status.json");
   secureWriteFileSync(filePath, JSON.stringify(status) + "\n", { durable: false });
 }
 function statusDir(env) {
@@ -7872,13 +8103,13 @@ function statusDir(env) {
   if (override) {
     return override;
   }
-  const base = env.XDG_DATA_HOME || path5.join(env.HOME ?? "", ".local", "share");
-  return path5.join(base, "omarchy-snote-plugin");
+  const base = env.XDG_DATA_HOME || path6.join(env.HOME ?? "", ".local", "share");
+  return path6.join(base, "omarchy-snote-plugin");
 }
 function removeStatusFile(dir) {
   for (const name of ["status.json", "status.json.tmp"]) {
     try {
-      secureUnlink(path5.join(dir, name));
+      secureUnlink(path6.join(dir, name));
     } catch {
     }
   }
@@ -7887,21 +8118,21 @@ var STOPPED_ALIVE = "1970-01-01T00:00:00.000Z";
 function clearUpdateStatusFile(dir) {
   let fd;
   try {
-    fd = secureOpenForRead(path5.join(dir, "status.json"), { nonBlock: true });
+    fd = secureOpenForRead(path6.join(dir, "status.json"), { nonBlock: true });
     const r = JSON.parse(fs5.readFileSync(fd, "utf8"));
     if (r === null || typeof r !== "object" || Array.isArray(r)) {
       return;
     }
     const o = r;
     const l = o.last;
-    const clean = {
+    const clean2 = {
       version: 1,
       count: typeof o.count === "number" ? o.count : 0,
       last: l && typeof l.title === "string" && typeof l.modified === "number" ? { title: l.title, modified: l.modified } : null,
       synced: typeof o.synced === "string" ? o.synced : null,
       alive: STOPPED_ALIVE
     };
-    writeStatusFile(dir, clean);
+    writeStatusFile(dir, clean2);
   } catch {
   } finally {
     if (fd !== void 0) fs5.closeSync(fd);
@@ -7977,287 +8208,34 @@ function watchStatus(store, dir, opts) {
   };
 }
 
-// src/core/token.ts
-import * as fs6 from "node:fs";
-import * as os from "node:os";
-import * as path6 from "node:path";
-function defaultDataDir() {
-  const xdg = process.env.XDG_DATA_HOME;
-  if (xdg && xdg !== "") {
-    return path6.join(xdg, "snote");
-  }
-  return path6.join(os.homedir(), ".local", "share", "snote");
-}
-async function saveToken(dir, { email, token, server }) {
-  const filePath = path6.join(dir, "auth.json");
-  secureMkdir(dir);
-  const payload = server === void 0 ? { email, token } : { email, token, server };
-  const data = JSON.stringify(payload);
-  secureWriteFileSync(filePath, data);
-}
-async function loadToken(dir) {
-  let p;
-  try {
-    p = JSON.parse(fs6.readFileSync(path6.join(dir, "auth.json"), "utf8"));
-  } catch {
-    return null;
-  }
-  if (typeof p?.email !== "string" || typeof p.token !== "string") return null;
-  return { email: p.email, token: p.token, ...typeof p.server === "string" ? { server: p.server } : {} };
-}
-var SNOTE_FILES = [
-  "state.json",
-  "tombstones.json",
-  "ghosts-account.json",
-  "ghosts-note.json",
-  "ghosts-preferences.json",
-  "ghosts-tag.json",
-  "new-note.request",
-  // #30 L5b - the bar's update ask: logout removes it with the others.
-  "update-ask.request",
-  // #30 L5c - a direct install's release check cache (a time and a version).
-  "direct-release-check.json",
-  "unsynced.json",
-  // #336a — the notes behind the record.
-  "unsynced-notes.json",
-  // #545 — an unloadable state.json kept aside at start-up.
-  "state.json.corrupt",
-  // the owed-ack record: logout sweeps it like the others.
-  "sent-changes.json",
-  // #109 - the account id: logout removes it; a forced sign-out keeps it.
-  "account.json"
-  // every name but the lock also lists its `.tmp` sibling (#247)
-].flatMap((n) => [n, n + ".tmp"]);
-function sweepStaleTemps(dir) {
-  for (const n of SNOTE_FILES) if (n.endsWith(".tmp") && !/^(new|acc)/.test(n)) removeIfFile(path6.join(dir, n));
-}
-function isSnoteFile(name) {
-  return name === "instance.lock" || name === "instance.lock.sweep" || SNOTE_FILES.includes(name);
-}
-function removeIfFile(p) {
-  try {
-    secureUnlink(p);
-  } catch (e) {
-    const code = e.code;
-    if (code !== "ENOENT" && code !== "EISDIR") {
-      throw e;
-    }
-  }
-}
-async function logout2(dir) {
-  logoutNow(dir);
-}
-function logoutShown(dir, show) {
-  logout2(dir).catch((e) => show(problemText("could not log out", e)));
-}
-function logoutNow(dir) {
-  endGhostWrites();
-  if (fs6.existsSync(dir)) {
-    for (const name of ["auth.json", "auth.json.tmp", "blog.json", "blog.json.tmp", "blog-sent.json", "blog-sent.json.tmp"]) {
-      removeIfFile(path6.join(dir, name));
-    }
-    const entries = fs6.readdirSync(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isFile() && isSnoteFile(entry.name)) {
-        removeIfFile(path6.join(dir, entry.name));
-      }
-    }
-    for (const entry of entries) {
-      if (!entry.isDirectory()) {
-        continue;
-      }
-      const sub = path6.join(dir, entry.name);
-      let removedAny = false;
-      const drafts = path6.join(sub, "drafts");
-      if (fs6.lstatSync(drafts, { throwIfNoEntry: false })?.isDirectory()) {
-        for (const d of fs6.readdirSync(drafts, { withFileTypes: true })) {
-          if (d.isDirectory() && /^snote-[A-Za-z0-9]{6}$/.test(d.name)) {
-            secureRemoveTree(path6.join(drafts, d.name));
-            removedAny = true;
-          }
-        }
-        if (fs6.readdirSync(drafts).length === 0) secureRmdir(drafts);
-      }
-      for (const child of fs6.readdirSync(sub, { withFileTypes: true })) {
-        if (child.isFile() && isSnoteFile(child.name)) {
-          removeIfFile(path6.join(sub, child.name));
-          removedAny = true;
-        }
-      }
-      if (removedAny && fs6.readdirSync(sub).length === 0) {
-        secureRmdir(sub);
-      }
-    }
-  }
-  secureMkdir(dir);
-}
-function forcedSignOut(dir) {
-  endGhostWrites();
-  for (const name of ["auth.json", "auth.json.tmp", "blog.json", "blog.json.tmp"]) {
-    removeIfFile(path6.join(dir, name));
-  }
-}
-var KEPT_FILES = ["unsynced.json", "sent-changes.json", "tombstones.json"];
-function realDraftCount(dir) {
-  try {
-    if (!fs6.lstatSync(path6.join(dir, "drafts")).isDirectory()) return 0;
-    return fs6.readdirSync(path6.join(dir, "drafts"), { withFileTypes: true }).filter((d) => d.isDirectory() && d.name.startsWith("snote-")).length;
-  } catch {
-    return 0;
-  }
-}
-function hasKept(dir) {
-  for (const name of KEPT_FILES) {
-    const st = fs6.lstatSync(path6.join(dir, name), { throwIfNoEntry: false });
-    if (st?.isFile() && st.size > 2) return true;
-  }
-  return realDraftCount(dir) > 0;
-}
-function keptCount(dir) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const name of KEPT_FILES) {
-    const file = path6.join(dir, name);
-    const st = fs6.lstatSync(file, { throwIfNoEntry: false });
-    if (!st?.isFile() || st.size > 1e6) continue;
-    try {
-      const parsed = JSON.parse(fs6.readFileSync(file, "utf8"));
-      const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" ? Object.keys(parsed) : [];
-      for (const id of list) ids.add(String(id));
-    } catch {
-    }
-  }
-  return ids.size + realDraftCount(dir);
-}
-function unsyncedChanges(n) {
-  return `${n} unsynced ${n === 1 ? "change" : "changes"}`;
-}
-function keptElsewhereCount(root2, ownFolder) {
-  const own = path6.basename(ownFolder);
-  let total = 0;
-  try {
-    for (const entry of fs6.readdirSync(root2, { withFileTypes: true })) {
-      const sub = path6.join(root2, entry.name);
-      if (entry.isDirectory() && entry.name !== own && hasKept(sub)) total += Math.max(1, keptCount(sub));
-    }
-  } catch {
-    return Math.max(1, total);
-  }
-  return total;
-}
-function signOutByServer(root2, dir) {
-  if (!hasKept(dir) && keptElsewhereCount(root2, dir) === 0) {
-    try {
-      logoutNow(root2);
-    } catch (e) {
-      return sanitizeForTerminal(problemText("could not log out", e));
-    }
-    return null;
-  }
-  forcedSignOut(root2);
-  if (!hasKept(dir)) return null;
-  const n = Math.max(1, keptCount(dir));
-  return `Signed out by the server. ${unsyncedChanges(n)} ${n === 1 ? "is" : "are"} kept in ${sanitizeForTerminal(path6.basename(dir))}. Log in again to sync them, or log out to remove them.`;
-}
-function keptChangesNotice(root2, ownFolder) {
-  const own = path6.basename(ownFolder);
-  const kept = [];
-  let entries = [];
-  try {
-    entries = fs6.readdirSync(root2, { withFileTypes: true });
-  } catch {
-    return null;
-  }
-  let o;
-  try {
-    o = fs6.statSync(ownFolder);
-  } catch {
-  }
-  for (const entry of entries) {
-    const sub = path6.join(root2, entry.name);
-    try {
-      const s = fs6.statSync(sub);
-      if (s.isDirectory() && entry.name !== own && (s.ino !== o?.ino || s.dev !== o.dev) && hasKept(sub)) kept.push(sanitizeForTerminal(entry.name));
-    } catch {
-    }
-  }
-  if (kept.length === 0) return null;
-  return kept.length === 1 ? `Unsent changes kept on disk: ${kept[0]}` : `Unsent changes kept in ${kept.length} account folders (README: Sync and data)`;
-}
-function accountDir(root2, email) {
-  const name = email.trim().toLowerCase().replace(/[^a-z0-9 @._+\-]/g, "_");
-  const safe = name === "" || name === "." || name === ".." ? "_" : name;
-  return path6.join(root2, safe);
-}
-var LEGACY_ROOT_FILES = [
-  "state.json",
-  "tombstones.json",
-  "ghosts-account.json",
-  "ghosts-note.json",
-  "ghosts-preferences.json",
-  "ghosts-tag.json"
-].flatMap((n) => [n, n + ".tmp"]);
-function migrateLegacyData(root2, email, folder) {
-  if (!fs6.existsSync(root2)) return [];
-  const acctPath = folder ?? accountDir(root2, email);
-  for (const name of ["blog.json", "blog-sent.json"]) {
-    const from = path6.join(acctPath, name);
-    const to = path6.join(root2, name);
-    if (fs6.existsSync(from) && !fs6.existsSync(to)) secureRename(from, to);
-  }
-  const filesToMove = fs6.readdirSync(root2, { withFileTypes: true }).filter((e) => e.isFile() && LEGACY_ROOT_FILES.includes(e.name));
-  if (filesToMove.length === 0) return [];
-  secureMkdir(acctPath);
-  const moved = [];
-  for (const entry of filesToMove) {
-    const from = path6.join(root2, entry.name);
-    const to = path6.join(acctPath, entry.name);
-    if (!fs6.existsSync(to)) {
-      secureRename(from, to);
-      moved.push(entry.name);
-    }
-  }
-  return moved.sort();
-}
-async function prepareDataDir(root2, folderOf) {
-  const saved = await loadToken(root2);
-  if (!saved) return [];
-  let folder;
-  try {
-    folder = folderOf?.(root2, saved.email, saved.server);
-  } catch {
-    return [];
-  }
-  return migrateLegacyData(root2, saved.email, folder);
-}
-
-// src/core/data-root.ts
-var root = null;
-function setDataRoot(dir) {
-  root = dir;
-}
-var account = null;
-function setActiveAccount(root2, ownFolder) {
-  account = { root: root2, ownFolder };
-}
-function keptElsewhere() {
-  return account === null ? 0 : keptElsewhereCount(account.root, account.ownFolder);
-}
-function dataRoot() {
-  return root ?? defaultDataDir();
-}
-
 // src/core/account-id.ts
-import { createHash as createHash3 } from "node:crypto";
-import * as fs7 from "node:fs";
+import { createHash as createHash2 } from "node:crypto";
+import * as fs6 from "node:fs";
 import * as path7 from "node:path";
 
 // src/core/instance-lock.ts
 import { spawnSync } from "node:child_process";
-import { closeSync as closeSync4, lstatSync as lstatSync4, readFileSync as readFileSync8, statSync as statSync2 } from "node:fs";
-import { join as join12 } from "node:path";
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { lstatSync as lstatSync2, readdirSync, readFileSync as readFileSync5 } from "node:fs";
+import { join as join8 } from "node:path";
 var LOCK_FILE2 = "instance.lock";
-var FLOCK_BIN = { linux: "/usr/bin/flock", darwin: "/opt/homebrew/opt/flock/bin/flock", "darwin-x64": "/usr/local/opt/flock/bin/flock" };
-var flockBin = (platform = process.platform, arch = process.arch) => FLOCK_BIN[`${platform}-${arch}`] ?? FLOCK_BIN[platform] ?? "/usr/bin/flock";
+var SWEEP_PREFIX = `${LOCK_FILE2}.sweep`;
+var SWEEP_GEN_RE = /^instance\.lock\.sweep\.([1-9]\d*)$/;
+var MAX_SWEEP_GEN = 1e6;
+var TEMP_PREFIX = ".instance.lock.";
+var YOUNG_MS = 2e3;
+var LOCK_READ_MAX_BYTES = 256;
+var MAX_TIMER_MS = 2147483647;
+function parseSweepGen(name) {
+  if (name === SWEEP_PREFIX) return 0;
+  const m = SWEEP_GEN_RE.exec(name);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isSafeInteger(n) ? n : MAX_SWEEP_GEN + 1;
+}
+var HEARTBEAT_INTERVAL_MS = 1e4;
+var HEARTBEAT_TTL_MS = 6e4;
+var positiveFiniteOr = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
 var UNLOCKED_NOTICE = {
   missing: "No kernel lock (flock not installed): two copies started at once may both run.",
   refused: "No kernel lock (folder may refuse it): two copies started at once may both run.",
@@ -8285,7 +8263,7 @@ function systemBootTimeMs() {
 }
 function readBootTimeMs() {
   try {
-    for (const line of readFileSync8("/proc/stat", "utf8").split("\n")) {
+    for (const line of readFileSync5("/proc/stat", "utf8").split("\n")) {
       if (line.startsWith("btime ")) {
         const seconds = Number.parseInt(line.slice("btime ".length).trim(), 10);
         return Number.isFinite(seconds) ? seconds * 1e3 : null;
@@ -8301,7 +8279,7 @@ function processStartMs(pid) {
     return darwinStartMs(pid);
   }
   try {
-    const stat = readFileSync8(`/proc/${pid}/stat`, "utf8");
+    const stat = readFileSync5(`/proc/${pid}/stat`, "utf8");
     const close = stat.lastIndexOf(")");
     const fields = stat.slice(close + 1).trim().split(/\s+/);
     const ticks = Number.parseInt(fields[19] ?? "", 10);
@@ -8364,123 +8342,229 @@ function startedAfterLockWrite(pid, lockMtimeMs2, readStart = processStartMs) {
   const started = readStart(pid);
   return started !== null && started - lockMtimeMs2 > START_MARGIN_MS;
 }
+function isHeartbeatExpired(mtimeMs, ttlMs) {
+  return mtimeMs !== null && Number.isFinite(mtimeMs) && Number.isFinite(ttlMs) && ttlMs > 0 && Date.now() - mtimeMs > ttlMs;
+}
 function lockMtimeMs(lockPath) {
   try {
-    return statSync2(lockPath).mtimeMs;
+    const st = lstatSync2(lockPath, { throwIfNoEntry: false });
+    return st?.isFile() ? st.mtimeMs : null;
   } catch {
     return null;
   }
 }
-function readLockPid(lockPath) {
-  return (readRegularText(lockPath) ?? "not a regular file").trim();
+function entryMtimeMs(path9) {
+  try {
+    return lstatSync2(path9, { throwIfNoEntry: false })?.mtimeMs ?? null;
+  } catch {
+    return null;
+  }
 }
-function acquireInstanceLock(dir) {
-  const lockPath = join12(dir, LOCK_FILE2);
-  const writeLock = () => {
-    return secureExclusiveCreate(lockPath, String(process.pid));
-  };
+function lstatFileId(path9) {
+  try {
+    const st = lstatSync2(path9, { bigint: true, throwIfNoEntry: false });
+    return st ? fileId(st) : "";
+  } catch {
+    return "";
+  }
+}
+function readLockPid(lockPath) {
+  return (readRegularText(lockPath, LOCK_READ_MAX_BYTES) ?? "not a regular file").trim();
+}
+function acquireInstanceLock(dir, opts) {
+  const lockPath = join8(dir, LOCK_FILE2);
   const sweep = `${lockPath}.sweep`;
-  let memoPid = 0;
-  let memoStart = null;
-  const startOf = (p) => {
-    if (memoPid === p) {
-      return memoStart;
-    }
-    const v = processStartMs(p);
-    memoPid = p;
-    memoStart = v;
-    return v;
-  };
-  const live = () => {
-    const owner = readLockPid(lockPath);
-    const pid = Number.parseInt(owner, 10);
-    return heldByProcess.has(lockPath) ? String(process.pid) : isPidAlive2(pid) && !startedAfterLockWrite(pid, lockMtimeMs(lockPath), startOf) ? String(pid) : !owner && young(lockPath) ? "?" : "";
-  };
-  const young = (path9) => Math.abs(Date.now() - (lockMtimeMs(path9) ?? Date.now())) < 2e3;
+  const heartbeatIntervalMs = Math.min(
+    positiveFiniteOr(opts?.heartbeatIntervalMs, HEARTBEAT_INTERVAL_MS),
+    MAX_TIMER_MS
+  );
+  const heartbeatTtlMs = positiveFiniteOr(opts?.heartbeatTtlMs, HEARTBEAT_TTL_MS);
   const rm = (path9) => {
     try {
       secureUnlink(path9);
     } catch {
     }
   };
+  const writeLock = () => {
+    const tmpPath = join8(dir, `${TEMP_PREFIX}${process.pid}.${randomBytes2(6).toString("hex")}`);
+    const tmpId = secureExclusiveCreate(tmpPath, String(process.pid));
+    try {
+      secureLink(tmpPath, lockPath);
+    } catch (err) {
+      const code = err.code;
+      if (code === "EPERM" || code === "ENOTSUP" || code === "EOPNOTSUPP" || code === "EXDEV" || code === "ENOSYS") {
+        rm(tmpPath);
+        return secureExclusiveCreate(lockPath, String(process.pid));
+      }
+      throw err;
+    } finally {
+      rm(tmpPath);
+    }
+    const st = lstatSync2(lockPath, { bigint: true, throwIfNoEntry: false });
+    if (!st?.isFile() || !sameDevIno(tmpId, st)) {
+      throw Object.assign(new Error(`EEXIST: lock replaced during link '${lockPath}'`), { code: "EEXIST" });
+    }
+    return fileId(st);
+  };
+  const readStart = opts?.pidStartTime ?? processStartMs;
+  let memoPid = 0;
+  let memoStart = null;
+  const startOf = (p) => {
+    if (memoPid === p) {
+      return memoStart;
+    }
+    const v = readStart(p);
+    memoPid = p;
+    memoStart = v;
+    return v;
+  };
+  const young = (path9) => Math.abs(Date.now() - (entryMtimeMs(path9) ?? Date.now())) < YOUNG_MS;
+  const live = () => {
+    const owner = readLockPid(lockPath);
+    const pid = Number.parseInt(owner, 10);
+    const mtime = lockMtimeMs(lockPath);
+    return heldByProcess.has(lockPath) ? String(process.pid) : isPidAlive2(pid) && !startedAfterLockWrite(pid, mtime, startOf) && !(isHeartbeatExpired(mtime, heartbeatTtlMs) && startOf(pid) === null) ? String(pid) : !owner && young(lockPath) ? "?" : "";
+  };
+  const sweepPathFor = (gen3) => gen3 === 0 ? sweep : `${sweep}.${gen3}`;
+  const sweepLive = (path9) => {
+    const owner = readLockPid(path9);
+    const pid = Number.parseInt(owner, 10);
+    const mtime = lockMtimeMs(path9);
+    if (isPidAlive2(pid)) {
+      if (!isHeartbeatExpired(mtime, heartbeatTtlMs)) {
+        return true;
+      }
+      if (startOf(pid) !== null && !startedAfterLockWrite(pid, mtime, startOf)) {
+        return true;
+      }
+    }
+    return !owner && young(path9);
+  };
+  const scanSweeps = () => {
+    const entries = [];
+    for (const name of readdirSync(dir)) {
+      const gen3 = parseSweepGen(name);
+      if (gen3 === null) continue;
+      const path9 = join8(dir, name);
+      entries.push({ path: path9, gen: gen3, id: lstatFileId(path9) });
+    }
+    return entries;
+  };
   let lockId = "";
   let sweepId = "";
   const rmMine = (path9, id) => {
     let st;
     try {
-      st = lstatSync4(path9, { bigint: true, throwIfNoEntry: false });
+      st = lstatSync2(path9, { bigint: true, throwIfNoEntry: false });
     } catch {
       st = void 0;
     }
-    if (st?.isFile() && id === fileId(st)) rm(path9);
+    if (st?.isFile() && sameDevIno(id, st)) rm(path9);
   };
-  let heldByKernel = false;
+  const rmObserved = (path9, id) => {
+    if (!id) return;
+    let st;
+    try {
+      st = lstatSync2(path9, { bigint: true, throwIfNoEntry: false });
+    } catch {
+      st = void 0;
+    }
+    if (st && id === fileId(st)) rm(path9);
+  };
   const refuse = (pid) => {
-    closeSync4(fd);
     const n = Number(pid);
-    const clause = !heldByKernel && Number.isSafeInteger(n) && n > 0 && n !== process.pid && startOf(n) === null ? `. If that process is not snote, remove ${lockPath}` : "";
+    const clause = Number.isSafeInteger(n) && n > 0 && n !== process.pid && startOf(n) === null ? `. If that process is not snote, remove ${lockPath}` : "";
     throw new Error(`another snote is already using ${dir}${pid ? ` (pid ${pid})` : ""} \u2014 it holds the instance lock${clause}`);
   };
-  const fd = secureOpenForRead(`${dir}/.`);
-  let unlocked;
-  for (let retry = 0; ; retry++) {
-    const r = spawnSync(flockBin(), ["-n", "0"], { stdio: [fd, "ignore", "ignore"], timeout: retry ? 5e3 : 1e3, killSignal: "SIGKILL", maxBuffer: 1048576 });
-    const code = r.error?.code;
-    if (r.status === 1) {
-      heldByKernel = true;
-      refuse(live());
-    }
-    unlocked = r.status === 0 ? void 0 : code === "ENOENT" ? "missing" : !code && typeof r.status === "number" ? "refused" : "timeout";
-    if (unlocked !== "timeout" || retry) {
-      break;
-    }
-  }
   for (let attempt = 0; ; attempt++) {
     try {
       lockId = writeLock();
       break;
     } catch (err) {
       if (err.code !== "EEXIST") {
-        closeSync4(fd);
         throw err;
       }
       if (live() || attempt > 1) {
         refuse(live());
       }
-      try {
-        sweepId = secureExclusiveCreate(sweep, String(process.pid));
-      } catch {
-        if (!young(sweep)) {
-          rm(sweep);
+      const observedLockId = lstatFileId(lockPath);
+      const seenSweeps = scanSweeps();
+      let maxGen = -1;
+      for (const s of seenSweeps) {
+        if (sweepLive(s.path)) {
+          refuse("");
         }
+        if (s.gen > maxGen) maxGen = s.gen;
+      }
+      const nextGen = maxGen + 1;
+      if (nextGen > MAX_SWEEP_GEN) {
+        refuse("");
+      }
+      const mySweepPath = sweepPathFor(nextGen);
+      try {
+        sweepId = secureExclusiveCreate(mySweepPath, String(process.pid));
+      } catch {
         refuse("");
       }
       try {
-        if (live()) {
+        const afterSweeps = scanSweeps();
+        for (const s of afterSweeps) {
+          if (s.gen > nextGen || s.gen < nextGen && sweepLive(s.path)) {
+            refuse("");
+          }
+        }
+        const currentLive = live();
+        if (currentLive) {
+          refuse(currentLive);
+        }
+        if (!observedLockId || lstatFileId(lockPath) !== observedLockId) {
           refuse(live());
         }
-        rm(lockPath);
+        for (const s of afterSweeps) {
+          if (s.gen < nextGen) {
+            rmObserved(s.path, s.id);
+          }
+        }
+        rmObserved(lockPath, observedLockId);
       } finally {
-        rmMine(sweep, sweepId);
+        rmMine(mySweepPath, sweepId);
       }
     }
   }
-  if (!young(sweep)) rm(sweep);
+  try {
+    for (const name of readdirSync(dir)) {
+      if (name.startsWith(TEMP_PREFIX)) {
+        const p = join8(dir, name);
+        const id = lstatFileId(p);
+        if (id && !young(p)) rmObserved(p, id);
+      } else if (parseSweepGen(name) !== null) {
+        const p = join8(dir, name);
+        const id = lstatFileId(p);
+        if (id && !young(p) && !sweepLive(p)) rmObserved(p, id);
+      }
+    }
+  } catch {
+  }
   heldByProcess.add(lockPath);
+  const heartbeat = setInterval(() => {
+    try {
+      const nextId = secureTouchIfId(lockPath, lockId);
+      if (nextId !== null) lockId = nextId;
+    } catch {
+    }
+  }, heartbeatIntervalMs);
+  heartbeat.unref();
   let released = false;
   return {
-    unlocked,
+    unlocked: void 0,
     release: () => {
       if (released) {
         return;
       }
       released = true;
+      clearInterval(heartbeat);
       heldByProcess.delete(lockPath);
-      try {
-        rmMine(lockPath, lockId);
-      } finally {
-        closeSync4(fd);
-      }
+      rmMine(lockPath, lockId);
     }
   };
 }
@@ -8508,14 +8592,14 @@ function readAccountId(folder) {
   const p = path7.join(folder, ACCOUNT_ID_FILE);
   let raw;
   try {
-    const st = fs7.lstatSync(p);
+    const st = fs6.lstatSync(p);
     if (!st.isFile()) return null;
     if (st.size > MAX_ID_BYTES) return {};
     const fd = secureOpenForRead(p);
     try {
-      raw = fs7.readFileSync(fd, "utf8");
+      raw = fs6.readFileSync(fd, "utf8");
     } finally {
-      fs7.closeSync(fd);
+      fs6.closeSync(fd);
     }
   } catch {
     return null;
@@ -8533,33 +8617,33 @@ function readAccountId(folder) {
   return o.email === normaliseEmail(o.email) ? { email: o.email, server: o.server } : null;
 }
 var sameIdentity = (a, b) => a?.email === b.email && withoutUserinfo(a.server) === b.server;
-function recordedFolders(root2, email, want) {
-  const name = path7.basename(accountDir(root2, email));
+function recordedFolders(root, email, want) {
+  const name = path7.basename(accountDir(root, email));
   try {
-    return fs7.readdirSync(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.split("~")[0] === name).map((e) => path7.join(root2, e.name)).filter((dir) => sameIdentity(readAccountId(dir), want)).sort();
+    return fs6.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.split("~")[0] === name).map((e) => path7.join(root, e.name)).filter((dir) => sameIdentity(readAccountId(dir), want)).sort();
   } catch {
     return [];
   }
 }
-function resolveAccountDir(root2, email, server) {
+function resolveAccountDir(root, email, server) {
   const want = identityOf(email, server);
-  const found = recordedFolders(root2, email, want), own = found.find((d) => fs7.existsSync(path7.join(d, "instance.lock")) || hasKept(d)) ?? found[0];
+  const found = recordedFolders(root, email, want), own = found.find((d) => fs6.existsSync(path7.join(d, "instance.lock")) || hasKept(d)) ?? found[0];
   if (own) return own;
-  for (const dir of madeNames(root2, email, want)) {
+  for (const dir of madeNames(root, email, want)) {
     const id = readAccountId(dir);
     if (!id || sameIdentity(id, want)) return dir;
   }
   throw Error(NO_DIR);
 }
-var madeNames = (root2, email, want) => {
-  const s = "~" + createHash3("sha256").update(want.email + "\n" + want.server).digest("hex").slice(0, 12), n = [accountDir(root2, email)];
+var madeNames = (root, email, want) => {
+  const s = "~" + createHash2("sha256").update(want.email + "\n" + want.server).digest("hex").slice(0, 12), n = [accountDir(root, email)];
   while (n.length < 4) n.push(n[n.length - 1] + s);
   return n;
 };
-function renameOldFolders(root2, email, server) {
-  const want = identityOf(email, server), names = madeNames(root2, email, want);
-  for (const dir of recordedFolders(root2, email, want)) {
-    const to = names.find((n) => !fs7.lstatSync(n, { throwIfNoEntry: false }));
+function renameOldFolders(root, email, server) {
+  const want = identityOf(email, server), names = madeNames(root, email, want);
+  for (const dir of recordedFolders(root, email, want)) {
+    const to = names.find((n) => !fs6.lstatSync(n, { throwIfNoEntry: false }));
     if (names.includes(dir) || !to) continue;
     let lock;
     try {
@@ -8594,15 +8678,15 @@ function recordAccountId(folder, email, server) {
     }
   }
 }
-async function recordSavedAccountId(root2) {
-  const saved = await loadToken(root2);
+async function recordSavedAccountId(root) {
+  const saved = await loadToken(root);
   if (!saved) return;
-  renameOldFolders(root2, saved.email, saved.server);
+  renameOldFolders(root, saved.email, saved.server);
   let lock;
   let folder;
   try {
-    folder = resolveAccountDir(root2, saved.email, saved.server);
-    if (!fs7.lstatSync(folder).isDirectory() || readAccountId(folder) !== null) return;
+    folder = resolveAccountDir(root, saved.email, saved.server);
+    if (!fs6.lstatSync(folder).isDirectory() || readAccountId(folder) !== null) return;
     lock = acquireInstanceLock(folder);
   } catch {
     return;
@@ -8615,35 +8699,15 @@ async function recordSavedAccountId(root2) {
   }
 }
 
-// src/core/update-offer.ts
-var VERSION_TEXT = /^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?$/;
-var offerKind = null;
-var requested = null;
-function allowUpdateOffer(kind) {
-  offerKind = kind;
-}
-function currentOffer() {
-  const b = offerKind === null ? null : currentBanner();
-  return b !== null && VERSION_TEXT.test(b.running) && VERSION_TEXT.test(b.available) ? b : null;
-}
-function requestHandOff() {
-  if (currentOffer() === null) return false;
-  requested = offerKind;
-  return true;
-}
-function handOffRequested() {
-  return requested;
-}
-
 // src/cli/login-calls.ts
-var auth = () => import("./chunks/auth-THURPCIS.js");
+var auth = () => import("./chunks/auth-HTDPJ2BE.js");
 function loginCalls(server, appId) {
   let opts;
   if (server) {
     const base = server.replace(/^ws/, "http");
     if (!isAllowed(base)) {
       const refuse = async () => {
-        const { LOGIN_BASE_REFUSED } = await import("./chunks/net-messages-O6GE2E4E.js");
+        const { LOGIN_BASE_REFUSED } = await import("./chunks/net-messages-XNLIQZAU.js");
         throw new Error(LOGIN_BASE_REFUSED);
       };
       return { requestCode: refuse, completeLogin: refuse, passwordLogin: refuse };
@@ -8660,13 +8724,13 @@ function loginCalls(server, appId) {
 }
 
 // src/tui/inline-editor-state.ts
-var import_react3 = __toESM(require_react(), 1);
+var import_react7 = __toESM(require_react(), 1);
 var editOpenNow = false;
 var isInlineEditOpen = () => editOpenNow;
 function useInlineEditorState() {
-  const [open2, setOpen] = (0, import_react3.useState)(false);
-  const [base, setBase] = (0, import_react3.useState)("");
-  const session = (0, import_react3.useRef)({ entry: null, stored: "" });
+  const [open2, setOpen] = (0, import_react7.useState)(false);
+  const [base, setBase] = (0, import_react7.useState)("");
+  const session = (0, import_react7.useRef)({ entry: null, stored: "" });
   const openEdit = (entry) => {
     const content = entry.note.content ?? "";
     session.current = { entry, stored: content };
@@ -8679,7 +8743,7 @@ function useInlineEditorState() {
     setOpen(true);
   };
   const closeEdit = () => setOpen(false);
-  (0, import_react3.useLayoutEffect)(() => {
+  (0, import_react7.useLayoutEffect)(() => {
     editOpenNow = open2;
     return () => {
       editOpenNow = false;
@@ -8702,381 +8766,82 @@ function inlineEditRefusal(content) {
 }
 
 // src/tui/Root.tsx
-var import_react23 = __toESM(require_react(), 1);
+var import_react18 = __toESM(require_react(), 1);
 
-// src/tui/read-gate.ts
-var import_react4 = __toESM(require_react(), 1);
-var SEVERAL_KEYS = "Several keys at once: only the first was used";
-var gates = /* @__PURE__ */ new WeakMap();
-function wholeKey(read, input) {
-  if (read.delivered > 0 || input !== read.text) return false;
-  return [...input].length === 1 || input.startsWith("\x1B[") || input.startsWith("\x1BO");
-}
-function readOf(gate, data) {
-  if (gate.read) return gate.read;
-  const last = gate.last;
-  gate.last = null;
-  if (last && last.text.endsWith(data)) return last;
-  return { text: data, delivered: 0, ended: false, reported: false };
-}
-function install2(stdin, em) {
-  const realEmit = em.emit;
-  const realRead = stdin.read;
-  const ownRead = Object.prototype.hasOwnProperty.call(stdin, "read");
-  const gate = { users: 0, read: null, last: null, roles: /* @__PURE__ */ new Set(), queue: [], pumping: false, restore: () => {
-  } };
-  stdin.read = function(...args) {
-    const chunk = realRead.apply(this, args);
-    gate.read = chunk === null || chunk === void 0 ? null : { text: String(chunk), delivered: 0, ended: false, reported: false };
-    if (gate.read) gate.last = gate.read;
-    return chunk;
-  };
-  const roles = () => [...gate.roles].map((r) => r.current);
-  const emit2 = (ev, data, read) => {
-    read.delivered += 1;
-    realEmit.call(em, ev === "paste" && em.listenerCount("paste") === 0 ? "input" : ev, data);
-  };
-  const drop = (read) => {
-    read.ended = true;
-    if (read.reported) return;
-    read.reported = true;
-    roles().find((r) => r.onDropped)?.onDropped?.();
-  };
-  const step = (item, entry) => {
-    const { ev, data, read } = item;
-    if (read.ended) return drop(read);
-    if (roles().some((r) => r.confirm)) {
-      read.ended = true;
-      return;
+// src/tui/lazy-chunk.ts
+var import_react8 = __toESM(require_react(), 1);
+var IDLE = { mod: null, failed: false };
+var FAILED = { mod: null, failed: true };
+var noopSubscribe = () => () => {
+};
+function lazySlot(importer) {
+  let state = IDLE;
+  let pending = null;
+  const load = () => {
+    if (state.mod !== null) return Promise.resolve(state.mod);
+    if (pending === null) {
+      state = IDLE;
+      let p;
+      try {
+        p = importer();
+      } catch {
+        state = FAILED;
+        return Promise.resolve(null);
+      }
+      pending = p.then(
+        (loaded) => {
+          pending = null;
+          state = { mod: loaded, failed: false };
+          return loaded;
+        },
+        () => {
+          pending = null;
+          state = FAILED;
+          return null;
+        }
+      );
     }
-    const mode = entry();
-    if (ev === "paste") return read.delivered === 0 || mode !== null ? emit2(ev, data, read) : drop(read);
-    if (read.text.includes(`\x1B[200~${data}\x1B[201~`)) return mode !== null ? emit2(ev, data, read) : drop(read);
-    if (mode === "whole" || data.startsWith("\x1B")) {
-      if (read.delivered > 0 && mode === null) return drop(read);
-      return emit2(ev, data, read);
-    }
-    if (mode === null) {
-      if (read.delivered > 0) return drop(read);
-      const first = [...data][0];
-      emit2(ev, first, read);
-      if (data.length > first.length) gate.queue.unshift({ ev, data: data.slice(first.length), read });
-      return;
-    }
-    const at = data.indexOf(mode);
-    if (at === -1) return emit2(ev, data, read);
-    if (at > 0) {
-      emit2(ev, data.slice(0, at), read);
-      gate.queue.unshift({ ev, data: data.slice(at), read });
-      return;
-    }
-    emit2(ev, mode, read);
-    read.ended = true;
-    if (data.length > mode.length) drop(read);
+    return pending;
   };
-  const pump = () => {
-    const entry = roles().find((r) => r.entry)?.entry;
-    const item = gate.queue.shift();
-    if (item && entry) step(item, entry);
-    else if (item) emit2(item.ev, item.data, item.read);
-    if (gate.queue.length > 0) queueMicrotask(pump);
-    else gate.pumping = false;
-  };
-  em.emit = function(ev, ...a) {
-    if (ev !== "input" && ev !== "paste") return realEmit.call(this, ev, ...a);
-    const data = String(a[0]);
-    const read = readOf(gate, data);
-    const all = roles();
-    const ctrlC = all.find((r) => r.onCtrlC)?.onCtrlC;
-    if (ctrlC && ev === "input" && /^\x03+$/.test(data)) {
-      if (/^\x03+$/.test(read.text)) ctrlC();
-      read.ended = true;
-      return false;
+  const subscribe = (listener2) => {
+    let live = true;
+    if (state.mod === null) {
+      void load().then(() => {
+        if (live) listener2();
+      });
     }
-    const small = all.find((r) => r.whileSmall)?.whileSmall;
-    if (small) {
-      if (ev === "input") small(data);
-      return false;
-    }
-    if (all.some((r) => r.confirm)) {
-      if (ev === "input" && wholeKey(read, data)) emit2(ev, data, read);
-      else read.ended = true;
-      return false;
-    }
-    const entry = all.find((r) => r.entry)?.entry;
-    if (!entry) return realEmit.call(this, ev, ...a);
-    gate.queue.push({ ev, data, read });
-    if (gate.pumping) return false;
-    gate.pumping = true;
-    if (read.delivered > 0) queueMicrotask(pump);
-    else pump();
-    return false;
-  };
-  gate.restore = () => {
-    em.emit = realEmit;
-    if (ownRead) stdin.read = realRead;
-    else delete stdin.read;
-  };
-  return gate;
-}
-function useReadGate(role) {
-  const { stdin, internal_eventEmitter: em } = use_stdin_default();
-  const roleRef = (0, import_react4.useRef)(role);
-  roleRef.current = role;
-  (0, import_react4.useLayoutEffect)(() => {
-    if (!stdin || !em) return;
-    const gate = gates.get(em) ?? install2(stdin, em);
-    gates.set(em, gate);
-    gate.users += 1;
-    gate.roles.add(roleRef);
     return () => {
-      gate.roles.delete(roleRef);
-      gate.users -= 1;
-      if (gate.users === 0) {
-        gate.restore();
-        gates.delete(em);
-      }
+      live = false;
+      if (state === FAILED && pending === null) state = IDLE;
     };
-  }, [stdin, em]);
+  };
+  return { read: () => state, load, subscribe };
 }
-
-// src/tui/Login.tsx
-var import_react5 = __toESM(require_react(), 1);
-var import_jsx_runtime = __toESM(require_jsx_runtime(), 1);
-var hidden = (s) => sanitizeForTerminal(s) !== s;
-var REFUSED = "Email or code has control or hidden characters";
-var CODE_HINT = "email me a code instead (Simplenote may refuse it)";
-var CODE_HINT_ESC = "email me a code instead (Simplenote may refuse it)  Esc: change email";
-function Login({
-  width,
-  height,
-  requestCode,
-  completeLogin,
-  onLoggedIn,
-  passwordLogin
-}) {
-  const [step, setStep] = (0, import_react5.useState)("email");
-  const [email, setEmail] = (0, import_react5.useState)("");
-  const [code, setCode] = (0, import_react5.useState)("");
-  const [password, setPassword] = (0, import_react5.useState)("");
-  const [error, setError] = (0, import_react5.useState)("");
-  const [pending, setPending] = (0, import_react5.useState)(false);
-  const busy2 = (0, import_react5.useRef)(false);
-  const go = (next) => {
-    setStep(next);
-    setCode("");
-    setPassword("");
-    setError("");
-  };
-  const run = (bad, call, done, failed) => {
-    if (bad) {
-      setError(REFUSED);
-      return;
-    }
-    setError("");
-    setPending(busy2.current = true);
-    call().then(done).catch((err) => {
-      failed();
-      setError(err.message);
-    }).finally(() => setPending(busy2.current = false));
-  };
-  const askCode = () => run(hidden(email), () => requestCode(email.trim()), () => go("code"), () => go("email"));
-  const loggedIn = (token) => onLoggedIn({ email: email.trim(), token });
-  use_input_default((input, key) => {
-    if (busy2.current) return;
-    const field = step === "email" ? setEmail : step === "code" ? setCode : setPassword;
-    if (key.return) {
-      if (step === "email") {
-        if (email.trim() === "") return;
-        if (passwordLogin !== void 0) go("password");
-        else askCode();
-      } else if (step === "code") {
-        if (code.trim() === "") return;
-        run(hidden(code), () => completeLogin(email.trim(), code.trim()), loggedIn, () => setCode(""));
-      } else {
-        if (password === "") return;
-        run(hidden(email), () => passwordLogin(email.trim(), password), loggedIn, () => setPassword(""));
-      }
-      return;
-    }
-    if (passwordLogin !== void 0 && email.trim() !== "") {
-      if (key.tab) {
-        if (step !== "password") go("password");
-        return;
-      }
-      if (key.ctrl && input === "e") {
-        if (step !== "code") askCode();
-        return;
-      }
-    }
-    if (key.escape) {
-      if (step !== "email") go("email");
-      return;
-    }
-    if (key.backspace || key.delete) {
-      field((prev) => prev.slice(0, -1));
-      return;
-    }
-    if (input !== "" && !key.ctrl && !key.meta && !key.tab) {
-      field((prev) => prev + input);
-    }
+function useLazyChunk(slot, active, opts) {
+  const state = import_react8.default.useSyncExternalStore(
+    active ? slot.subscribe : noopSubscribe,
+    () => active ? slot.read() : IDLE
+  );
+  const loading = active && state.mod === null && !state.failed;
+  const errHandler = (0, import_react8.useRef)(opts?.onError);
+  errHandler.current = opts?.onError;
+  useHoldInput(loading, {
+    confirm: opts?.confirm,
+    drop: state.mod === null,
+    onCancel: opts?.onCancel
   });
-  const signup = signupLink(process.stdout.isTTY === true);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Box_default, { flexDirection: "column", height, width, paddingX: 2, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { bold: true, children: "Simplenote login" }),
-    step === "email" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Email: ",
-        sanitizeForTerminal(email)
-      ] }),
-      passwordLogin !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-          "Enter: log in with a password  Ctrl+E: ",
-          width >= 100 ? CODE_HINT : "email code"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { ...theme.muted, children: "Simplenote may refuse email codes from this app." })
-      ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme.muted, children: [
-        "No account? Sign up at ",
-        signup
-      ] })
-    ] }) : step === "password" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Password login for ",
-        sanitizeForTerminal(email)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Password: ",
-        "*".repeat(password.length)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Enter: log in  Ctrl+E: ",
-        width >= 100 ? CODE_HINT_ESC : "email code  Esc: back"
-      ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Code sent to ",
-        sanitizeForTerminal(email)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { children: [
-        "Code: ",
-        sanitizeForTerminal(code)
-      ] })
-    ] }),
-    pending ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Text, { children: "Contacting the server..." }) : null,
-    error !== "" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Text, { ...theme.error, children: [
-      "Error: ",
-      sanitizeForTerminal(error)
-    ] }) : null
-  ] });
+  (0, import_react8.useEffect)(() => {
+    if (active && state.failed) errHandler.current?.();
+  }, [active, state.failed]);
+  return state;
 }
 
 // src/tui/App.tsx
-var import_react22 = __toESM(require_react(), 1);
+var import_react17 = __toESM(require_react(), 1);
 
 // src/tui/BottomArea.tsx
-var import_react10 = __toESM(require_react(), 1);
-import { join as join14 } from "node:path";
-
-// src/tui/TagEditor.tsx
-var import_react6 = __toESM(require_react(), 1);
-
-// src/tui/tag-input.ts
-function suggestTag(input, allTags, tags2) {
-  if (input === "") return null;
-  const inputLower = input.toLowerCase();
-  const existingHashes = new Set(tags2.map((t) => tagHashOf(t)));
-  for (const name of allTags) {
-    if (name.toLowerCase().startsWith(inputLower)) {
-      const hash = tagHashOf(name);
-      if (!existingHashes.has(hash)) {
-        return name;
-      }
-    }
-  }
-  return null;
-}
-function tagInputStep(text, input, key, tags2, allTags) {
-  if (key.escape) {
-    return { text, close: true };
-  }
-  if (key.return) {
-    const t = text.trim();
-    if (t === "") return { text };
-    const tHash = tagHashOf(t);
-    for (const tagName of tags2) {
-      if (tagHashOf(tagName) === tHash) {
-        return { text: "" };
-      }
-    }
-    return { text: "", add: t };
-  }
-  if (key.tab) {
-    const suggestion = suggestTag(text, allTags, tags2);
-    return { text: suggestion ?? text };
-  }
-  if (key.backspace || key.delete) {
-    if (text !== "") {
-      return { text: text.slice(0, -1) };
-    } else if (tags2.length > 0) {
-      return { text: "", remove: tags2[tags2.length - 1] };
-    } else {
-      return { text: "" };
-    }
-  }
-  if (key.ctrl || key.meta) {
-    return { text };
-  }
-  if (input === "") {
-    return { text };
-  }
-  return { text: text + input };
-}
-
-// src/tui/TagEditor.tsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime(), 1);
-function TagEditor({ tags: tags2, allTags, onAdd, onRemove, onClose }) {
-  const [text, setText] = (0, import_react6.useState)("");
-  const suggestion = suggestTag(text, allTags, tags2);
-  use_input_default((input, key) => {
-    const pasted = splitPastedInput(input);
-    if (pasted) {
-      let next = text;
-      for (const ch of pasted) {
-        const step2 = ch === "\r" ? tagInputStep(next, "", { ...key, return: true }, tags2, allTags) : tagInputStep(next, ch, key, tags2, allTags);
-        next = step2.text;
-        if (step2.add) onAdd(step2.add);
-        if (step2.remove) onRemove(step2.remove);
-        if (step2.close) onClose();
-      }
-      setText(next);
-      return;
-    }
-    const step = tagInputStep(text, input, key, tags2, allTags);
-    setText(step.text);
-    if (step.add) onAdd(step.add);
-    if (step.remove) onRemove(step.remove);
-    if (step.close) onClose();
-  });
-  const displayTags = tags2.map((t) => `[${sanitizeForTerminal(t)}] `);
-  let display = "tags: ";
-  display += displayTags.join("");
-  display += text === "" ? "+ type to add" : "+ ";
-  if (suggestion) {
-    const restOfSuggestion = sanitizeForTerminal(suggestion.slice(text.length));
-    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Box_default, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { bold: true, inverse: true, children: [
-        display,
-        sanitizeForTerminal(text)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Text, { ...theme.muted, children: restOfSuggestion })
-    ] });
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Text, { bold: true, inverse: true, children: [
-    display,
-    sanitizeForTerminal(text)
-  ] }) });
-}
+var import_react11 = __toESM(require_react(), 1);
+import { join as join10 } from "node:path";
 
 // src/tui/list-paste.ts
 function useListPaste(active, onIgnored) {
@@ -9087,7 +8852,7 @@ function useListPaste(active, onIgnored) {
 }
 
 // src/tui/StatusBar.tsx
-var import_jsx_runtime3 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
 function fit(parts, width) {
   const total = parts.reduce((n, p) => n + p.text.length, 0);
   if (total <= width) return parts;
@@ -9125,294 +8890,7 @@ function StatusBar({ connected, word, count, width, label, pending, reason, sync
   const tag = statusTag();
   const gap = width - parts.reduce((n, p) => n + p.text.length, 0) - tag.length;
   if (tag && width >= 80 && gap >= 1) parts.push({ text: " ".repeat(gap) }, { text: tag });
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Box_default, { children: fit(parts, width).map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Text, { ...p.role, children: p.text }, i)) });
-}
-
-// src/tui/Prompt.tsx
-var import_react7 = __toESM(require_react(), 1);
-
-// src/core/cells.ts
-var TAB_WIDTH = 4;
-function cellWidth(g) {
-  if (g.length === 0) return 0;
-  if (g === "	") return TAB_WIDTH;
-  const c = g.codePointAt(0) ?? 0;
-  if (g.length === 1 && c >= 32 && c < 127) return 1;
-  if (g.length === 1 && c < 32) return 0;
-  if (new RegExp("\\p{Emoji_Presentation}", "u").test(g) || g.includes("\uFE0F") && new RegExp("\\p{Emoji}", "u").test(g)) return 2;
-  if (new RegExp("^\\p{M}+$", "u").test(g)) return 0;
-  const wide = c >= 4352 && c <= 4447 || c >= 11904 && c <= 42191 && c !== 12351 || c >= 44032 && c <= 55203 || c >= 63744 && c <= 64255 || c >= 65072 && c <= 65103 || c >= 65280 && c <= 65376 || c >= 65504 && c <= 65510 || c >= 131072 && c <= 262141;
-  return wide ? 2 : 1;
-}
-
-// src/tui/caretMoves.ts
-var AUTO_NEW_LINE_LIMIT = 3;
-var INITIAL_LINE_COUNT = 2;
-var segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
-var isHigh = (c) => c >= 55296 && c <= 56319;
-var isLow = (c) => c >= 56320 && c <= 57343;
-var isCombining = (c) => c >= 768 && c <= 879 || c >= 6832 && c <= 6911 || c >= 7616 && c <= 7679 || c >= 8400 && c <= 8447 || c >= 65056 && c <= 65071;
-function prevGrapheme(value, caret) {
-  if (caret <= 0) return 0;
-  const at = Math.min(caret, value.length);
-  const prev = value.charCodeAt(at - 1);
-  if (prev < 128 && !isLow(prev)) return at - 1;
-  let last = 0;
-  for (const seg of segmenter.segment(value)) {
-    if (seg.index >= at) break;
-    last = seg.index;
-  }
-  return last;
-}
-function nextGrapheme(value, caret) {
-  if (caret >= value.length) return value.length;
-  const at = Math.max(0, caret);
-  const here = value.charCodeAt(at);
-  const next = at + 1 < value.length ? value.charCodeAt(at + 1) : -1;
-  if (here < 128 && !isHigh(here) && (next === -1 || !isCombining(next))) return at + 1;
-  for (const seg of segmenter.segment(value)) {
-    const end = seg.index + seg.segment.length;
-    if (end > at) return end;
-  }
-  return value.length;
-}
-function lineStart(value, caret) {
-  if (caret <= 0) return 0;
-  const i = value.lastIndexOf("\n", caret - 1);
-  return i === -1 ? 0 : i + 1;
-}
-function lineEnd(value, caret) {
-  const i = value.indexOf("\n", caret);
-  return i === -1 ? value.length : i;
-}
-function prevWord(value, caret) {
-  let p = caret - 1;
-  while (p >= 0 && /\s/.test(value[p])) p--;
-  while (p >= 0 && !/\s/.test(value[p])) p--;
-  return p + 1;
-}
-function nextWord(value, caret) {
-  let p = caret;
-  while (p < value.length && !/\s/.test(value[p])) p++;
-  while (p < value.length && /\s/.test(value[p])) p++;
-  return p;
-}
-function lineAndColumn(value, caret) {
-  const before = value.slice(0, caret);
-  const line = before.split("\n").length - 1;
-  return { line, column: caret - (before.lastIndexOf("\n") + 1) };
-}
-function visualRows(lines, width, caretLine, caretColumn) {
-  const rows = [];
-  let absStart = 0;
-  lines.forEach((text, lineIdx) => {
-    if (width <= 0 || text.length === 0) {
-      rows.push({ lineIdx, absStart, text, isVirtualLine: false });
-    } else {
-      let buf = "";
-      let bufWidth = 0;
-      let start2 = 0;
-      let lastWidth = 0;
-      const flush = () => {
-        rows.push({ lineIdx, absStart: absStart + start2, text: buf, isVirtualLine: false });
-        lastWidth = bufWidth;
-        start2 += buf.length;
-        buf = "";
-        bufWidth = 0;
-      };
-      if (/^[\x20-\x7e]*$/.test(text)) {
-        for (let i = 0; i < text.length; i += width) {
-          buf = text.slice(i, i + width);
-          bufWidth = buf.length;
-          flush();
-        }
-      } else {
-        for (const seg of segmenter.segment(text)) {
-          const w = cellWidth(seg.segment);
-          if (bufWidth + w > Math.max(1, width) && buf.length > 0) flush();
-          buf += seg.segment;
-          bufWidth += w;
-        }
-        flush();
-      }
-      if (lineIdx === caretLine && caretColumn === text.length && caretColumn > 0 && lastWidth === width) {
-        rows.push({ lineIdx, absStart: absStart + text.length, text: "", isVirtualLine: false });
-      }
-    }
-    absStart += text.length + 1;
-  });
-  for (let p = lines.length; p < INITIAL_LINE_COUNT; p++) {
-    rows.push({ lineIdx: p, absStart, text: "", isVirtualLine: true });
-  }
-  return rows;
-}
-function rowForCaret(rows, line, column) {
-  let lineAbsStart = -1;
-  let pick = -1;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (row.lineIdx !== line || row.isVirtualLine) {
-      if (lineAbsStart >= 0) break;
-      continue;
-    }
-    if (lineAbsStart < 0) lineAbsStart = row.absStart;
-    if (row.absStart - lineAbsStart <= column) pick = i;
-    else break;
-  }
-  return pick;
-}
-function caretMove(value, caret, input, key, width) {
-  const at = (c) => ({ caret: c, value });
-  const stay = at(caret);
-  if (key.return || key.ctrl && input === "j" || input.endsWith("~")) return null;
-  const { line, column } = lineAndColumn(value, caret);
-  const lastLine = () => {
-    let trailing = 0;
-    for (let i = value.length - 1; i >= 0 && value[i] === "\n"; i--) trailing++;
-    if (trailing >= AUTO_NEW_LINE_LIMIT) return at(value.length);
-    return { caret: value.length + 1, value: `${value}
-` };
-  };
-  if (key.upArrow) {
-    if (width > 0) {
-      const rows = visualRows(value.split("\n"), width, line, column);
-      const idx = rowForCaret(rows, line, column);
-      if (idx <= 0) return stay;
-      const prev = rows[idx - 1];
-      if (prev.isVirtualLine) return at(lineStart(value, caret));
-      return at(prev.absStart + Math.min(caret - rows[idx].absStart, prev.text.length));
-    }
-    if (line === 0) return stay;
-    const prevEnd = lineStart(value, caret) - 1;
-    const prevStart = lineStart(value, prevEnd);
-    return at(prevStart + Math.min(column, prevEnd - prevStart));
-  }
-  if (key.downArrow) {
-    if (width > 0) {
-      const rows = visualRows(value.split("\n"), width, line, column);
-      const idx = rowForCaret(rows, line, column);
-      let next = idx + 1;
-      while (next < rows.length && rows[next].isVirtualLine) next++;
-      if (idx < 0 || next >= rows.length) return lastLine();
-      return at(rows[next].absStart + Math.min(caret - rows[idx].absStart, rows[next].text.length));
-    }
-    const end = lineEnd(value, caret);
-    if (end >= value.length) return lastLine();
-    const nextEnd = lineEnd(value, end + 1);
-    return at(end + 1 + Math.min(column, nextEnd - end - 1));
-  }
-  if (key.leftArrow) return at(prevGrapheme(value, caret));
-  if (key.rightArrow) return at(nextGrapheme(value, caret));
-  if (key.meta && input === "b") return at(prevWord(value, caret));
-  if (key.meta && input === "f") return at(nextWord(value, caret));
-  if (key.ctrl && input === "a") return at(lineStart(value, caret));
-  if (key.ctrl && input === "e") return at(lineEnd(value, caret));
-  if (key.delete && !key.ctrl && !key.meta && !key.super) return { caret, value: value.slice(0, caret) + value.slice(nextGrapheme(value, caret)) };
-  return null;
-}
-
-// src/tui/Prompt.tsx
-var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-function Prompt({ label, initial, onSubmit, onCancel, onKeep }) {
-  const [text, setText] = import_react7.default.useState(initial);
-  const [caret, setCaret] = import_react7.default.useState(initial.length);
-  const textRef = import_react7.default.useRef(text);
-  const caretRef = import_react7.default.useRef(initial.length);
-  const write = (next2, at) => {
-    textRef.current = next2;
-    caretRef.current = at;
-    setText(next2);
-    setCaret(at);
-  };
-  const step = (at, dir) => caretMove(textRef.current, at, "", { [dir]: true }, 0)?.caret ?? at;
-  const handle = (input, key) => {
-    if (key.escape) {
-      onCancel();
-      return true;
-    }
-    if (key.return) {
-      const trimmed = textRef.current.trim();
-      if (trimmed === "" || trimmed === initial) {
-        (trimmed !== "" && onKeep ? onKeep : onCancel)();
-      } else {
-        onSubmit(trimmed);
-      }
-      return true;
-    }
-    const t = textRef.current;
-    const at = caretRef.current;
-    if (key.backspace) {
-      const p = step(at, "leftArrow");
-      write(t.slice(0, p) + t.slice(at), p);
-      return true;
-    }
-    if (key.ctrl && input === "u") {
-      write("", 0);
-      return true;
-    }
-    if (key.home || key.end) {
-      write(t, key.home ? 0 : t.length);
-      return true;
-    }
-    if (key.upArrow || key.downArrow) return true;
-    const move = caretMove(t, at, input, key, 0);
-    if (move) {
-      write(move.value, move.caret);
-      return true;
-    }
-    if (key.ctrl || key.meta) {
-      return true;
-    }
-    if (input !== "") {
-      write(t.slice(0, at) + input + t.slice(at), at + input.length);
-    }
-    return false;
-  };
-  use_input_default((input, key) => {
-    const chars = splitPastedInput(input);
-    if (chars) {
-      for (const ch of chars) {
-        const stop = ch === "\r" ? handle("", { ...key, return: true, escape: false }) : handle(ch, { ...key, return: false, escape: false });
-        if (stop) return;
-      }
-      return;
-    }
-    handle(input, key);
-  });
-  const next = caretMove(text, caret, "", { rightArrow: true }, 0)?.caret ?? caret;
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Box_default, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { bold: true, inverse: true, children: [
-      label,
-      ": "
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(0, caret)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, children: sanitizeForTerminal(text.slice(caret, next)) || " " }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { bold: true, inverse: true, children: sanitizeForTerminal(text.slice(next)) })
-  ] });
-}
-function Confirm({ question, onYes, onNo, destructive }) {
-  useReadGate({ confirm: true });
-  use_input_default((input, key) => {
-    if (key.escape) {
-      onNo();
-      return;
-    }
-    if (input === "y" || input === "Y") {
-      onYes();
-      return;
-    }
-    if (input === "n" || input === "N") {
-      onNo();
-      return;
-    }
-  });
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Box_default, { children: destructive ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { bold: true, ...theme.error, children: [
-    question,
-    " y/n"
-  ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(Text, { children: [
-    question,
-    " y/n"
-  ] }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Box_default, { children: fit(parts, width).map((p, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Text, { ...p.role, children: p.text }, i)) });
 }
 
 // src/tui/dialog-actions.ts
@@ -9473,39 +8951,36 @@ var deleteTagHandlers = (store, tagDialog, setTagDialog) => {
 };
 
 // src/tui/blog-send-ask.ts
-var import_react8 = __toESM(require_react(), 1);
-import { existsSync as existsSync7 } from "node:fs";
+var import_react9 = __toESM(require_react(), 1);
+import { existsSync as existsSync5 } from "node:fs";
 var bsm = null;
 var FAIL = "send to blog failed";
-var gen = 0;
-var bsr = import("./chunks/blog-status-V3CQCOIN.js").then(
+var gen2 = 0;
+var bsr = import("./chunks/blog-status-BIAXU566.js").then(
   (m) => bsm = m,
   () => null
 );
 var bst = (dir, id) => bsm ? bsm.blogStatusLine(bsm.loadBlogSend(dir, id)) : null;
-var cell = {
-  current: {
-    blogSendAsk: null,
-    setBlogSendAsk: () => void 0,
-    closeBlogSend: () => void 0,
-    blogOpen: false
-  }
+var ao = { s: 0, a: 0 };
+var cell2 = {
+  current: { blogSendAsk: null, setBlogSendAsk: () => void 0, closeBlogSend: () => void 0, blogOpen: false }
 };
 function useBlogSendAsk() {
-  return cell.current;
+  const c = cell2.current;
+  return { ...c, blogOpen: !!ao.a && (c.blogOpen || reportAskOpen()), setBlogSendAsk: (v) => ao.a && cell2.current.setBlogSendAsk(v), closeBlogSend: () => ao.a && cell2.current.closeBlogSend() };
 }
-function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
-  const [phase, setPhase] = (0, import_react8.useState)(null);
-  const pending = (0, import_react8.useRef)(null);
-  const [tick, setTick] = (0, import_react8.useState)(0);
-  const noteIdRef = (0, import_react8.useRef)(noteId);
+function useBlogSendAskState(noteId, content, setNotice, setNoticeError, owns) {
+  const [phase, setPhase] = (0, import_react9.useState)(null);
+  const pending = (0, import_react9.useRef)(null);
+  const [tick, setTick] = (0, import_react9.useState)(0);
+  const noteIdRef = (0, import_react9.useRef)(noteId);
   noteIdRef.current = noteId;
-  const contentRef = (0, import_react8.useRef)(content);
+  const contentRef = (0, import_react9.useRef)(content);
   contentRef.current = content;
-  const boundNoteIdRef = (0, import_react8.useRef)(null);
-  const refused = (0, import_react8.useRef)(false);
-  const opens = (0, import_react8.useRef)([]);
-  import_react8.default.useLayoutEffect(() => {
+  const boundNoteIdRef = (0, import_react9.useRef)(null);
+  const refused = (0, import_react9.useRef)(false);
+  const opens = (0, import_react9.useRef)([]);
+  import_react9.default.useLayoutEffect(() => {
     if (tick === 0) return;
     const next = pending.current;
     if (next === null) return;
@@ -9516,13 +8991,13 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
     if (showRefused) setNotice(STALE_NOTICES.send);
   }, [tick]);
   const request3 = (next) => {
-    if (next === "close") gen += 1;
+    if (next === "close") gen2 += 1;
     pending.current = next;
     setTick((t) => t + 1);
   };
   useReadGate({ confirm: phase?.kind === "send" || phase?.kind === "resend" });
   use_input_default((input, key) => {
-    if (key.escape) gen += 1;
+    if (key.escape) gen2 += 1;
     if (phase?.kind !== "send" && phase?.kind !== "resend") return;
     const resend = phase.kind === "resend";
     if (key.escape || input === "n" || input === "N") {
@@ -9542,7 +9017,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       void bsr.then((m) => {
         if (m === null) throw new Error(FAIL);
         const force = resend || Boolean(m.loadBlogSend(dir, askedId));
-        return import("./chunks/blog-send-QCU2EA2H.js").then((m2) => m2.sendNoteToBlog({
+        return import("./chunks/blog-send-ABTA2HI3.js").then((m2) => m2.sendNoteToBlog({
           dir,
           noteId: askedId,
           content: captured,
@@ -9552,7 +9027,7 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       }).then(
         () => setNotice("draft sent to your blog"),
         (error) => {
-          void import("./chunks/blog-send-QCU2EA2H.js").then(
+          void import("./chunks/blog-send-ABTA2HI3.js").then(
             (m) => setNoticeError(m.blogSendFailureNotice(error)),
             () => setNoticeError(FAIL)
           );
@@ -9566,13 +9041,13 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
       return;
     }
     const dir = dataRoot();
-    const configured = existsSync7(`${dir}/blog.json`);
+    const configured = existsSync5(`${dir}/blog.json`);
     boundNoteIdRef.current = noteIdRef.current;
-    ++gen;
+    ++gen2;
     if (!configured) return request3({ kind: "token", origin: blogOriginFromEnv(process.env) });
-    opens.current.push({ t: gen, dir, id: boundNoteIdRef.current });
+    opens.current.push({ t: gen2, dir, id: boundNoteIdRef.current });
     const apply4 = (m) => {
-      const cur = opens.current.find((o) => o.t === gen);
+      const cur = opens.current.find((o) => o.t === gen2);
       opens.current = [];
       if (!cur) return;
       if (m === null) return setNoticeError(FAIL);
@@ -9581,67 +9056,19 @@ function useBlogSendAskState(noteId, content, setNotice, setNoticeError) {
     void bsr.then(apply4, () => apply4(null));
   };
   const closeBlogSend = () => request3("close");
-  cell.current = {
-    blogSendAsk: phase ? { onYes: () => void 0, onNo: closeBlogSend } : null,
-    setBlogSendAsk,
-    closeBlogSend,
-    blogOpen: phase !== null
-  };
+  if (owns)
+    cell2.current = {
+      blogSendAsk: phase ? { onYes: () => void 0, onNo: closeBlogSend } : null,
+      setBlogSendAsk,
+      closeBlogSend,
+      blogOpen: phase !== null
+    };
   return { phase, request: request3 };
 }
 
-// src/tui/blog-send-dialog.tsx
-var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-var SEND_QUESTION = "Send this note to your blog as a draft?";
-var RESEND_QUESTION = "Already sent as a draft. Send again as a new draft?";
-function BlogSendDialog({
-  phase,
-  setNoticeError,
-  request: request3
-}) {
-  if (phase.kind === "origin") {
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-      Prompt,
-      {
-        label: "Blog origin",
-        initial: "",
-        onSubmit: (origin) => request3({ kind: "token", origin }),
-        onCancel: () => request3("close")
-      },
-      "origin"
-    );
-  }
-  if (phase.kind === "token") {
-    const origin = phase.origin;
-    const label = origin === DEFAULT_BLOG_ORIGIN ? "Skryf token (new? skryf.art/register, key: https://skryf.art/settings/keys)" : "Blog token";
-    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-      Prompt,
-      {
-        label,
-        initial: "",
-        onSubmit: (token) => {
-          const dir = dataRoot();
-          import("./chunks/blog-config-5SS22YJU.js").then((m) => m.saveBlogConfig(dir, { origin, token })).then(
-            () => request3({ kind: "send" }),
-            (error) => {
-              const msg = error instanceof Error ? error.message : "blog setup failed";
-              setNoticeError(msg);
-              request3("close");
-            }
-          );
-        },
-        onCancel: () => request3("close")
-      },
-      "token"
-    );
-  }
-  const resend = phase.kind === "resend";
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { children: (resend ? RESEND_QUESTION : SEND_QUESTION) + " y/n" }) });
-}
-
 // src/tui/KeyHints.tsx
-var import_react9 = __toESM(require_react(), 1);
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var import_react10 = __toESM(require_react(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
 var LIST_HINTS = [
   { key: "?", label: "Help" },
   { key: "n", label: "New" },
@@ -9686,12 +9113,12 @@ function visibleHints(entries, width) {
 function KeyHints({ context, width, pin }) {
   const base = hintsForContext(context);
   const withPin = context === "list" && pin ? [...base.slice(0, -1), { key: "p", label: pin }, ...base.slice(-1)] : base;
-  const extra = context === "list" ? [{ key: "j/k", label: "Move" }, { key: "\u2190\u2192", label: "Panes" }] : context === "tags" ? [{ key: "Tab/\u2192", label: "Notes" }] : [];
+  const extra = context === "list" ? [{ key: "j/k", label: "Move" }, { key: "\u2190\u2192", label: "Panes" }] : context === "tags" ? [{ key: "Tab/\u2192", label: "Notes" }, { key: "\u2190", label: "Hide" }] : [];
   const hints = visibleHints([...withPin, ...extra], width);
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Box_default, { children: hints.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_react9.default.Fragment, { children: [
-    i > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { children: "  " }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { ...theme.accent, children: h.key }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Text, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Box_default, { children: hints.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_react10.default.Fragment, { children: [
+    i > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { children: "  " }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Text, { ...theme.accent, children: h.key }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(Text, { children: [
       " ",
       h.label
     ] })
@@ -9699,20 +9126,21 @@ function KeyHints({ context, width, pin }) {
 }
 
 // src/tui/BottomArea.tsx
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
-var itemAskRef = {
-  current: { itemAsk: false, setItemAsk: () => {
-  }, itemIndex: 0 }
-};
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+setExtraInk({ useStdin: use_stdin_default, useReadGate });
+var tagEditorSlot = lazySlot(() => import("./chunks/TagEditor-65LVG2DZ.js").then((m) => m.TagEditor));
+var promptSlot = lazySlot(() => import("./chunks/Prompt-NHBLAR3N.js"));
+var blogDialogSlot = lazySlot(() => import("./chunks/blog-send-dialog-UTHYJNFO.js").then((m) => m.BlogSendDialog));
+var itemAskRef = { current: { itemAsk: false, setItemAsk: () => {
+}, itemIndex: 0 } };
 function useItemAsk() {
-  return itemAskRef.current;
+  const c = itemAskRef.current;
+  return { ...c, itemAsk: !!ao.a && c.itemAsk, setItemAsk: (v) => ao.a && itemAskRef.current.setItemAsk(v) };
 }
-var exportAskRef = {
-  current: { exportAsk: false, setExportAsk: () => {
-  } }
-};
+var exportAskRef = { current: { exportAsk: false, setExportAsk: () => {
+} } };
 function useExportAsk() {
-  return exportAskRef.current;
+  return { exportAsk: !!ao.a && exportAskRef.current.exportAsk, setExportAsk: (v) => ao.a && exportAskRef.current.setExportAsk(v) };
 }
 function BottomArea({
   store,
@@ -9737,52 +9165,91 @@ function BottomArea({
   setNoticeError
 }) {
   const { allTagNames, connected, word, reason, synced, noteEntries, inTrash, sortLabelStr, pending } = view;
-  const [, setBlogTick] = (0, import_react10.useState)(0);
-  (0, import_react10.useEffect)(() => {
+  const [id] = (0, import_react11.useState)(() => ao.a = ++ao.s);
+  const owns = id === ao.a;
+  const [, setBlogTick] = (0, import_react11.useState)(0);
+  (0, import_react11.useEffect)(() => {
     let live = true;
+    ao.a ||= id;
     void bsr.then(() => live && setBlogTick((n) => n + 1), () => void 0);
     return () => {
       live = false;
+      if (ao.a === id) ao.a = 0;
     };
-  }, []);
+  }, [id]);
   const blogLine = selectedEntry ? bst(dataRoot(), String(selectedEntry.id)) : null;
-  const [itemAsk, setItemAsk] = (0, import_react10.useState)(false);
-  itemAskRef.current = { itemAsk, setItemAsk, itemIndex };
-  const [exportAsk, setExportAsk] = (0, import_react10.useState)(false);
-  exportAskRef.current = { exportAsk, setExportAsk };
-  const exportPathRef = (0, import_react10.useRef)(null);
+  const [itemAsk, setItemAsk] = (0, import_react11.useState)(false);
+  if (owns)
+    itemAskRef.current = { itemAsk, setItemAsk, itemIndex };
+  const [exportAsk, setExportAsk] = (0, import_react11.useState)(false);
+  if (owns)
+    exportAskRef.current = { exportAsk, setExportAsk };
+  const exportPathRef = (0, import_react11.useRef)(null);
   const { phase, request: request3 } = useBlogSendAskState(
     selectedEntry ? String(selectedEntry.id) : null,
     selectedEntry?.note.content ?? "",
     (message) => setNotice?.(message),
-    (message) => setNoticeError?.(message)
+    (message) => setNoticeError?.(message),
+    owns
   );
-  const logout3 = logoutHandlers(setLogoutAsk, onLogout);
-  const emptyTrash2 = emptyTrashHandlers(store, setEmptyAsk);
-  const rename = tagDialog?.kind === "rename" ? renameHandlers(store, tagDialog, setTagDialog) : null;
-  const deleteTag = tagDialog?.kind === "delete" ? deleteTagHandlers(store, tagDialog, setTagDialog) : null;
-  useListPaste(!(searchOpen || tagEditorOpen || tagDialog || emptyAsk || logoutAsk || itemAsk || exportAsk || phase || inlineEditOpen), (m) => setNotice?.(m));
-  const initialFor = (kind) => {
-    if (kind === "rename") return sanitizeForTerminal(tagDialog.tagName);
-    if (exportPathRef.current === null) {
-      const base = exportFileName(selectedEntry?.note.content ?? "");
-      exportPathRef.current = join14(documentsDir(), `${base}.md`);
-    }
-    return exportPathRef.current;
-  };
   const closeExport = () => {
     exportPathRef.current = null;
     setExportAsk(false);
     clearPromptNote();
+  };
+  const closePrompt = () => {
+    if (tagDialog) setTagDialog(null);
+    if (itemAsk) {
+      clearPromptNote();
+      setItemAsk(false);
+    }
+    if (exportAsk) closeExport();
+    if (logoutAsk) setLogoutAsk(false);
+    if (emptyAsk) setEmptyAsk(0);
+  };
+  const closeTagEditor = () => {
+    clearPromptNote();
+    setTagEditorOpen(false);
+  };
+  const promptOpen = Boolean(tagDialog || itemAsk || exportAsk || logoutAsk || emptyAsk);
+  const confirmOpen = tagDialog?.kind === "delete" || logoutAsk && unsentCount(store) === 0 && keptElsewhere() === 0;
+  const { mod: TagEditorView } = useLazyChunk(tagEditorSlot, tagEditorOpen, { onCancel: closeTagEditor, onError: () => {
+    closeTagEditor();
+    setNoticeError?.("Could not load tag editor; try again");
+  } });
+  const { mod: promptMod } = useLazyChunk(promptSlot, promptOpen, { confirm: confirmOpen, onCancel: closePrompt, onError: () => {
+    closePrompt();
+    setNoticeError?.("Could not load dialog; try again");
+  } });
+  const { mod: BlogDialogView } = useLazyChunk(blogDialogSlot, Boolean(phase), { confirm: phase?.kind === "send" || phase?.kind === "resend", onCancel: () => request3("close"), onError: () => {
+    request3("close");
+    setNoticeError?.("Could not load blog dialog; try again");
+  } });
+  const PromptView = promptMod?.Prompt;
+  const ConfirmView = promptMod?.Confirm;
+  const otherModalOpen = Boolean(searchOpen || tagEditorOpen || tagDialog || emptyAsk || logoutAsk || itemAsk || exportAsk || phase || inlineEditOpen);
+  const { ask: reportAsk, fallback: reportFallback, crashNotice } = useReportAskState(owns, otherModalOpen, width, (m) => setNotice?.(m), (m) => setNoticeError?.(m));
+  const logout3 = logoutHandlers(setLogoutAsk, onLogout);
+  const emptyTrash2 = emptyTrashHandlers(store, setEmptyAsk);
+  const rename = tagDialog?.kind === "rename" ? renameHandlers(store, tagDialog, setTagDialog) : null;
+  const deleteTag = tagDialog?.kind === "delete" ? deleteTagHandlers(store, tagDialog, setTagDialog) : null;
+  useListPaste(!(otherModalOpen || reportAsk), (m) => setNotice?.(m));
+  const initialFor = (kind) => {
+    if (kind === "rename") return sanitizeForTerminal(tagDialog.tagName);
+    if (exportPathRef.current === null) {
+      const base = exportFileName(selectedEntry?.note.content ?? "");
+      exportPathRef.current = join10(documentsDir(), `${base}.md`);
+    }
+    return exportPathRef.current;
   };
   const finishExport = (entry, value) => {
     if (entry === null) setNotice?.(STALE_NOTICES.export);
     exportSelectedNote({ selectedEntry: entry, value, setNotice: (v) => setNotice?.(v), setNoticeError: (v) => setNoticeError?.(v) });
     closeExport();
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(import_jsx_runtime7.Fragment, { children: tagEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-      TagEditor,
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_jsx_runtime6.Fragment, { children: tagEditorOpen ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    TagEditorView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      TagEditorView,
       {
         tags: boundNoteTags(store),
         allTags: allTagNames,
@@ -9793,30 +9260,30 @@ function BottomArea({
           setTagEditorOpen(false);
         }
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
-  ] }) : tagDialog?.kind === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-      Prompt,
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyHints, { context: "editing", width })
+  ] }) : tagDialog?.kind === "rename" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    PromptView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      PromptView,
       {
         label: "rename tag",
         initial: initialFor("rename"),
         onSubmit: rename.submit,
         onCancel: rename.cancel
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
-  ] }) : tagDialog?.kind === "delete" ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-    Confirm,
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyHints, { context: "editing", width })
+  ] }) : tagDialog?.kind === "delete" ? ConfirmView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    ConfirmView,
     {
       question: "delete tag " + sanitizeForTerminal(tagDialog.tagName) + "?",
       onYes: deleteTag.yes,
       onNo: deleteTag.no,
       destructive: true
     }
-  ) : itemAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-      Prompt,
+  ) : null : itemAsk ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    PromptView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      PromptView,
       {
         label: "new check item",
         initial: "",
@@ -9826,11 +9293,11 @@ function BottomArea({
           setItemAsk(false);
         }
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
-  ] }) : exportAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-      Prompt,
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyHints, { context: "editing", width })
+  ] }) : exportAsk ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    PromptView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      PromptView,
       {
         label: "export",
         initial: initialFor("export"),
@@ -9838,74 +9305,56 @@ function BottomArea({
         onCancel: closeExport,
         onKeep: () => finishExport(entryIfBound(selectedEntry), initialFor("export"))
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: "editing", width })
-  ] }) : phase ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-    BlogSendDialog,
-    {
-      phase,
-      setNoticeError: (message) => setNoticeError?.(message),
-      request: request3
-    }
-  ) : logoutAsk ? unsentCount(store) > 0 || keptElsewhere() > 0 ? (() => {
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyHints, { context: "editing", width })
+  ] }) : phase ? BlogDialogView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(BlogDialogView, { phase, setNoticeError: (message) => setNoticeError?.(message), request: request3 }) : null : reportAsk ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ReportAskBar, { ask: reportAsk }) : reportFallback ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ReportFallbackNotice, { info: reportFallback }) : logoutAsk ? unsentCount(store) > 0 || keptElsewhere() > 0 ? (() => {
     const unsynced = unsentCount(store);
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-      Prompt,
+    return PromptView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      PromptView,
       {
         label: "log out: " + logoutWarning(unsynced, keptElsewhere()) + " Please type 'logout' to confirm",
         initial: "",
         onSubmit: logout3.submit,
         onCancel: logout3.no
       }
-    );
-  })() : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-    Confirm,
+    ) : null;
+  })() : ConfirmView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    ConfirmView,
     {
       question: "log out and delete local data?",
       onYes: logout3.yes,
       onNo: logout3.no,
       destructive: true
     }
-  ) : emptyAsk ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-    Prompt,
+  ) : null : emptyAsk ? PromptView ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+    PromptView,
     {
       label: "empty trash (" + emptyAsk + " notes) - type 'empty' to confirm",
       initial: "",
       onSubmit: emptyTrash2.submit,
       onCancel: emptyTrash2.no
     }
-  ) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-    blogLine ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: blogLine }) : null,
+  ) : null : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+    blogLine ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { children: blogLine }) : null,
     selectedEntry && (() => {
       const sl = sharedLine(selectedEntry.note);
-      return sl ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: sl }) : null;
+      return sl ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { children: sl }) : null;
     })(),
-    selectedEntry && selectedEntry.note.systemTags?.includes("published") ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Text, { children: [
+    selectedEntry && selectedEntry.note.systemTags?.includes("published") ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(Text, { children: [
       "published: " + (publishLink(selectedEntry.note) ?? "waiting for link"),
       copyResult?.noteId === selectedEntry.id ? copyResult.ok ? " (copied)" : " (copy failed)" : ""
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(KeyHints, { context: tagsFocused ? "tags" : inTrash ? "trash" : "list", width, pin: selectedEntry ? selectedEntry.note.systemTags.includes("pinned") ? "Unpin" : "Pin" : void 0 }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(StatusBar, { connected, word, reason, synced, count: noteEntries.length, width, label: inTrash ? sortLabelStr && sortLabelStr !== "sort: modified" ? "trash  " + sortLabelStr : "trash" : sortLabelStr && sortLabelStr !== "sort: modified" ? sortLabelStr : void 0, pending })
+    crashNotice ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(CRASH_NOTICE) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(KeyHints, { context: tagsFocused ? "tags" : inTrash ? "trash" : "list", width, pin: selectedEntry ? selectedEntry.note.systemTags.includes("pinned") ? "Unpin" : "Pin" : void 0 }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(StatusBar, { connected, word, reason, synced, count: noteEntries.length, width, label: inTrash ? sortLabelStr && sortLabelStr !== "sort: modified" ? "trash  " + sortLabelStr : "trash" : sortLabelStr && sortLabelStr !== "sort: modified" ? sortLabelStr : void 0, pending })
   ] }) });
 }
 
-// src/tui/Divider.tsx
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
-function Divider({ height }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Box_default, { width: 1, height, flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { ...theme.muted, children: Array.from({ length: Math.max(0, height) }, () => "\u2502").join("\n") }) });
-}
-
-// src/tui/PaneHeading.tsx
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
-function PaneHeading({ label, focused = false, width }) {
-  if (focused && width !== void 0) {
-    return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Box_default, { height: 1, overflow: "hidden", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...theme.headingFocused, ...theme.accent, children: label.padEnd(width) }) });
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...focused ? theme.headingFocused : { ...theme.accent, ...theme.heading }, children: label });
-}
+// src/tui/MainPanes.tsx
+var import_react14 = __toESM(require_react(), 1);
 
 // src/tui/TagPane.tsx
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
 function TagPane({
   tags: tags2,
   selectedIndex,
@@ -9927,34 +9376,38 @@ function TagPane({
     if (idx === moreBelowSlot && idx !== moreAboveSlot) return "\u2026 " + hiddenBelow + " more";
     return sanitizeForTerminal(String(tag ?? ""));
   });
-  const content = /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "column", width, height, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PaneHeading, { label: "Tags", focused, width: divider ? width - 1 : width }),
+  const content = /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Box_default, { flexDirection: "column", width, height, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(PaneHeading, { label: "Tags", focused, width: divider ? width - 1 : width }),
     labels.map((label, idx) => {
       const actualIndex = visibleStart + idx;
       const isSelected = actualIndex === selectedIndex;
       const isMore = idx === moreAboveSlot || idx === moreBelowSlot && idx !== moreAboveSlot;
       const isSystem = actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2;
       const labelStyle = isSelected ? focused ? { ...theme.selection, ...theme.accent } : theme.accent : isSystem && !isMore ? theme.muted : {};
-      return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { children: [
-        isMore ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: "\xA0" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...focused ? { ...theme.selection, ...theme.accent } : { bold: true }, children: ">" }) : actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: "\xB7" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: " " }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...labelStyle, children: label.length > width - 2 ? label.slice(0, width - 3) + "\u2026" : label })
+      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Box_default, { children: [
+        isMore ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: "\xA0" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { ...focused ? { ...theme.selection, ...theme.accent } : { bold: true }, children: ">" }) : actualIndex === 0 || actualIndex === rows.length - 1 || trashRow && actualIndex === rows.length - 2 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: "\xB7" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { children: " " }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Text, { ...labelStyle, children: label.length > width - 2 ? label.slice(0, width - 3) + "\u2026" : label })
       ] }, actualIndex);
     })
   ] });
   if (divider) {
-    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "row", width, height, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Box_default, { flexDirection: "column", width: width - 1, height, children: content }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Divider, { height })
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(Box_default, { flexDirection: "row", width, height, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Box_default, { flexDirection: "column", width: width - 1, height, children: content }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Divider, { height })
     ] });
   }
   return content;
 }
 
+// src/tui/NoteList.tsx
+var import_react12 = __toESM(require_react(), 1);
+
 // src/core/wrap.ts
-var segmenter2 = new Intl.Segmenter("en", { granularity: "grapheme" });
+var segmenter;
+var getSegmenter = () => segmenter ??= new Intl.Segmenter("en", { granularity: "grapheme" });
 function cellCut(text, w) {
   let cells = 0;
-  for (const { segment, index } of segmenter2.segment(text)) {
+  for (const { segment, index } of getSegmenter().segment(text)) {
     cells += cellWidth(segment);
     if (cells > w) return index > 0 ? index : segment.length < text.length ? segment.length : -1;
   }
@@ -9989,10 +9442,12 @@ function wrapLines(content, width) {
 }
 
 // src/core/note-row.ts
-var segmenter3 = new Intl.Segmenter("en", { granularity: "grapheme" });
+var segmenter2;
+var getSegmenter2 = () => segmenter2 ??= new Intl.Segmenter("en", { granularity: "grapheme" });
 function displayCells(s) {
+  if (/^[\x20-\x7e]*$/.test(s)) return s.length;
   let cells = 0;
-  for (const { segment } of segmenter3.segment(s)) cells += cellWidth(segment);
+  for (const { segment } of getSegmenter2().segment(s)) cells += cellWidth(segment);
   return cells;
 }
 function noteRow(note, width, query) {
@@ -10007,14 +9462,30 @@ function noteRow(note, width, query) {
 }
 
 // src/tui/NoteList.tsx
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
 function listColWidth(width) {
   return Math.min(Math.floor(width * 0.4), 60);
 }
-function isBoundary(notes2, i) {
-  return i > 0 && notes2[i - 1].systemTags.includes("pinned") && !notes2[i].systemTags.includes("pinned");
+function isPinned(note) {
+  return note.systemTags.length > 0 && note.systemTags.includes("pinned");
 }
-function NoteList({
+function isBoundary(notes2, i) {
+  return i > 0 && isPinned(notes2[i - 1]) && !isPinned(notes2[i]);
+}
+function hasBoundary(notes2) {
+  const len = notes2.length;
+  if (len < 2) return false;
+  const first = isPinned(notes2[0]);
+  if (first && !isPinned(notes2[len - 1])) return true;
+  let prev = first;
+  for (let i = 1; i < len; i++) {
+    const cur = isPinned(notes2[i]);
+    if (prev && !cur) return true;
+    prev = cur;
+  }
+  return false;
+}
+var NoteList = import_react12.default.memo(function NoteList2({
   notes: notes2,
   selectedIndex,
   width,
@@ -10026,39 +9497,39 @@ function NoteList({
   const colWidth = listColWidth(width);
   const bodyHeight = listHeight - 1;
   const perNote = 4;
-  const boundaryExists = notes2.some((_, i) => isBoundary(notes2, i));
-  const labelExists = notes2.length > 0 && notes2[0].systemTags.includes("pinned");
+  const boundaryExists = (0, import_react12.useMemo)(() => hasBoundary(notes2), [notes2]);
+  const labelExists = notes2.length > 0 && isPinned(notes2[0]);
   const visibleCount = Math.max(
     1,
     Math.floor((listHeight - (boundaryExists ? 1 : 0) - (labelExists ? 1 : 0)) / perNote)
   );
   const maxStart = Math.max(0, notes2.length - visibleCount);
-  let visibleStart = Math.min(
+  const visibleStart = Math.min(
     Math.max(0, selectedIndex - Math.floor(visibleCount / 2)),
     maxStart
   );
   const visibleEnd = Math.min(notes2.length, visibleStart + visibleCount);
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(PaneHeading, { label: "Notes", focused, width: colWidth }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { flexDirection: "column", height: bodyHeight, children: notes2.slice(visibleStart, visibleEnd).map((note, idx) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(PaneHeading, { label: "Notes", focused, width: colWidth }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Box_default, { flexDirection: "column", height: bodyHeight, children: notes2.slice(visibleStart, visibleEnd).map((note, idx) => {
       const actualIndex = visibleStart + idx;
       const isSelected = actualIndex === selectedIndex;
       const { title, marker, previewLines } = noteRow(note, colWidth, query);
       const lines = [];
       if (labelExists && actualIndex === 0) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "Pinned" }, "pinned-label")
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "Pinned" }, "pinned-label")
         );
       }
       if (isBoundary(notes2, actualIndex)) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "\u2500".repeat(colWidth - 2) }, `rule-${idx}`)
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { wrap: "truncate", ...theme.muted, children: "\u2500".repeat(colWidth - 2) }, `rule-${idx}`)
         );
       }
       lines.push(
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { children: [
-          isSelected && focused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...theme.selection, ...theme.accent, children: ">" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { bold: true, ...theme.accent, children: ">" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: " " }),
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Text, { ...isSelected && focused ? theme.selection : theme.heading, ...isSelected ? theme.accent : {}, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Box_default, { children: [
+          isSelected && focused ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { ...theme.selection, ...theme.accent, children: ">" }) : isSelected ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { bold: true, ...theme.accent, children: ">" }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { children: " " }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Text, { ...isSelected && focused ? theme.selection : theme.heading, ...isSelected ? theme.accent : {}, children: [
             title,
             marker
           ] })
@@ -10066,48 +9537,17 @@ function NoteList({
       );
       for (let p = 0; p < previewLines.length; p++) {
         lines.push(
-          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { marginLeft: 4, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { ...theme.muted, children: previewLines[p] }) }, `preview-${idx}-${p}`)
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Box_default, { marginLeft: 4, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { ...theme.muted, children: previewLines[p] }) }, `preview-${idx}-${p}`)
         );
       }
-      lines.push(/* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: " " }, `blank-${idx}`));
-      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Box_default, { flexDirection: "column", children: lines }, idx);
+      lines.push(/* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Text, { children: " " }, `blank-${idx}`));
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Box_default, { flexDirection: "column", children: lines }, idx);
     }) })
   ] });
-}
+});
 
-// src/tui/History.tsx
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
-function History({
-  rows,
-  selectedIndex,
-  loading,
-  width,
-  height
-}) {
-  const listHeight = height - 3;
-  const colWidth = Math.floor(width * 0.4);
-  const visibleStart = Math.max(0, selectedIndex - Math.floor(listHeight / 2));
-  const visibleEnd = Math.min(rows.length, visibleStart + listHeight);
-  const truncate = (text) => {
-    if (text.length > colWidth - 2) {
-      return text.slice(0, colWidth - 4) + "..";
-    }
-    return text;
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { flexDirection: "column", height: listHeight, width: colWidth, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(PaneHeading, { label: "History", focused: true, width: colWidth }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { flexDirection: "column", children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: loading ? "loading..." : "no earlier versions" }) }) : rows.slice(visibleStart, visibleEnd).map((row, idx) => {
-      const actualIndex = visibleStart + idx;
-      const isSelected = actualIndex === selectedIndex;
-      const truncated = truncate(row);
-      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(Box_default, { children: [
-        isSelected && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { bold: true, children: ">" }),
-        !isSelected && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: " " }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { children: truncated })
-      ] }, idx);
-    }) })
-  ] });
-}
+// src/tui/Preview.tsx
+var import_react13 = __toESM(require_react(), 1);
 
 // src/core/md-inline.ts
 var import_remove_markdown2 = __toESM(require_remove_markdown(), 1);
@@ -10121,6 +9561,8 @@ var CHECK_DONE = "\uE006";
 var IMG_OPEN = "\uE007";
 var IMG_CLOSE = "\uE008";
 var OWN_SENTINELS = new RegExp(`[${LINK_OPEN}-${IMG_CLOSE}]`, "g");
+var MAYBE_MARKDOWN = /[\uE000-\uE008#*_`~[<>\n\r\u2028\u2029]|^\s*(?:[-+=]|\d+\.\s)/;
+var HEADING_PREFIX = /^(#{1,6})\s/;
 function expandMasked(stripped, markerPrefix) {
   const spans = [];
   let text = "";
@@ -10149,16 +9591,23 @@ function expandMasked(stripped, markerPrefix) {
   return { text, spans };
 }
 function headingLevel(raw) {
-  return /^(#{1,6})\s/.exec(raw.replace(OWN_SENTINELS, ""))?.[1].length ?? 0;
+  if (raw.length === 0) return 0;
+  const c = raw.charCodeAt(0);
+  if (c !== 35 && (c < 57344 || c > 57352)) return 0;
+  return HEADING_PREFIX.exec(raw.replace(OWN_SENTINELS, ""))?.[1].length ?? 0;
 }
 function markdownBodyLine(raw) {
-  const clean = raw.replace(OWN_SENTINELS, "");
-  const masked = clean.replace(/^#{1,6}\s+/, "").replace(
+  if (!MAYBE_MARKDOWN.test(raw)) {
+    return { text: raw, isHeading: false, spans: [] };
+  }
+  const clean2 = raw.replace(OWN_SENTINELS, "");
+  const isHeading = HEADING_PREFIX.test(clean2);
+  const withoutHeading = isHeading ? clean2.replace(/^#{1,6}\s+/, "") : clean2;
+  const masked = withoutHeading.replace(
     /^([-*])\s+\[([ xX])\]\s+/,
     (_match, _marker, state) => state === " " ? CHECK_EMPTY : CHECK_DONE
   ).replace(/^([-*])\s+/, BULLET).replace(/!\[([^\]]*)\]\([^)]*\)/g, (_match, alt) => IMG_OPEN + alt + IMG_CLOSE).replace(/\[([^\]]*)\]\([^)]*\)/g, (_match, label) => LINK_OPEN + label + LINK_CLOSE).replace(/`([^`]*)`/g, (_match, content) => CODE_OPEN + content + CODE_CLOSE);
   const stripped = (0, import_remove_markdown2.default)(masked);
-  const isHeading = headingLevel(clean) > 0;
   const markerPrefix = stripped.startsWith(CHECK_EMPTY) ? "\u2610 " : stripped.startsWith(CHECK_DONE) ? "\u2611 " : stripped.startsWith(BULLET) ? "\u2022 " : "";
   const { text, spans } = expandMasked(stripped, markerPrefix);
   return { text, isHeading, spans };
@@ -10186,8 +9635,20 @@ function rowSpans(lineText, rows, spans) {
   });
 }
 function bodyRowSpans(lines, rows) {
+  let hasAnySpan = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].spans.length > 0) {
+      hasAnySpan = true;
+      break;
+    }
+  }
+  if (!hasAnySpan) {
+    return rows.map(() => []);
+  }
   const byLine = /* @__PURE__ */ new Map();
   for (const row of rows) {
+    const src = lines[row.line];
+    if (!src || src.spans.length === 0) continue;
     const texts = byLine.get(row.line);
     if (texts) {
       texts.push(row.text);
@@ -10202,14 +9663,16 @@ function bodyRowSpans(lines, rows) {
   }
   const next = /* @__PURE__ */ new Map();
   return rows.map(({ line }) => {
+    const lineSpans = perLine.get(line);
+    if (!lineSpans) return [];
     const index = next.get(line) ?? 0;
     next.set(line, index + 1);
-    return perLine.get(line)?.[index] ?? [];
+    return lineSpans[index] ?? [];
   });
 }
 
 // src/tui/md-row.tsx
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
 function glyphOf(text) {
   if (text.startsWith("\u2610")) return { char: "\u2610", end: 1 };
   if (text.startsWith("\u2611")) return { char: "\u2611", end: 1 };
@@ -10229,7 +9692,7 @@ function bodyPieces(text, spans, glyphEnd) {
   for (const span of clip(spans, glyphEnd)) {
     if (span.start > cursor) pieces.push(text.slice(cursor, span.start));
     pieces.push(
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { ...span.kind === "link" ? theme.link : theme.code, children: text.slice(span.start, span.end) }, pieces.length)
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...span.kind === "link" ? theme.link : theme.code, children: text.slice(span.start, span.end) }, pieces.length)
     );
     cursor = span.end;
   }
@@ -10238,84 +9701,98 @@ function bodyPieces(text, spans, glyphEnd) {
 }
 function MdRowText({ text, spans }) {
   const glyph = glyphOf(text);
-  if (!glyph) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: bodyPieces(text, spans, 0) });
+  if (!glyph) return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { children: bodyPieces(text, spans, 0) });
   const glyphStyle = glyph.char === "\u2611" ? theme.success : theme.muted;
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: " " }, "sp"),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { ...glyphStyle, children: glyph.char }, "g"),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: bodyPieces(text, spans, glyph.end) }, "b")
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { children: " " }, "sp"),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { ...glyphStyle, children: glyph.char }, "g"),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Text, { children: bodyPieces(text, spans, glyph.end) }, "b")
   ] });
 }
 
 // src/tui/Preview.tsx
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
 function previewColWidth(width) {
   return Math.min(Math.floor(width * 0.6) - 1, 100);
 }
 function isMarkdownNote(note) {
   return note.systemTags.includes("markdown");
 }
-function Preview({ note, width, height, rendered = false, cursorLine, focused, inTrash = false }) {
+var Preview = import_react13.default.memo(function Preview2({
+  note,
+  width,
+  height,
+  rendered = false,
+  cursorLine,
+  focused,
+  inTrash = false
+}) {
   const previewHeight = height - 2;
   const colWidth = previewColWidth(width);
-  if (!note) {
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Divider, { height: previewHeight }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+  const cursorMode = typeof cursorLine === "number";
+  const prepared = (0, import_react13.useMemo)(() => {
+    if (!note) return null;
+    const title2 = sanitizeForTerminal(note_utils_default(note).title);
+    const content = sanitizeForTerminal(note.content || "");
+    let displayContent;
+    let processedLines = [];
+    let levels2 = [];
+    if (cursorMode) {
+      displayContent = content;
+    } else if (rendered && isMarkdownNote(note)) {
+      const raw = content.split("\n");
+      processedLines = raw.map(markdownBodyLine);
+      levels2 = raw.map(headingLevel);
+      displayContent = processedLines.map((p) => p.text).join("\n");
+    } else {
+      displayContent = content;
+    }
+    let bodyContent;
+    let bodyLines = [];
+    if (!cursorMode) {
+      const nl = displayContent.indexOf("\n");
+      const firstLine = nl === -1 ? displayContent : displayContent.slice(0, nl);
+      if (firstLine === title2) {
+        bodyContent = nl === -1 ? "" : displayContent.slice(nl + 1);
+        bodyLines = processedLines.length > 1 ? processedLines.slice(1) : [];
+        levels2 = levels2.slice(1);
+      } else {
+        bodyContent = displayContent;
+        bodyLines = processedLines;
+      }
+    } else {
+      bodyContent = displayContent;
+      bodyLines = processedLines;
+    }
+    const bodyHeadingFlags2 = bodyLines.map((p) => p.isHeading);
+    const rows2 = wrapLines(bodyContent, colWidth);
+    const isRenderedMarkdown = processedLines.length > 0;
+    const rowSpansByRow2 = isRenderedMarkdown ? bodyRowSpans(bodyLines, rows2).map(
+      (spans, i) => bodyHeadingFlags2[rows2[i].line] ? [] : spans
+    ) : [];
+    const shownTags2 = note.tags.filter((t) => !is_email_tag_default(t)).map((t) => sanitizeForTerminal(t));
+    return { title: title2, levels: levels2, bodyHeadingFlags: bodyHeadingFlags2, rows: rows2, rowSpansByRow: rowSpansByRow2, shownTags: shownTags2 };
+  }, [note, colWidth, rendered, cursorMode]);
+  if (!prepared) {
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Divider, { height: previewHeight }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
         Box_default,
         {
           flexDirection: "column",
           height: previewHeight,
           width: colWidth,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PaneHeading, { label: "Preview", focused, width: colWidth }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: "Select a note to preview" }) })
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PaneHeading, { label: "Preview", focused, width: colWidth }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Box_default, { flexDirection: "column", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: "Select a note to preview" }) })
           ]
         }
       )
     ] });
   }
-  const title = sanitizeForTerminal(note_utils_default(note).title);
-  const content = sanitizeForTerminal(note.content || "");
-  let displayContent;
-  let processedLines = [];
-  let levels = [];
-  if (typeof cursorLine === "number") {
-    displayContent = content;
-  } else if (rendered && isMarkdownNote(note)) {
-    const raw = content.split("\n");
-    processedLines = raw.map(markdownBodyLine);
-    levels = raw.map(headingLevel);
-    displayContent = processedLines.map((p) => p.text).join("\n");
-  } else {
-    displayContent = content;
-  }
-  let bodyContent;
-  let bodyHeadingFlags = [];
-  let bodyLines = [];
-  if (typeof cursorLine !== "number") {
-    const nl = displayContent.indexOf("\n");
-    const firstLine = nl === -1 ? displayContent : displayContent.slice(0, nl);
-    if (firstLine === title) {
-      bodyContent = nl === -1 ? "" : displayContent.slice(nl + 1);
-      bodyLines = processedLines.length > 1 ? processedLines.slice(1) : [];
-      levels = levels.slice(1);
-    } else {
-      bodyContent = displayContent;
-      bodyLines = processedLines;
-    }
-  } else {
-    bodyContent = displayContent;
-    bodyLines = processedLines;
-  }
-  bodyHeadingFlags = bodyLines.map((p) => p.isHeading);
-  const rows = wrapLines(bodyContent, colWidth);
-  const isRenderedMarkdown = processedLines.length > 0;
-  const rowSpansByRow = isRenderedMarkdown ? bodyRowSpans(bodyLines, rows).map(
-    (spans, i) => bodyHeadingFlags[rows[i].line] ? [] : spans
-  ) : [];
+  const { title, levels, bodyHeadingFlags, rows, rowSpansByRow, shownTags } = prepared;
   let cursorRowIndex = null;
-  if (typeof cursorLine === "number") {
+  if (cursorMode) {
     for (let i = 0; i < rows.length; i++) {
       if (rows[i].line === cursorLine) {
         cursorRowIndex = i;
@@ -10323,24 +9800,13 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
       }
     }
   }
-  const shownTags = note.tags.filter((t) => !is_email_tag_default(t)).map((t) => sanitizeForTerminal(t));
   const avail = shownTags.length > 0 ? previewHeight - 3 : previewHeight - 2;
-  let start2 = 0;
-  let gutterRows = [];
-  if (cursorRowIndex !== null && cursorRowIndex !== void 0) {
-    const at = cursorRowIndex;
-    start2 = at < avail ? 0 : at - avail + 1;
-    gutterRows = rows.map((r, i) => {
-      if (i - start2 < 0) return null;
-      if (r.line === cursorLine) return ">";
-      return " ";
-    });
-  }
+  const start2 = cursorRowIndex !== null && cursorRowIndex >= avail ? cursorRowIndex - avail + 1 : 0;
   const visibleRows = rows.slice(start2, start2 + avail);
-  const titleText = /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PaneHeading, { label: "Preview: " + title, focused, width: colWidth });
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "row", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Divider, { height: previewHeight }),
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+  const titleText = /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(PaneHeading, { label: "Preview: " + title, focused, width: colWidth });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Box_default, { flexDirection: "row", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Divider, { height: previewHeight }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
       Box_default,
       {
         flexDirection: "column",
@@ -10348,18 +9814,18 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
         width: colWidth,
         children: [
           titleText,
-          shownTags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: shownTags.map((t) => "#" + t).join(" ") }) : null,
-          inTrash ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: " " }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Text, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.accent, children: "g" }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.muted, children: " add tag" })
+          shownTags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: shownTags.map((t) => "#" + t).join(" ") }) : null,
+          inTrash ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { children: " " }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(Text, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...theme.accent, children: "g" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Text, { ...theme.muted, children: " add tag" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { flexDirection: "column", children: visibleRows.map((row, idx) => {
-            const gutter = gutterRows[start2 + idx] ?? "";
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Box_default, { flexDirection: "column", children: visibleRows.map((row, idx) => {
+            const gutter = cursorRowIndex !== null ? row.line === cursorLine ? ">" : " " : "";
             const rowText = row.text || " ";
             const isHeading = bodyHeadingFlags[row.line] ?? false;
             const level = levels[row.line] ?? 0;
             const spans = rowSpansByRow[start2 + idx] ?? [];
-            return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
               Text,
               {
                 bold: isHeading,
@@ -10367,7 +9833,7 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
                 wrap: "truncate",
                 children: [
                   gutter,
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(MdRowText, { text: rowText, spans })
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(MdRowText, { text: rowText, spans })
                 ]
               },
               idx
@@ -10377,1652 +9843,20 @@ function Preview({ note, width, height, rendered = false, cursorLine, focused, i
       }
     )
   ] });
-}
-
-// src/tui/InlineEditor.tsx
-var import_react17 = __toESM(require_react(), 1);
-
-// node_modules/react-ink-textarea/dist/TextArea.js
-var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
-var import_react15 = __toESM(require_react(), 1);
-
-// node_modules/react-ink-textarea/dist/constants.js
-var DEFAULT_CURSOR_INTERVAL = 500;
-var DEFAULT_TYPING_PAUSE = 450;
-var DEFAULT_MAX_UNDO = 128;
-var DEFAULT_UNDO_GROUP_DELAY = 750;
-var DEFAULT_AUTO_NEW_LINE_LIMIT = 3;
-var DEFAULT_INITIAL_LINE_COUNT = 2;
-var DEFAULT_TAB_WIDTH = 4;
-var DEFAULT_KEYBINDINGS = {
-  Enter: true,
-  "Ctrl+J": true,
-  "Ctrl+Enter": true,
-  "Shift+Enter": true,
-  "Alt+Enter": true,
-  Up: true,
-  Down: true,
-  Left: true,
-  Right: true,
-  "Alt+B": true,
-  "Alt+F": true,
-  "Ctrl+A": true,
-  "Ctrl+E": true,
-  "Ctrl+W": true,
-  "Ctrl+U": true,
-  "Ctrl+K": true,
-  Backspace: true,
-  Delete: true,
-  "Alt+Backspace": true,
-  "Ctrl+Z": true,
-  "Ctrl+Y": true
-};
-var NAV_KEYBINDINGS = [
-  "Up",
-  "Down",
-  "Left",
-  "Right",
-  "Alt+B",
-  "Alt+F",
-  "Ctrl+A",
-  "Ctrl+E"
-];
-
-// node_modules/react-ink-textarea/dist/textUtils.js
-var segmenter4 = new Intl.Segmenter("en", { granularity: "grapheme" });
-var graphemeWidth = (g, tabWidth = 1) => {
-  if (g.length === 0)
-    return 0;
-  if (g === "	")
-    return Math.max(1, tabWidth);
-  const c = g.charCodeAt(0);
-  if (g.length === 1) {
-    if (c >= 32 && c < 127)
-      return 1;
-    if (c < 32)
-      return 0;
-  }
-  return stringWidth(g);
-};
-var COMBINING_RANGES = [
-  [768, 879],
-  [6832, 6911],
-  [7616, 7679],
-  [8400, 8447],
-  [65056, 65071]
-];
-var isLikelyCombining = (code) => {
-  for (const [lo, hi] of COMBINING_RANGES) {
-    if (code >= lo && code <= hi)
-      return true;
-  }
-  return false;
-};
-var isHighSurrogate = (code) => code >= 55296 && code <= 56319;
-var isLowSurrogate2 = (code) => code >= 56320 && code <= 57343;
-var prevGraphemeOffset = (value, cursor) => {
-  if (cursor <= 0)
-    return 0;
-  if (cursor > value.length)
-    cursor = value.length;
-  const prev = value.charCodeAt(cursor - 1);
-  if (prev < 128 && !isLowSurrogate2(prev)) {
-    return cursor - 1;
-  }
-  let lastStart = 0;
-  for (const seg of segmenter4.segment(value)) {
-    if (seg.index >= cursor)
-      break;
-    lastStart = seg.index;
-  }
-  return lastStart;
-};
-var nextGraphemeOffset = (value, cursor) => {
-  if (cursor >= value.length)
-    return value.length;
-  if (cursor < 0)
-    cursor = 0;
-  const here = value.charCodeAt(cursor);
-  const next = cursor + 1 < value.length ? value.charCodeAt(cursor + 1) : -1;
-  if (here < 128 && !isHighSurrogate(here) && (next === -1 || !isLikelyCombining(next))) {
-    return cursor + 1;
-  }
-  for (const seg of segmenter4.segment(value)) {
-    const segEnd = seg.index + seg.segment.length;
-    if (segEnd > cursor)
-      return segEnd;
-  }
-  return value.length;
-};
-var countTrailingEmptyLines = (text) => {
-  let count = 0;
-  for (let i = text.length - 1; i >= 0; i--) {
-    if (text[i] === "\n") {
-      count++;
-    } else {
-      break;
-    }
-  }
-  return count;
-};
-var findLineStart = (value, cursor) => {
-  if (cursor <= 0)
-    return 0;
-  const idx = value.lastIndexOf("\n", cursor - 1);
-  return idx === -1 ? 0 : idx + 1;
-};
-var findLineEnd = (value, cursor) => {
-  const idx = value.indexOf("\n", cursor);
-  return idx === -1 ? value.length : idx;
-};
-var findPrevWordBoundary = (value, cursor) => {
-  let pos = cursor - 1;
-  while (pos >= 0 && /\s/.test(value[pos])) {
-    pos -= 1;
-  }
-  while (pos >= 0 && !/\s/.test(value[pos])) {
-    pos -= 1;
-  }
-  return pos + 1;
-};
-var findNextWordBoundary = (value, cursor) => {
-  let pos = cursor;
-  while (pos < value.length && !/\s/.test(value[pos])) {
-    pos += 1;
-  }
-  while (pos < value.length && /\s/.test(value[pos])) {
-    pos += 1;
-  }
-  return pos;
-};
-var getCursorLineAndColumn = (value, cursor) => {
-  let line = 0;
-  let lastLineStart = 0;
-  for (let i = 0; i < cursor; i++) {
-    if (value[i] === "\n") {
-      line += 1;
-      lastLineStart = i + 1;
-    }
-  }
-  return { line, column: cursor - lastLineStart };
-};
-var computeVisualUpCursor = (value, cursor, lineWidth, rows) => {
-  if (rows && rows.length > 0 && lineWidth > 0) {
-    const { line, column } = getCursorLineAndColumn(value, cursor);
-    const idx = visualRowForCursor(rows, line, column, lineWidth);
-    if (idx <= 0)
-      return findLineStart(value, cursor);
-    const cur = rows[idx];
-    const prev = rows[idx - 1];
-    if (prev.isVirtualLine)
-      return findLineStart(value, cursor);
-    const offsetInCur = cursor - cur.absStart;
-    return prev.absStart + Math.min(offsetInCur, prev.text.length);
-  }
-  const { line: currentLine, column: col } = getCursorLineAndColumn(value, cursor);
-  const vRow = Math.floor(col / lineWidth);
-  const vCol = col % lineWidth;
-  if (vRow > 0) {
-    const lineStart2 = findLineStart(value, cursor);
-    const lineEnd2 = findLineEnd(value, cursor);
-    return Math.min(lineStart2 + (vRow - 1) * lineWidth + vCol, lineEnd2);
-  }
-  if (currentLine === 0)
-    return findLineStart(value, cursor);
-  const prevLineEnd = findLineStart(value, cursor) - 1;
-  const prevLineStart = findLineStart(value, prevLineEnd);
-  const prevLineLength = prevLineEnd - prevLineStart;
-  const prevLastVRow = Math.floor(prevLineLength / lineWidth);
-  return Math.min(prevLineStart + prevLastVRow * lineWidth + vCol, prevLineStart + prevLineLength);
-};
-var computeVisualDownCursor = (value, cursor, lineWidth, rows) => {
-  if (rows && rows.length > 0 && lineWidth > 0) {
-    const { line, column: column2 } = getCursorLineAndColumn(value, cursor);
-    const idx = visualRowForCursor(rows, line, column2, lineWidth);
-    if (idx < 0)
-      return null;
-    let nextIdx = idx + 1;
-    while (nextIdx < rows.length && rows[nextIdx].isVirtualLine)
-      nextIdx += 1;
-    if (nextIdx >= rows.length)
-      return null;
-    const cur = rows[idx];
-    const next = rows[nextIdx];
-    const offsetInCur = cursor - cur.absStart;
-    return next.absStart + Math.min(offsetInCur, next.text.length);
-  }
-  const { column } = getCursorLineAndColumn(value, cursor);
-  const currentLineStart = findLineStart(value, cursor);
-  const currentLineEnd = findLineEnd(value, cursor);
-  const currentLineLength = currentLineEnd - currentLineStart;
-  const vRow = Math.floor(column / lineWidth);
-  const vCol = column % lineWidth;
-  const lastVRow = Math.floor(currentLineLength / lineWidth);
-  if (vRow < lastVRow) {
-    return Math.min(currentLineStart + (vRow + 1) * lineWidth + vCol, currentLineEnd);
-  }
-  if (currentLineEnd >= value.length)
-    return null;
-  const nextLineStart = currentLineEnd + 1;
-  const nextLineEnd = findLineEnd(value, nextLineStart);
-  return Math.min(nextLineStart + vCol, nextLineEnd);
-};
-var computeLabels = (value, labels) => {
-  if (labels.length === 0 || value.length === 0)
-    return [];
-  const out = new Array(value.length).fill("text");
-  for (const rule of labels) {
-    const flags = rule.pattern.flags.includes("g") ? rule.pattern.flags : rule.pattern.flags + "g";
-    const re = new RegExp(rule.pattern.source, flags);
-    for (const m of value.matchAll(re)) {
-      const start2 = m.index ?? 0;
-      const end = start2 + m[0].length;
-      if (end === start2)
-        continue;
-      const resolved = typeof rule.label === "string" ? rule.label : rule.label(m);
-      if (!resolved)
-        continue;
-      for (let i = start2; i < end; i++) {
-        if (out[i] === "text")
-          out[i] = resolved;
-      }
-    }
-  }
-  return out;
-};
-var computeSegments = (labelByChar) => {
-  const segs = [];
-  if (labelByChar.length === 0)
-    return segs;
-  let start2 = 0;
-  for (let i = 1; i <= labelByChar.length; i++) {
-    if (i === labelByChar.length || labelByChar[i] !== labelByChar[start2]) {
-      segs.push({ start: start2, end: i, label: labelByChar[start2] });
-      start2 = i;
-    }
-  }
-  return segs;
-};
-var getLabelAt = (labelByChar, cursor) => {
-  if (cursor < 0 || cursor >= labelByChar.length)
-    return "text";
-  return labelByChar[cursor];
-};
-var findSegmentIndex = (segments, cursor) => {
-  if (segments.length === 0)
-    return 0;
-  for (let i = 0; i < segments.length; i++) {
-    const s = segments[i];
-    if (cursor >= s.start && cursor < s.end)
-      return i;
-  }
-  return segments.length;
-};
-var buildVisualRows = (lines, lineWidthAt, cursorLine, cursorColumn, initialLineCount, tabWidth = 1) => {
-  const rows = [];
-  let absStart = 0;
-  const resolveWidth = typeof lineWidthAt === "function" ? lineWidthAt : () => lineWidthAt;
-  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-    const lineText = lines[lineIdx];
-    const lineAbsStart = absStart;
-    const firstWidth = resolveWidth(lineIdx, 0);
-    if (firstWidth <= 0 || lineText.length === 0) {
-      rows.push({
-        lineIdx,
-        chunkIdx: 0,
-        absStart: lineAbsStart,
-        text: lineText,
-        isLastChunkOfLine: true,
-        isVirtualLine: false
-      });
-    } else {
-      let chunkBuf = "";
-      let chunkVisualWidth = 0;
-      let chunkSliceStart = 0;
-      let chunkIdx = 0;
-      let lastChunkVisualWidth = 0;
-      const widthForCurrentChunk = () => Math.max(1, resolveWidth(lineIdx, chunkIdx));
-      const flushChunk = (isLast) => {
-        rows.push({
-          lineIdx,
-          chunkIdx,
-          absStart: lineAbsStart + chunkSliceStart,
-          text: chunkBuf,
-          isLastChunkOfLine: isLast,
-          isVirtualLine: false
-        });
-        lastChunkVisualWidth = chunkVisualWidth;
-        chunkIdx += 1;
-        chunkSliceStart += chunkBuf.length;
-        chunkBuf = "";
-        chunkVisualWidth = 0;
-      };
-      const isAsciiSimple = (() => {
-        for (let i = 0; i < lineText.length; i++) {
-          const c = lineText.charCodeAt(i);
-          if (c >= 128 || c < 32)
-            return false;
-        }
-        return true;
-      })();
-      if (isAsciiSimple) {
-        let i = 0;
-        while (i < lineText.length) {
-          const w = widthForCurrentChunk();
-          chunkBuf = lineText.slice(i, i + w);
-          chunkVisualWidth = chunkBuf.length;
-          i += chunkBuf.length;
-          flushChunk(i >= lineText.length);
-        }
-      } else {
-        for (const seg of segmenter4.segment(lineText)) {
-          const g = seg.segment;
-          const gw = graphemeWidth(g, tabWidth);
-          if (chunkVisualWidth + gw > widthForCurrentChunk() && chunkBuf.length > 0) {
-            flushChunk(false);
-          }
-          chunkBuf += g;
-          chunkVisualWidth += gw;
-        }
-        flushChunk(true);
-      }
-      const isCursorLine = lineIdx === cursorLine;
-      const lastChunkWidth = resolveWidth(lineIdx, Math.max(0, chunkIdx - 1));
-      const cursorWantsExtraRow = isCursorLine && cursorColumn === lineText.length && cursorColumn > 0 && lastChunkVisualWidth === lastChunkWidth;
-      if (cursorWantsExtraRow) {
-        const prev = rows[rows.length - 1];
-        rows[rows.length - 1] = { ...prev, isLastChunkOfLine: false };
-        rows.push({
-          lineIdx,
-          chunkIdx,
-          absStart: lineAbsStart + lineText.length,
-          text: "",
-          isLastChunkOfLine: true,
-          isVirtualLine: false
-        });
-      }
-    }
-    absStart = lineAbsStart + lineText.length + 1;
-  }
-  const padCount = Math.max(0, initialLineCount - lines.length);
-  for (let p = 0; p < padCount; p++) {
-    rows.push({
-      lineIdx: lines.length + p,
-      chunkIdx: 0,
-      absStart,
-      text: "",
-      isLastChunkOfLine: true,
-      isVirtualLine: true
-    });
-  }
-  return rows;
-};
-var visualRowForCursor = (rows, cursorLine, cursorColumn, lineWidth) => {
-  if (lineWidth <= 0) {
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (row.lineIdx === cursorLine && !row.isVirtualLine)
-        return i;
-    }
-    return -1;
-  }
-  let lineAbsStart = -1;
-  let pick = -1;
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (row.lineIdx !== cursorLine || row.isVirtualLine) {
-      if (lineAbsStart >= 0)
-        break;
-      continue;
-    }
-    if (lineAbsStart < 0)
-      lineAbsStart = row.absStart;
-    const chunkStartCol = row.absStart - lineAbsStart;
-    if (chunkStartCol <= cursorColumn) {
-      pick = i;
-    } else {
-      break;
-    }
-  }
-  return pick;
-};
-var getCursorFromLineColumn = (value, line, column) => {
-  const lines = value.split("\n");
-  const numLines = lines.length;
-  const clampedLine = Math.max(0, Math.min(line, numLines - 1));
-  const targetLine = lines[clampedLine] ?? "";
-  let clampedCol;
-  if (line > numLines - 1) {
-    clampedCol = targetLine.length;
-  } else {
-    clampedCol = Math.max(0, Math.min(column, targetLine.length));
-  }
-  let cursor = 0;
-  for (let i = 0; i < clampedLine; i++) {
-    cursor += lines[i].length + 1;
-  }
-  cursor += clampedCol;
-  return { cursor, clampedLine, clampedCol };
-};
-
-// node_modules/react-ink-textarea/dist/hooks/useCursorState.js
-var import_react11 = __toESM(require_react(), 1);
-var normalizeNewlines = (s) => s.indexOf("\r") === -1 ? s : s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-var useCursorState = ({ controlledValue, controlledPosition, onChange, onCursorAttempt }) => {
-  const isControlled = controlledValue !== void 0;
-  const [internalValue, setInternalValue] = (0, import_react11.useState)("");
-  const [internalCursor, setInternalCursor] = (0, import_react11.useState)(0);
-  const rawValue = isControlled ? controlledValue : internalValue;
-  const value = normalizeNewlines(rawValue);
-  const valueRef = (0, import_react11.useRef)(value);
-  (0, import_react11.useEffect)(() => {
-    valueRef.current = value;
-  }, [value]);
-  const processExternalPosition = () => {
-    if (controlledPosition === void 0) {
-      const clamped = Math.max(0, Math.min(internalCursor, value.length));
-      return { cursor: clamped, wasClamped: clamped !== internalCursor };
-    }
-    const [line, col] = controlledPosition;
-    const { cursor: cursor2, clampedLine, clampedCol } = getCursorFromLineColumn(value, line, col);
-    return {
-      cursor: cursor2,
-      wasClamped: line !== clampedLine || col !== clampedCol
-    };
-  };
-  const { cursor, wasClamped } = processExternalPosition();
-  const lastClampDispatchRef = (0, import_react11.useRef)(null);
-  (0, import_react11.useEffect)(() => {
-    if (!wasClamped)
-      return;
-    if (lastClampDispatchRef.current === cursor)
-      return;
-    lastClampDispatchRef.current = cursor;
-    onCursorAttempt?.(cursor);
-  }, [wasClamped, cursor]);
-  const setValue = (updater) => {
-    const newValue = typeof updater === "function" ? updater(value) : updater;
-    if (!isControlled) {
-      setInternalValue(newValue);
-    }
-    onChange?.(newValue);
-  };
-  const isCursorControlled = controlledPosition !== void 0;
-  const setCursor = (updater, valueForCalculation) => {
-    const newCursor = typeof updater === "function" ? updater(cursor) : updater;
-    if (!isCursorControlled) {
-      setInternalCursor(newCursor);
-    }
-    if (onCursorAttempt) {
-      onCursorAttempt(newCursor, valueForCalculation);
-    }
-  };
-  return { value, cursor, setValue, setCursor };
-};
-
-// node_modules/react-ink-textarea/dist/hooks/useUndo.js
-var import_react12 = __toESM(require_react(), 1);
-var useUndo = ({ maxUndo, undoGroupDelay }) => {
-  const undoStack = (0, import_react12.useRef)([]);
-  const redoStack = (0, import_react12.useRef)([]);
-  const lastMutationTime = (0, import_react12.useRef)(0);
-  const lastMutationType = (0, import_react12.useRef)(null);
-  const pushCapped = (stack, entry) => {
-    if (stack.length >= maxUndo) {
-      stack.shift();
-    }
-    stack.push(entry);
-  };
-  const pushUndo = (type, value, cursor) => {
-    redoStack.current.length = 0;
-    const now = Date.now();
-    const elapsed = now - lastMutationTime.current;
-    const sameType = type === lastMutationType.current;
-    lastMutationTime.current = now;
-    lastMutationType.current = type;
-    if (elapsed < undoGroupDelay && sameType) {
-      return;
-    }
-    pushCapped(undoStack.current, { value, cursor });
-  };
-  const undo = (value, cursor) => {
-    const entry = undoStack.current.pop();
-    if (entry) {
-      pushCapped(redoStack.current, { value, cursor });
-    }
-    return entry;
-  };
-  const redo = (value, cursor) => {
-    const entry = redoStack.current.pop();
-    if (entry) {
-      pushCapped(undoStack.current, { value, cursor });
-    }
-    return entry;
-  };
-  const resetMutationTracking = () => {
-    lastMutationTime.current = 0;
-    lastMutationType.current = null;
-  };
-  return { pushUndo, undo, redo, resetMutationTracking };
-};
-
-// node_modules/react-ink-textarea/dist/hooks/useCursorBlink.js
-var import_react13 = __toESM(require_react(), 1);
-var useCursorBlink = ({ isActive, cursorInterval, typingPause, disableCursorBlink }) => {
-  const [cursorVisible, setCursorVisible] = (0, import_react13.useState)(true);
-  const blinkIntervalRef = (0, import_react13.useRef)(null);
-  const typingTimeoutRef = (0, import_react13.useRef)(null);
-  const isActiveRef = (0, import_react13.useRef)(isActive);
-  (0, import_react13.useEffect)(() => {
-    isActiveRef.current = isActive;
-  }, [isActive]);
-  const clearAll = () => {
-    if (blinkIntervalRef.current) {
-      clearInterval(blinkIntervalRef.current);
-      blinkIntervalRef.current = null;
-    }
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = null;
-    }
-  };
-  (0, import_react13.useEffect)(() => {
-    if (!isActive || disableCursorBlink) {
-      clearAll();
-      setCursorVisible(true);
-      return;
-    }
-    blinkIntervalRef.current = setInterval(() => {
-      setCursorVisible((prev) => !prev);
-    }, cursorInterval);
-    return clearAll;
-  }, [isActive, cursorInterval, disableCursorBlink]);
-  const resetBlink = () => {
-    setCursorVisible(true);
-    clearAll();
-    if (disableCursorBlink)
-      return;
-    typingTimeoutRef.current = setTimeout(() => {
-      typingTimeoutRef.current = null;
-      if (!isActiveRef.current)
-        return;
-      blinkIntervalRef.current = setInterval(() => {
-        setCursorVisible((prev) => !prev);
-      }, cursorInterval);
-    }, typingPause);
-  };
-  return { cursorVisible, resetBlink };
-};
-
-// node_modules/react-ink-textarea/dist/hooks/useKeyboardInput.js
-var useKeyboardInput = ({ isActive, value, cursor, keybindings, autoNewLineLimit, onSubmit, onFirstLineUp, onLastLineDown, onFirstCharacterLeft, onLastCharacterRight, onTab, setValue, setCursor, pushUndo, undo, redo, resetMutationTracking, resetBlink, lineWidth, visualRows: visualRows2 }) => {
-  use_paste_default((text) => {
-    const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-    if (!normalized)
-      return;
-    resetBlink();
-    pushUndo("insert", value, cursor);
-    const newValue = value.slice(0, cursor) + normalized + value.slice(cursor);
-    setValue(newValue);
-    setCursor(cursor + normalized.length, newValue);
-    resetMutationTracking();
-  }, { isActive });
-  use_input_default((input, key) => {
-    const isCtrlJ = key.ctrl && input === "j";
-    const isCtrlEnter = key.return && key.ctrl || input === "\x1B[27;5;13~" || input.endsWith("[27;5;13~");
-    const isShiftEnter = key.return && key.shift || input === "\x1B[27;2;13~" || input.endsWith("[27;2;13~");
-    const isAltEnter = key.return && key.meta || input === "\x1B[27;3;13~" || input.endsWith("[27;3;13~");
-    const newlineChord = isCtrlJ ? "Ctrl+J" : isCtrlEnter ? "Ctrl+Enter" : isShiftEnter ? "Shift+Enter" : isAltEnter ? "Alt+Enter" : null;
-    if (newlineChord) {
-      if (!keybindings[newlineChord])
-        return;
-      resetBlink();
-      pushUndo("insert", value, cursor);
-      const newValue = value.slice(0, cursor) + "\n" + value.slice(cursor);
-      setValue(newValue);
-      setCursor(cursor + 1, newValue);
-      return;
-    }
-    if (key.return) {
-      if (!keybindings.Enter)
-        return;
-      onSubmit(value);
-      return;
-    }
-    if (key.upArrow) {
-      if (!keybindings.Up)
-        return;
-      const { line, column } = getCursorLineAndColumn(value, cursor);
-      if (lineWidth > 0) {
-        const idx = visualRowForCursor(visualRows2, line, column, lineWidth);
-        if (idx <= 0) {
-          if (onFirstLineUp)
-            onFirstLineUp();
-          return;
-        }
-        resetBlink();
-        setCursor((c) => computeVisualUpCursor(value, c, lineWidth, visualRows2));
-      } else {
-        if (line === 0) {
-          if (onFirstLineUp)
-            onFirstLineUp();
-          return;
-        }
-        resetBlink();
-        setCursor((c) => {
-          const { line: currentLine, column: col } = getCursorLineAndColumn(value, c);
-          if (currentLine === 0)
-            return findLineStart(value, c);
-          const prevLineEnd = findLineStart(value, c) - 1;
-          const prevLineStart = findLineStart(value, prevLineEnd);
-          const prevLineLength = prevLineEnd - prevLineStart;
-          return prevLineStart + Math.min(col, prevLineLength);
-        });
-      }
-      return;
-    }
-    if (key.downArrow) {
-      if (!keybindings.Down)
-        return;
-      resetBlink();
-      if (lineWidth > 0) {
-        const newPos = computeVisualDownCursor(value, cursor, lineWidth, visualRows2);
-        if (newPos !== null) {
-          setCursor(newPos);
-        } else {
-          const trailingEmpty = countTrailingEmptyLines(value);
-          if (trailingEmpty >= autoNewLineLimit) {
-            if (onLastLineDown) {
-              onLastLineDown();
-              return;
-            }
-            setCursor(value.length);
-            return;
-          }
-          pushUndo("insert", value, cursor);
-          const newValue = value + "\n";
-          setValue(newValue);
-          setCursor(newValue.length, newValue);
-        }
-      } else {
-        const currentLineEnd = findLineEnd(value, cursor);
-        const isOnLastLine = currentLineEnd >= value.length;
-        if (isOnLastLine) {
-          const trailingEmpty = countTrailingEmptyLines(value);
-          if (trailingEmpty >= autoNewLineLimit) {
-            if (onLastLineDown) {
-              onLastLineDown();
-              return;
-            }
-            setCursor(value.length);
-            return;
-          }
-          pushUndo("insert", value, cursor);
-          const newValue = value + "\n";
-          setValue(newValue);
-          setCursor(newValue.length, newValue);
-        } else {
-          setCursor((c) => {
-            const { column } = getCursorLineAndColumn(value, c);
-            const nextLineStart = currentLineEnd + 1;
-            const nextLineEnd = findLineEnd(value, nextLineStart);
-            const nextLineLength = nextLineEnd - nextLineStart;
-            return nextLineStart + Math.min(column, nextLineLength);
-          });
-        }
-      }
-      return;
-    }
-    if (key.leftArrow) {
-      if (!keybindings.Left)
-        return;
-      if (cursor === 0) {
-        if (onFirstCharacterLeft)
-          onFirstCharacterLeft();
-        return;
-      }
-      resetBlink();
-      setCursor((c) => prevGraphemeOffset(value, c));
-      return;
-    }
-    if (key.rightArrow) {
-      if (!keybindings.Right)
-        return;
-      if (cursor === value.length) {
-        if (onLastCharacterRight)
-          onLastCharacterRight();
-        return;
-      }
-      resetBlink();
-      setCursor((c) => nextGraphemeOffset(value, c));
-      return;
-    }
-    if (key.meta && input === "b") {
-      if (!keybindings["Alt+B"])
-        return;
-      resetBlink();
-      setCursor((c) => findPrevWordBoundary(value, c));
-      return;
-    }
-    if (key.meta && input === "f") {
-      if (!keybindings["Alt+F"])
-        return;
-      resetBlink();
-      setCursor((c) => findNextWordBoundary(value, c));
-      return;
-    }
-    if (key.ctrl && input === "a") {
-      if (!keybindings["Ctrl+A"])
-        return;
-      resetBlink();
-      setCursor((c) => findLineStart(value, c));
-      return;
-    }
-    if (key.ctrl && input === "e") {
-      if (!keybindings["Ctrl+E"])
-        return;
-      resetBlink();
-      setCursor((c) => findLineEnd(value, c));
-      return;
-    }
-    if (key.ctrl && input === "w") {
-      if (!keybindings["Ctrl+W"])
-        return;
-      resetBlink();
-      pushUndo("delete", value, cursor);
-      const boundary = findPrevWordBoundary(value, cursor);
-      const newValue = value.slice(0, boundary) + value.slice(cursor);
-      setValue(newValue);
-      setCursor(boundary, newValue);
-      resetMutationTracking();
-      return;
-    }
-    const killToLineStart = () => {
-      resetBlink();
-      const lineStart2 = findLineStart(value, cursor);
-      if (lineStart2 === cursor) {
-        if (cursor === 0)
-          return;
-        pushUndo("delete", value, cursor);
-        const target = cursor - 1;
-        const newValue2 = value.slice(0, target) + value.slice(cursor);
-        setValue(newValue2);
-        setCursor(target, newValue2);
-        resetMutationTracking();
-        return;
-      }
-      pushUndo("delete", value, cursor);
-      const newValue = value.slice(0, lineStart2) + value.slice(cursor);
-      setValue(newValue);
-      setCursor(lineStart2, newValue);
-      resetMutationTracking();
-    };
-    if (key.ctrl && input === "u") {
-      if (!keybindings["Ctrl+U"])
-        return;
-      killToLineStart();
-      return;
-    }
-    if (key.ctrl && input === "k") {
-      if (!keybindings["Ctrl+K"])
-        return;
-      resetBlink();
-      pushUndo("delete", value, cursor);
-      const lineEnd2 = findLineEnd(value, cursor);
-      const killEnd = value[lineEnd2] === "\n" ? lineEnd2 + 1 : lineEnd2;
-      const newValue = value.slice(0, cursor) + value.slice(killEnd);
-      setValue(newValue);
-      setCursor(cursor, newValue);
-      resetMutationTracking();
-      return;
-    }
-    if (key.backspace || key.delete) {
-      if (key.super && key.backspace) {
-        if (!keybindings["Ctrl+U"])
-          return;
-        killToLineStart();
-        return;
-      }
-      if (key.meta) {
-        if (!keybindings["Alt+Backspace"])
-          return;
-        resetBlink();
-        pushUndo("delete", value, cursor);
-        const boundary = findPrevWordBoundary(value, cursor);
-        const newValue = value.slice(0, boundary) + value.slice(cursor);
-        setValue(newValue);
-        setCursor(boundary, newValue);
-        resetMutationTracking();
-        return;
-      }
-      const chord = key.backspace ? "Backspace" : "Delete";
-      if (!keybindings[chord])
-        return;
-      if (cursor > 0) {
-        resetBlink();
-        pushUndo("delete", value, cursor);
-        const target = prevGraphemeOffset(value, cursor);
-        const newValue = value.slice(0, target) + value.slice(cursor);
-        setValue(newValue);
-        setCursor(target, newValue);
-      }
-      return;
-    }
-    if (key.ctrl && input === "z") {
-      if (!keybindings["Ctrl+Z"])
-        return;
-      resetBlink();
-      const entry = undo(value, cursor);
-      if (entry) {
-        setValue(entry.value);
-        setCursor(entry.cursor);
-      }
-      resetMutationTracking();
-      return;
-    }
-    if (key.ctrl && input === "y") {
-      if (!keybindings["Ctrl+Y"])
-        return;
-      resetBlink();
-      const entry = redo(value, cursor);
-      if (entry) {
-        setValue(entry.value);
-        setCursor(entry.cursor);
-      }
-      resetMutationTracking();
-      return;
-    }
-    if (key.tab) {
-      if (onTab)
-        onTab(!!key.shift);
-      return;
-    }
-    if (key.ctrl || key.escape) {
-      return;
-    }
-    if (input && input.length > 0) {
-      resetBlink();
-      pushUndo("insert", value, cursor);
-      const newValue = value.slice(0, cursor) + input + value.slice(cursor);
-      setValue(newValue);
-      setCursor(cursor + input.length, newValue);
-    }
-  }, { isActive });
-};
-
-// node_modules/react-ink-textarea/dist/hooks/useViewport.js
-var import_react14 = __toESM(require_react(), 1);
-var useViewport = ({ rowCount, viewportLines, cursorRowIndex }) => {
-  const [scrollOffset, setScrollOffset] = (0, import_react14.useState)(0);
-  const cap = Number.isFinite(viewportLines) ? Math.max(1, viewportLines) : Number.POSITIVE_INFINITY;
-  (0, import_react14.useEffect)(() => {
-    if (!Number.isFinite(cap)) {
-      if (scrollOffset !== 0)
-        setScrollOffset(0);
-      return;
-    }
-    const maxOffset = Math.max(0, rowCount - cap);
-    let next = scrollOffset;
-    if (cursorRowIndex >= 0 && cursorRowIndex < scrollOffset) {
-      next = cursorRowIndex;
-    } else if (cursorRowIndex >= scrollOffset + cap) {
-      next = cursorRowIndex - cap + 1;
-    }
-    next = Math.min(maxOffset, Math.max(0, next));
-    if (next !== scrollOffset)
-      setScrollOffset(next);
-  }, [cursorRowIndex, rowCount, cap, scrollOffset]);
-  if (!Number.isFinite(cap)) {
-    return { visibleRowStart: 0, visibleRowEnd: rowCount };
-  }
-  const start2 = Math.min(scrollOffset, Math.max(0, rowCount - cap));
-  const end = Math.min(rowCount, start2 + cap);
-  return { visibleRowStart: start2, visibleRowEnd: end };
-};
-
-// node_modules/react-ink-textarea/dist/TextArea.js
-var MAX_MEASURE_PASSES = 24;
-var DEFAULT_TEXT_STYLE = {};
-var DEFAULT_INVISIBLE_STYLE = { color: "gray", dim: true };
-var mergeStyleProps = (base, override) => ({ ...base, ...override ?? {} });
-var resolveStyles = (input) => {
-  const byLabel = {};
-  if (input) {
-    for (const [k, v] of Object.entries(input)) {
-      if (k === "text" || k === "invisibleCharacter" || !v)
-        continue;
-      byLabel[k] = { ...v };
-    }
-  }
-  return {
-    text: mergeStyleProps(DEFAULT_TEXT_STYLE, input?.text),
-    invisibleCharacter: mergeStyleProps(DEFAULT_INVISIBLE_STYLE, input?.invisibleCharacter),
-    byLabel
-  };
-};
-var styleToTextProps = (s) => ({
-  color: s.color,
-  bold: s.bold,
-  italic: s.italic,
-  underline: s.underline,
-  strikethrough: s.strikethrough,
-  dimColor: s.dim,
-  inverse: s.inverse,
-  backgroundColor: s.bgColor
 });
-var graphemeSegmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
-var isAsciiOnly = (s) => {
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    if (c >= 128 || c < 32)
-      return false;
-  }
-  return true;
-};
-var renderRowBody = ({ chunk, chunkAbsStart, cursorPos, cursorVisible, isCursorAtLineEnd, inv, showAnyInvisible, invisibleProps, labelByChar, labelTextProps, tabWidth }) => {
-  const nodes = [];
-  let buf = "";
-  let bufKey = null;
-  let segIdx = 0;
-  const propsForKey = (key) => {
-    const sep = key.indexOf("|");
-    const label = key.slice(0, sep);
-    const mode = key.slice(sep + 1);
-    if (mode === "I")
-      return invisibleProps;
-    return label && label !== "text" ? labelTextProps[label] : void 0;
-  };
-  const flush = () => {
-    if (buf.length === 0)
-      return;
-    const props = propsForKey(bufKey);
-    nodes.push((0, import_jsx_runtime15.jsx)(Text, { ...props, children: buf }, `s${segIdx++}`));
-    buf = "";
-    bufKey = null;
-  };
-  const steps = [];
-  if (isAsciiOnly(chunk)) {
-    for (let i = 0; i < chunk.length; i++) {
-      steps.push({ unit: chunk[i], codeUnitOffset: i });
-    }
-  } else {
-    for (const seg of graphemeSegmenter.segment(chunk)) {
-      steps.push({ unit: seg.segment, codeUnitOffset: seg.index });
-    }
-  }
-  for (const step of steps) {
-    const g = step.unit;
-    const i = step.codeUnitOffset;
-    let isInv;
-    let display;
-    if (g === "	") {
-      if (showAnyInvisible && inv.tab) {
-        display = "\u2192" + " ".repeat(Math.max(0, tabWidth - 1));
-        isInv = true;
-      } else {
-        display = " ".repeat(Math.max(1, tabWidth));
-        isInv = false;
-      }
-    } else {
-      isInv = showAnyInvisible && g === " " && inv.space;
-      display = isInv ? "\xB7" : g;
-    }
-    const charLabel = isInv ? "" : labelByChar[chunkAbsStart + i] ?? "text";
-    const isCur = i === cursorPos;
-    const cellStr = isCur ? cursorVisible ? g === "	" ? `\x1B[7m${display.charAt(0)}\x1B[27m${display.slice(1)}` : `\x1B[7m${display}\x1B[27m` : display === " " && isCursorAtLineEnd ? " " : display : display;
-    const key = `${charLabel}|${isInv ? "I" : "T"}`;
-    if (key !== bufKey)
-      flush();
-    bufKey = key;
-    buf += cellStr;
-  }
-  if (cursorPos === chunk.length) {
-    const cursorStr = cursorVisible ? "\x1B[7m \x1B[27m" : " ";
-    const key = "text|T";
-    if (key !== bufKey)
-      flush();
-    bufKey = key;
-    buf += cursorStr;
-  }
-  flush();
-  return nodes;
-};
-var TextArea = ({ ref, focus: isActive, onSubmit, placeholder, linePrefix, lineSuffix, cursorInterval = DEFAULT_CURSOR_INTERVAL, typingPause = DEFAULT_TYPING_PAUSE, maxUndo = DEFAULT_MAX_UNDO, undoGroupDelay = DEFAULT_UNDO_GROUP_DELAY, autoNewLineLimit = DEFAULT_AUTO_NEW_LINE_LIMIT, highlightActiveLine = false, activeLineColor = void 0, disableArrowNavigation = false, disableCursorBlink = false, value: controlledValue, cursorPosition: controlledPosition, onChange, onCursorChange, onFirstLineUp, onLastLineDown, onFirstCharacterLeft, onLastCharacterRight, onTab, initialLineCount = DEFAULT_INITIAL_LINE_COUNT, viewportLines, tabWidth = DEFAULT_TAB_WIDTH, onDimensions, showInvisibles = false, styles, labels, keybindings }) => {
-  const resolvedKeybindings = (0, import_react15.useMemo)(() => {
-    const merged = {
-      ...DEFAULT_KEYBINDINGS,
-      ...keybindings ?? {}
-    };
-    if (disableArrowNavigation === true) {
-      for (const k of NAV_KEYBINDINGS)
-        merged[k] = false;
-    }
-    return merged;
-  }, [keybindings, disableArrowNavigation]);
-  const resolvedStyles = (0, import_react15.useMemo)(() => resolveStyles(styles), [styles]);
-  const textProps = (0, import_react15.useMemo)(() => styleToTextProps(resolvedStyles.text), [resolvedStyles.text]);
-  const invisibleProps = (0, import_react15.useMemo)(() => styleToTextProps(resolvedStyles.invisibleCharacter), [resolvedStyles.invisibleCharacter]);
-  const labelTextProps = (0, import_react15.useMemo)(() => {
-    const out = {};
-    for (const [k, v] of Object.entries(resolvedStyles.byLabel)) {
-      out[k] = styleToTextProps(v);
-    }
-    return out;
-  }, [resolvedStyles.byLabel]);
-  const inv = typeof showInvisibles === "boolean" ? {
-    space: showInvisibles,
-    tab: showInvisibles,
-    newline: showInvisibles
-  } : {
-    space: !!showInvisibles.space,
-    tab: !!showInvisibles.tab,
-    newline: !!showInvisibles.newline
-  };
-  const showAnyInvisible = inv.space || inv.tab || inv.newline;
-  const dispatchCursorRef = (0, import_react15.useRef)(null);
-  const { value, cursor, setValue, setCursor } = useCursorState({
-    controlledValue,
-    controlledPosition,
-    onChange,
-    onCursorAttempt: (newCursor, valueForCalc) => {
-      dispatchCursorRef.current?.(newCursor, valueForCalc);
-    }
-  });
-  (0, import_react15.useImperativeHandle)(ref, () => ({
-    insert: (text) => {
-      if (!text)
-        return;
-      const newValue = value.slice(0, cursor) + text + value.slice(cursor);
-      setValue(newValue);
-      setCursor(cursor + text.length, newValue);
-    }
-  }), [value, cursor, setValue, setCursor]);
-  const lines = (0, import_react15.useMemo)(() => value.split("\n"), [value]);
-  const placeholderLines = (0, import_react15.useMemo)(() => placeholder ? placeholder.split("\n") : [], [placeholder]);
-  const placeholderLineStartOffsets = (0, import_react15.useMemo)(() => {
-    const offsets = new Array(placeholderLines.length);
-    let offset = 0;
-    for (let i = 0; i < placeholderLines.length; i++) {
-      offsets[i] = offset;
-      offset += placeholderLines[i].length + 1;
-    }
-    return offsets;
-  }, [placeholderLines]);
-  const contentRef = (0, import_react15.useRef)(null);
-  const { width: measuredWidth } = use_box_metrics_default(contentRef);
-  const [lineWidth, setLineWidth] = (0, import_react15.useState)(0);
-  (0, import_react15.useEffect)(() => {
-    if (measuredWidth > 0) {
-      setLineWidth((prev) => prev === measuredWidth ? prev : measuredWidth);
-    }
-  }, [measuredWidth]);
-  (0, import_react15.useEffect)(() => {
-    if (measuredWidth > 0) {
-      onDimensions?.(measuredWidth);
-    }
-  }, [measuredWidth, onDimensions]);
-  const measurePerLine = linePrefix != null || lineSuffix != null;
-  const chunkKey = (lineIdx, chunkIdx) => `${lineIdx}:${chunkIdx}`;
-  const chunkRefs = (0, import_react15.useRef)(/* @__PURE__ */ new Map());
-  const getChunkRef = (lineIdx, chunkIdx) => {
-    const key = chunkKey(lineIdx, chunkIdx);
-    let r = chunkRefs.current.get(key);
-    if (!r) {
-      r = { current: null };
-      chunkRefs.current.set(key, r);
-    }
-    return r;
-  };
-  const [chunkWidths, setChunkWidths] = (0, import_react15.useState)({});
-  const [baseLineWidth, setBaseLineWidth] = (0, import_react15.useState)(0);
-  const recentLayoutsRef = (0, import_react15.useRef)([]);
-  const measureHardCapRef = (0, import_react15.useRef)(0);
-  const getChunkWidth = (lineIdx, chunkIdx) => {
-    if (!measurePerLine)
-      return lineWidth;
-    const w = chunkWidths[chunkKey(lineIdx, chunkIdx)];
-    if (w != null && w > 0)
-      return w;
-    return baseLineWidth > 0 ? baseLineWidth : lineWidth;
-  };
-  (0, import_react15.useEffect)(() => {
-    if (!measurePerLine) {
-      if (baseLineWidth !== 0)
-        setBaseLineWidth(0);
-      setChunkWidths((prev) => Object.keys(prev).length ? {} : prev);
-      return;
-    }
-    const next = {};
-    let base = 0;
-    for (const [key, ref2] of chunkRefs.current) {
-      const node = ref2.current;
-      if (!node)
-        continue;
-      const { width } = measure_element_default(node);
-      if (width > 0) {
-        next[key] = width;
-        if (width > base)
-          base = width;
-      }
-    }
-    const baseChanged = base !== baseLineWidth;
-    const nextKeys = Object.keys(next);
-    const prevKeys = Object.keys(chunkWidths);
-    const widthsChanged = prevKeys.length !== nextKeys.length || !nextKeys.every((k) => chunkWidths[k] === next[k]);
-    if (!baseChanged && !widthsChanged) {
-      recentLayoutsRef.current = [];
-      measureHardCapRef.current = 0;
-      return;
-    }
-    const sig = base + "|" + nextKeys.sort().map((k) => k + ":" + next[k]).join(",");
-    if (recentLayoutsRef.current.includes(sig) || measureHardCapRef.current >= MAX_MEASURE_PASSES) {
-      return;
-    }
-    recentLayoutsRef.current.push(sig);
-    if (recentLayoutsRef.current.length > 8)
-      recentLayoutsRef.current.shift();
-    measureHardCapRef.current += 1;
-    if (baseChanged)
-      setBaseLineWidth(base);
-    if (widthsChanged)
-      setChunkWidths(next);
-  });
-  const { pushUndo, undo, redo, resetMutationTracking } = useUndo({
-    maxUndo,
-    undoGroupDelay
-  });
-  const { cursorVisible, resetBlink } = useCursorBlink({
-    isActive,
-    cursorInterval,
-    typingPause,
-    disableCursorBlink
-  });
-  const { line: cursorLine, column: cursorColumn } = getCursorLineAndColumn(value, cursor);
-  const visualRows2 = (0, import_react15.useMemo)(
-    () => buildVisualRows(lines, getChunkWidth, isActive ? cursorLine : -1, isActive ? cursorColumn : 0, initialLineCount, tabWidth),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      lines,
-      lineWidth,
-      chunkWidths,
-      baseLineWidth,
-      measurePerLine,
-      isActive,
-      cursorLine,
-      cursorColumn,
-      initialLineCount,
-      tabWidth
-    ]
-  );
-  useKeyboardInput({
-    isActive,
-    value,
-    cursor,
-    keybindings: resolvedKeybindings,
-    autoNewLineLimit,
-    onSubmit,
-    onFirstLineUp,
-    onLastLineDown,
-    onFirstCharacterLeft,
-    onLastCharacterRight,
-    onTab,
-    setValue,
-    setCursor,
-    pushUndo,
-    undo,
-    redo,
-    resetMutationTracking,
-    resetBlink,
-    lineWidth: getChunkWidth(cursorLine, 0),
-    visualRows: visualRows2
-  });
-  const totalLines = Math.max(lines.length, initialLineCount);
-  const hasContent = value.length > 0;
-  const labelByChar = (0, import_react15.useMemo)(() => computeLabels(value, labels ?? []), [value, labels]);
-  const segments = (0, import_react15.useMemo)(() => computeSegments(labelByChar), [labelByChar]);
-  const placeholderLabelByChar = (0, import_react15.useMemo)(() => computeLabels(placeholder ?? "", labels ?? []), [placeholder, labels]);
-  const renderPlaceholderLine = (lineText, absStart, keyPrefix) => {
-    if (lineText.length === 0) {
-      return [
-        (0, import_jsx_runtime15.jsx)(Text, { ...textProps, dimColor: true, children: " " }, `${keyPrefix}-empty`)
-      ];
-    }
-    const nodes = [];
-    let buf = "";
-    let bufLabel = null;
-    let segCounter = 0;
-    const flush = () => {
-      if (buf.length > 0) {
-        const lp = bufLabel !== null && bufLabel !== "text" ? labelTextProps[bufLabel] : void 0;
-        nodes.push((0, import_jsx_runtime15.jsx)(Text, { ...textProps, ...lp, dimColor: true, children: buf }, `${keyPrefix}-${segCounter++}`));
-        buf = "";
-        bufLabel = null;
-      }
-    };
-    for (let i = 0; i < lineText.length; i++) {
-      const charLabel = placeholderLabelByChar[absStart + i] ?? "text";
-      if (bufLabel !== null && bufLabel !== charLabel)
-        flush();
-      buf += lineText[i];
-      bufLabel = charLabel;
-    }
-    flush();
-    return nodes;
-  };
-  const lastDispatchRef = (0, import_react15.useRef)(null);
-  const prevCursorRef = (0, import_react15.useRef)(cursor);
-  const dispatchCursor = (targetCursor, valueForCalc) => {
-    if (!onCursorChange)
-      return;
-    const v = valueForCalc ?? value;
-    const { line, column } = getCursorLineAndColumn(v, targetCursor);
-    const type = targetCursor === 0 ? "text" : getLabelAt(labelByChar, targetCursor - 1);
-    const idx = targetCursor === 0 ? 0 : findSegmentIndex(segments, targetCursor - 1);
-    const last = lastDispatchRef.current;
-    if (last !== null && last.line === line && last.col === column && last.type === type && last.idx === idx) {
-      return;
-    }
-    lastDispatchRef.current = { line, col: column, type, idx };
-    onCursorChange([line, column], type, idx);
-  };
-  dispatchCursorRef.current = dispatchCursor;
-  (0, import_react15.useEffect)(() => {
-    if (prevCursorRef.current !== cursor) {
-      dispatchCursorRef.current?.(cursor);
-    }
-    prevCursorRef.current = cursor;
-  }, [cursor]);
-  const renderLine = (content, key, lineNumber, totalLinesArg, isVirtualLine, ref2, isContinuationLine, continuationIndex, isActiveLine, isLastChunkOfLine) => {
-    const decorationProps = {
-      lineNumber,
-      totalLines: totalLinesArg,
-      isActiveLine,
-      isVirtualLine,
-      isContinuationLine,
-      continuationIndex,
-      isLastChunkOfLine
-    };
-    const prefix = typeof linePrefix === "function" ? linePrefix(decorationProps) : linePrefix;
-    const suffix = typeof lineSuffix === "function" ? lineSuffix(decorationProps) : lineSuffix;
-    const hasPrefix = !!prefix;
-    const hasSuffix = !!suffix;
-    const isHighlighted = highlightActiveLine && isActiveLine;
-    const contentBoxRef = measurePerLine && !isVirtualLine ? getChunkRef(lineNumber, continuationIndex) : ref2;
-    if (!hasPrefix && !hasSuffix) {
-      return (0, import_jsx_runtime15.jsx)(Box_default, { width: "100%", backgroundColor: isHighlighted ? activeLineColor : void 0, children: (0, import_jsx_runtime15.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }) }, key);
-    }
-    return (0, import_jsx_runtime15.jsxs)(Box_default, { width: "100%", flexDirection: "row", backgroundColor: isHighlighted ? activeLineColor : void 0, children: [hasPrefix ? (0, import_jsx_runtime15.jsx)(Box_default, { flexShrink: 0, children: prefix }) : null, (0, import_jsx_runtime15.jsx)(Box_default, { ref: contentBoxRef, flexGrow: 1, children: content }), hasSuffix ? (0, import_jsx_runtime15.jsx)(Box_default, { flexShrink: 0, children: suffix }) : null] }, key);
-  };
-  const cursorRowIndex = isActive ? visualRowForCursor(visualRows2, cursorLine, cursorColumn, getChunkWidth(cursorLine, 0)) : -1;
-  const { stdout } = use_stdout_default();
-  const [terminalRows, setTerminalRows] = (0, import_react15.useState)(stdout?.rows ?? 0);
-  (0, import_react15.useEffect)(() => {
-    if (!stdout)
-      return;
-    const onResize = () => setTerminalRows(stdout.rows);
-    stdout.on("resize", onResize);
-    return () => {
-      stdout.off("resize", onResize);
-    };
-  }, [stdout]);
-  const resolvedViewportLines = viewportLines ?? (terminalRows > 0 ? Math.max(1, Math.floor(terminalRows * 0.5)) : Number.POSITIVE_INFINITY);
-  const { visibleRowStart, visibleRowEnd } = useViewport({
-    rowCount: Math.max(visualRows2.length, initialLineCount),
-    viewportLines: resolvedViewportLines,
-    cursorRowIndex
-  });
-  if (value.length === 0 && !isActive && placeholderLines.length > 0) {
-    const visibleCount = Math.max(0, visibleRowEnd - visibleRowStart);
-    return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
-      const i = visibleRowStart + k;
-      return renderLine((0, import_jsx_runtime15.jsx)(Text, { children: renderPlaceholderLine(placeholderLines[i] ?? " ", placeholderLineStartOffsets[i] ?? 0, `ph-${i}`) }), i, i, initialLineCount, i > 0, k === 0 ? contentRef : void 0, false, 0, false, true);
-    }) });
-  }
-  if (value.length === 0 && isActive) {
-    const visibleCount = Math.max(0, visibleRowEnd - visibleRowStart);
-    return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: Array.from({ length: visibleCount }, (_, k) => {
-      const i = visibleRowStart + k;
-      const phLine = placeholderLines[i];
-      const isCursorRow = i === cursorLine && cursorVisible;
-      let content;
-      if (phLine && phLine.length > 0) {
-        const firstChar = phLine[0];
-        const restOffset = (placeholderLineStartOffsets[i] ?? 0) + 1;
-        const rest = phLine.slice(1);
-        content = (0, import_jsx_runtime15.jsxs)(Text, { ...textProps, children: [isCursorRow ? (0, import_jsx_runtime15.jsx)(Text, { children: `\x1B[7m${firstChar}\x1B[27m` }, "cur") : renderPlaceholderLine(firstChar, placeholderLineStartOffsets[i] ?? 0, `ph-${i}-h`), rest.length > 0 ? renderPlaceholderLine(rest, restOffset, `ph-${i}-r`) : null] });
-      } else {
-        content = (0, import_jsx_runtime15.jsx)(Text, { ...textProps, children: isCursorRow ? "\x1B[7m \x1B[27m" : " " });
-      }
-      return renderLine(content, i, i, initialLineCount, i > 0, k === 0 ? contentRef : void 0, false, 0, isActive && i === cursorLine, true);
-    }) });
-  }
-  const renderedLines = [];
-  const cursorLineStartAbs = cursor - cursorColumn;
-  let cursorChunkIdx = 0;
-  let cursorPosInChunk = cursorColumn;
-  if (isActive) {
-    for (const r of visualRows2) {
-      if (r.isVirtualLine || r.lineIdx !== cursorLine)
-        continue;
-      const chunkStartCol = r.absStart - cursorLineStartAbs;
-      if (chunkStartCol <= cursorColumn) {
-        cursorChunkIdx = r.chunkIdx;
-        cursorPosInChunk = cursorColumn - chunkStartCol;
-      } else {
-        break;
-      }
-    }
-  }
-  for (let i = visibleRowStart; i < visibleRowEnd; i++) {
-    const row = visualRows2[i];
-    const lineIdx = row.lineIdx;
-    const c = row.chunkIdx;
-    const isVirtualLine = row.isVirtualLine;
-    const lineText = isVirtualLine ? "" : lines[lineIdx] ?? "";
-    const isCursorLine = isActive && !isVirtualLine && lineIdx === cursorLine;
-    const isContinuation = c > 0;
-    const isActiveRow = isCursorLine && c === cursorChunkIdx;
-    const hasTrailingNewline = !isVirtualLine && lineIdx < lines.length - 1;
-    const showNewlineGlyph = inv.newline && row.isLastChunkOfLine && hasTrailingNewline;
-    const cursorPos = isActiveRow ? cursorPosInChunk : -1;
-    const isCursorAtLineEnd = cursorColumn >= lineText.length;
-    const chunkAbsStart = row.absStart;
-    const showPlaceholder = !isContinuation && !!placeholderLines[lineIdx] && !hasContent;
-    if (isVirtualLine) {
-      renderedLines.push(renderLine((0, import_jsx_runtime15.jsx)(Text, { children: showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-pad-${lineIdx}`) : " " }), `pad-${lineIdx}`, lineIdx, totalLines, true, void 0, false, 0, false, false));
-      continue;
-    }
-    const chunk = row.text;
-    const bodyNodes = renderRowBody({
-      chunk,
-      chunkAbsStart,
-      cursorPos,
-      cursorVisible,
-      isCursorAtLineEnd,
-      inv,
-      showAnyInvisible,
-      invisibleProps,
-      labelByChar,
-      labelTextProps,
-      tabWidth
-    });
-    if (bodyNodes.length === 0 && !showNewlineGlyph && !showPlaceholder) {
-      bodyNodes.push((0, import_jsx_runtime15.jsx)(Text, { children: " " }, "b"));
-    }
-    renderedLines.push(renderLine((0, import_jsx_runtime15.jsxs)(Text, { ...textProps, wrap: measurePerLine ? "truncate" : "wrap", children: [bodyNodes, showNewlineGlyph ? (0, import_jsx_runtime15.jsx)(Text, { ...invisibleProps, children: "\u21B5" }, "nl") : null, showPlaceholder ? renderPlaceholderLine(placeholderLines[lineIdx], placeholderLineStartOffsets[lineIdx] ?? 0, `ph-${lineIdx}`) : null] }), `${lineIdx}-${c}`, lineIdx, totalLines, false, i === visibleRowStart ? contentRef : void 0, isContinuation, c, isActiveRow, row.isLastChunkOfLine));
-  }
-  return (0, import_jsx_runtime15.jsx)(Box_default, { flexDirection: "column", width: "100%", children: renderedLines });
-};
-
-// src/tui/standin.ts
-function standInUnit(code) {
-  if (code === 9 || code === 10) return String.fromCharCode(code);
-  if (code < 32) return String.fromCharCode(9216 + code);
-  if (code === 127) return "\u2421";
-  if (code >= 128 && code <= 159) return "\uFFFD";
-  if (isShownInvisible(code)) return "\uFFFD";
-  return String.fromCharCode(code);
-}
-function standInText(text) {
-  let out = "";
-  for (let i = 0; i < text.length; i++) {
-    const cp = text.codePointAt(i);
-    const flag = keptFlagAt(text, i);
-    if (flag > 0) {
-      out += text.slice(i, i + flag);
-      i += flag - 1;
-      continue;
-    }
-    if (cp > 65535 && isShownInvisible(cp)) {
-      out += "\uFFFD\uFFFD";
-      i += 1;
-      continue;
-    }
-    out += standInUnit(text.charCodeAt(i));
-  }
-  return out;
-}
-function remapEdit(real, before, after, shownCursor) {
-  let p = 0;
-  const n = Math.min(before.length, after.length);
-  while (p < n && before[p] === after[p]) p++;
-  let s = 0;
-  while (s < n - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
-  const typed = after.slice(p, after.length - s);
-  const realCursor = Math.max(0, Math.min(p, real.length));
-  return real.slice(0, realCursor) + typed + real.slice(real.length - s);
-}
-
-// src/tui/inline-autosave.ts
-var import_react16 = __toESM(require_react(), 1);
-var AUTOSAVE_MS = 1500;
-var AUTOSAVE_MAX_MS = 5e3;
-function useInlineAutosave(text, store) {
-  const storeRef = (0, import_react16.useRef)(store);
-  storeRef.current = store;
-  const ref = (0, import_react16.useRef)(null);
-  if (!ref.current) ref.current = { stored: text.current, seen: text.current, live: true, last: void 0, max: void 0 };
-  const s = ref.current;
-  const flush = () => {
-    clearTimeout(s.last);
-    clearTimeout(s.max);
-    s.last = s.max = void 0;
-    const now = text.current;
-    if (s.live && now !== s.stored) {
-      s.stored = now;
-      storeRef.current(now);
-    }
-  };
-  const changed = () => {
-    if (!s.live || text.current === s.seen) return;
-    s.seen = text.current;
-    clearTimeout(s.last);
-    s.last = setTimeout(flush, AUTOSAVE_MS);
-    if (!s.max) s.max = setTimeout(flush, AUTOSAVE_MAX_MS);
-  };
-  const close = () => {
-    flush();
-    s.live = false;
-  };
-  (0, import_react16.useLayoutEffect)(() => close, []);
-  return { changed, close };
-}
-
-// src/core/last-sync.ts
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var DAY_MS = 864e5;
-var two = (n) => String(n).padStart(2, "0");
-function clockTime(at) {
-  const d = new Date(at);
-  return two(d.getHours()) + ":" + two(d.getMinutes());
-}
-function syncedText(at, now) {
-  if (at === null) return void 0;
-  const d = new Date(at);
-  const time = clockTime(at);
-  return now - at > DAY_MS ? `synced ${d.getDate()} ${MONTHS[d.getMonth()]} ${time}` : `synced ${time}`;
-}
-var TICK_MS = 6e4;
-function syncClock(current2, show, now = Date.now) {
-  let at = null;
-  const update = () => {
-    if (current2()) at = now();
-    show(syncedText(at, now()));
-  };
-  const tick = setInterval(update, TICK_MS);
-  tick.unref();
-  return { update, stop: () => clearInterval(tick) };
-}
-
-// src/tui/InlineEditor.tsx
-var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
-function endPosition(text) {
-  const lines = text.split("\n");
-  const last = lines.length - 1;
-  return [last, lines[last].length];
-}
-function positionAt(text, at) {
-  return endPosition(text.slice(0, at));
-}
-function offsetAt(text, [line, col]) {
-  const lines = text.split("\n");
-  const l = Math.max(0, Math.min(line, lines.length - 1));
-  let at = 0;
-  for (let i = 0; i < l; i++) at += lines[i].length + 1;
-  return at + Math.max(0, Math.min(col, lines[l].length));
-}
-function caretEdit(prev, caret, next) {
-  const grow = next.length - prev.length;
-  if (grow > 0 && next.startsWith(prev.slice(0, caret)) && next.endsWith(prev.slice(caret))) {
-    return { before: 0, after: 0, text: next.slice(caret, caret + grow), caret: caret + grow };
-  }
-  const cut = -grow;
-  if (cut > 0 && caret >= cut && next === prev.slice(0, caret - cut) + prev.slice(caret)) {
-    return { before: cut, after: 0, text: "", caret: caret - cut };
-  }
-  if (cut > 0 && next === prev.slice(0, caret) + prev.slice(caret + cut)) {
-    return { before: 0, after: cut, text: "", caret };
-  }
-  return null;
-}
-function KeyHook({ active, onKey }) {
-  use_input_default(onKey, { isActive: active });
-  return null;
-}
-var FOOTER_HINT = "Autosaves \xB7 Esc close \xB7 Ctrl+S save now";
-var savedHint = (at) => "Autosaved at " + clockTime(at) + " \xB7 Esc close \xB7 Ctrl+S save";
-var HEADING_LABELS = [{ pattern: /^#{1,6}[ \t].*$/gm, label: (m) => "heading" + Math.min(headingLevel(m[0]), 3) }];
-var HEADING_STYLES = headingTheme;
-function InlineEditor({ note, width, height, base, onClose, onSave }) {
-  const colWidth = previewColWidth(width);
-  const rows = Math.max(1, height - 2);
-  const [savedAt, setSavedAt] = (0, import_react17.useState)(null);
-  const footer = savedAt === null ? FOOTER_HINT : savedHint(savedAt);
-  const footerRows = Math.max(1, Math.ceil(footer.length / Math.max(1, colWidth)));
-  const [cursorPosition, setCursorPosition] = (0, import_react17.useState)(() => endPosition(base));
-  const ref = (0, import_react17.useRef)(null);
-  const realRef = (0, import_react17.useRef)(base);
-  const autosave = useInlineAutosave(realRef, (text) => {
-    onSave(text);
-    setSavedAt(Date.now());
-  });
-  const shownRef = (0, import_react17.useRef)(standInText(base));
-  const [value, setValueState] = (0, import_react17.useState)(shownRef.current);
-  const caretRef = (0, import_react17.useRef)(shownRef.current.length);
-  const reportedRef = (0, import_react17.useRef)(null);
-  const reportModeRef = (0, import_react17.useRef)(null);
-  const moveRef = (0, import_react17.useRef)(null);
-  const widthRef = (0, import_react17.useRef)(0);
-  const renderedCaret = offsetAt(value, cursorPosition);
-  const stale = () => shownRef.current !== value || caretRef.current !== renderedCaret;
-  const show = (nextReal, caret) => {
-    realRef.current = nextReal;
-    autosave.changed();
-    shownRef.current = standInText(nextReal);
-    caretRef.current = Math.max(0, Math.min(caret, shownRef.current.length));
-    setValueState(shownRef.current);
-    setCursorPosition(positionAt(shownRef.current, caretRef.current));
-  };
-  const setValue = (next) => {
-    if (next === value) return;
-    if (moveRef.current) return;
-    const edit = caretEdit(value, renderedCaret, next);
-    if (!edit) {
-      const fresh2 = !stale();
-      realRef.current = remapEdit(realRef.current, shownRef.current, next, next.length);
-      autosave.changed();
-      shownRef.current = standInText(realRef.current);
-      setValueState(shownRef.current);
-      reportModeRef.current = fresh2 ? "absolute" : "skip";
-      return;
-    }
-    const fresh = !stale();
-    const shown = shownRef.current;
-    const at = caretRef.current;
-    const from = Math.max(0, at - edit.before);
-    const after = shown.slice(0, from) + edit.text + shown.slice(Math.min(shown.length, at + edit.after));
-    show(remapEdit(realRef.current, shown, after, from + edit.text.length), from + edit.text.length);
-    if (fresh) reportModeRef.current = "absolute";
-    else reportModeRef.current = String(positionAt(next, edit.caret)) !== reportedRef.current ? "skip" : null;
-  };
-  const setCursor = (position) => {
-    reportedRef.current = String(position);
-    const mode = reportModeRef.current;
-    reportModeRef.current = null;
-    if (moveRef.current === "stale") return;
-    if (moveRef.current === "fresh") {
-      caretRef.current = offsetAt(shownRef.current, position);
-      setCursorPosition(position);
-      return;
-    }
-    if (mode === "skip") return;
-    if (mode === "absolute" || !stale()) {
-      caretRef.current = offsetAt(shownRef.current, position);
-      setCursorPosition(position);
-      return;
-    }
-    const moved = caretRef.current + offsetAt(value, position) - renderedCaret;
-    caretRef.current = Math.max(0, Math.min(moved, shownRef.current.length));
-    setCursorPosition(positionAt(shownRef.current, caretRef.current));
-  };
-  const beforeTextArea = (input, key) => {
-    moveRef.current = null;
-    const fresh = !stale();
-    const move = caretMove(shownRef.current, caretRef.current, input, key, widthRef.current);
-    if (!move) return;
-    moveRef.current = key.delete ? "stale" : fresh ? "fresh" : "stale";
-    if (move.value !== shownRef.current) {
-      show(remapEdit(realRef.current, shownRef.current, move.value, move.caret), move.caret);
-      return;
-    }
-    if (move.caret === caretRef.current) return;
-    caretRef.current = move.caret;
-    setCursorPosition(positionAt(shownRef.current, move.caret));
-  };
-  const afterTextArea = () => {
-    moveRef.current = null;
-  };
-  use_input_default((input, key) => {
-    if (key.ctrl && input === "s" || key.escape) {
-      autosave.close();
-      onClose();
-    }
-  });
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Box_default, { flexDirection: "row", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Divider, { height: rows }),
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Box_default, { flexDirection: "column", width: colWidth, height: rows, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KeyHook, { active: true, onKey: beforeTextArea }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
-        TextArea,
-        {
-          ref,
-          focus: true,
-          viewportLines: Math.max(1, rows - footerRows),
-          onSubmit: () => ref.current?.insert("\n"),
-          labels: note !== null && isMarkdownNote(note) ? HEADING_LABELS : void 0,
-          styles: HEADING_STYLES,
-          value,
-          cursorPosition,
-          onChange: setValue,
-          onCursorChange: setCursor,
-          onDimensions: (w) => {
-            widthRef.current = w;
-          }
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KeyHook, { active: true, onKey: afterTextArea }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Text, { children: footer })
-    ] })
-  ] });
-}
 
 // src/tui/MainPanes.tsx
-var import_jsx_runtime17 = __toESM(require_jsx_runtime(), 1);
-function MainPanes({
+var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
+var historySlot = lazySlot(() => import("./chunks/History-XBYBEJRL.js").then((m) => m.History));
+var inlineEditorSlot = lazySlot(() => import("./chunks/InlineEditor-PDEGELIM.js").then((m) => m.InlineEditor));
+var PANE_KEYS = ["store", "width", "height", "tagsOpen", "tagsFocused", "tagIndex", "rendered", "searchOpen", "selectedNote", "reading", "noteFocused", "cursorLine"];
+var VIEW_KEYS = ["noteEntries", "selectedIndex", "tagNames", "query", "collection"];
+var sameMainPanesProps = (a, b) => !a.historyOpen && !b.historyOpen && !a.inlineEditOpen && !b.inlineEditOpen && PANE_KEYS.every((k) => a[k] === b[k]) && VIEW_KEYS.every((k) => a.view[k] === b.view[k]);
+var MainPanes = import_react14.default.memo(function MainPanes2({
   store,
   view,
   width,
-  height,
+  height: rawHeight,
   tagsOpen,
   tagsFocused,
   tagIndex,
@@ -12041,14 +9875,39 @@ function MainPanes({
   onSaveEdit = () => {
   }
 }) {
+  const effectiveNoteFocused = noteFocused && !searchOpen;
+  syncNoteFocus(store, effectiveNoteFocused);
+  (0, import_react14.useEffect)(() => () => clearSyncedNoteFocus(store), [store]);
+  (0, import_react14.useEffect)(() => {
+    syncNoteFocus(store, effectiveNoteFocused);
+    if (searchOpen && noteFocused) clearNoteFocusForStore(store);
+  }, [store, searchOpen, noteFocused, effectiveNoteFocused]);
   const { noteEntries, selectedIndex, tagNames, query, collection: collection2 } = view;
+  const notes2 = (0, import_react14.useMemo)(() => noteEntries.map((e) => e.note), [noteEntries]);
   const selectedId = noteEntries[selectedIndex]?.id ?? null;
   const revisions = historyOpen && selectedId ? revisionsOf(store.getState(), selectedId) : [];
   const previewNote = historyOpen ? revisions[historyIndex]?.note ?? selectedNote : selectedNote;
-  const layout = paneLayout(width, tagsOpen, tagsFocused, reading);
-  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(Box_default, { flexDirection: "row", children: [
-      layout.tagsWidth > 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+  const layout = paneLayout(width, tagsOpen, tagsFocused, reading || effectiveNoteFocused && !historyOpen);
+  const { mod: HistoryView } = useLazyChunk(historySlot, historyOpen, {
+    onCancel: closeHistory,
+    onError: () => {
+      closeHistory();
+      publishProblem("Could not load history; try again");
+    }
+  });
+  const { mod: InlineEditor } = useLazyChunk(inlineEditorSlot, inlineEditOpen, {
+    onCancel: onCloseEdit,
+    onError: () => {
+      onCloseEdit();
+      publishProblem("Could not load inline editor; try again");
+    }
+  });
+  const reportExtra = useReportFooterExtra();
+  const height = reportExtra > 0 ? Math.max(8, rawHeight - reportExtra) : rawHeight;
+  const paneH = layout.tagsWidth > 0 ? height - 2 : height - 1;
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(Box_default, { flexDirection: "row", children: [
+      layout.tagsWidth > 0 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         TagPane,
         {
           tags: tagNames,
@@ -12060,71 +9919,92 @@ function MainPanes({
           divider: true
         }
       ) : null,
-      layout.listWidthProp > 0 ? historyOpen ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
-        History,
+      layout.listWidthProp > 0 ? historyOpen ? HistoryView ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        HistoryView,
         {
           rows: revisions.map(revisionLabel),
           selectedIndex: historyIndex,
           loading: revisions.length === 0,
           width: layout.listWidthProp,
-          height: layout.tagsWidth > 0 ? height - 2 : height - 1
+          height: paneH
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+      ) : null : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         NoteList,
         {
-          notes: noteEntries.map((e) => e.note),
+          notes: notes2,
           selectedIndex,
           width: layout.listWidthProp,
-          height: layout.tagsWidth > 0 ? height - 2 : height - 1,
+          height: paneH,
           query,
-          focused: !tagsFocused && !noteFocused
+          focused: !tagsFocused && !effectiveNoteFocused
         }
       ) : null,
-      layout.previewWidthProp > 0 ? inlineEditOpen ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(InlineEditor, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, base: inlineEditBase, onClose: onCloseEdit, onSave: onSaveEdit }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Preview, { note: previewNote, width: layout.previewWidthProp, height: layout.tagsWidth > 0 ? height - 2 : height - 1, rendered, cursorLine, focused: noteFocused, inTrash: collection2.type === "trash" }) : null
+      layout.previewWidthProp > 0 ? inlineEditOpen ? InlineEditor ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(InlineEditor, { note: previewNote, width: layout.previewWidthProp, height: paneH, base: inlineEditBase, onClose: onCloseEdit, onSave: onSaveEdit }) : null : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Preview, { note: previewNote, width: layout.previewWidthProp, height: paneH, rendered, cursorLine: tagsFocused ? null : cursorLine, focused: effectiveNoteFocused && !tagsFocused, inTrash: collection2.type === "trash" }) : null
     ] }),
-    tagsFocused ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "focus: tags" }) : noteFocused ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "focus: preview" }) : searchOpen || query !== "" ? (() => {
+    tagsFocused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "focus: tags" }) : effectiveNoteFocused ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "focus: preview" }) : searchOpen || query !== "" ? (() => {
       const full = "search: " + sanitizeForTerminal(query);
       const shown = full.length > width - 2 ? full.slice(0, width - 4) + ".." : full;
-      return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { bold: true, inverse: searchOpen, children: shown });
-    })() : collection2.type === "tag" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "tag: " + sanitizeForTerminal(collection2.tagName ?? "") }) : collection2.type === "untagged" ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Text, { children: "filter: untagged" }) : null
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { bold: true, inverse: searchOpen, children: shown });
+    })() : collection2.type === "tag" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "tag: " + sanitizeForTerminal(collection2.tagName ?? "") }) : collection2.type === "untagged" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Text, { children: "filter: untagged" }) : null
   ] });
-}
+}, sameMainPanesProps);
 
 // src/tui/useAppState.ts
-var import_react18 = __toESM(require_react(), 1);
+var import_react15 = __toESM(require_react(), 1);
 
 // src/tui/app-model.ts
-function sortEntries(entries, sortType2, sortReversed2, inTrash) {
-  const filtered = entries.filter((entry) => Boolean(entry.note.deleted) === inTrash);
-  return [...filtered].sort((a, b) => {
-    const aPinned = a.note.systemTags.includes("pinned");
-    const bPinned = b.note.systemTags.includes("pinned");
-    if (aPinned && !bPinned) return -1;
-    if (!aPinned && bPinned) return 1;
-    let comparison = 0;
-    switch (sortType2) {
-      case "modificationDate":
-        comparison = b.note.modificationDate - a.note.modificationDate;
-        break;
-      case "creationDate":
-        comparison = b.note.creationDate - a.note.creationDate;
-        break;
-      case "alphabetical":
-        comparison = noteTitleAndPreview(a.note).title.localeCompare(noteTitleAndPreview(b.note).title);
-        break;
-      default:
-        comparison = b.note.modificationDate - a.note.modificationDate;
+var collatorCompare;
+function sortBucket(list, sortType2, sortReversed2) {
+  if (list.length <= 1) return list;
+  if (sortType2 === "alphabetical") {
+    const compare = collatorCompare ??= new Intl.Collator().compare;
+    const keyed = new Array(list.length);
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      keyed[i] = { entry, title: noteTitleAndPreview(entry.note).title };
     }
+    keyed.sort((a, b) => {
+      const cmp = compare(a.title, b.title);
+      if (cmp === 0) return compare(a.entry.id, b.entry.id);
+      return sortReversed2 ? -cmp : cmp;
+    });
+    for (let i = 0; i < keyed.length; i++) {
+      list[i] = keyed[i].entry;
+    }
+    return list;
+  }
+  const isCreation = sortType2 === "creationDate";
+  list.sort((a, b) => {
+    const comparison = isCreation ? b.note.creationDate - a.note.creationDate : b.note.modificationDate - a.note.modificationDate;
     if (comparison === 0) {
       return a.id.localeCompare(b.id);
     }
-    const result = sortReversed2 ? -comparison : comparison;
-    return result;
+    return sortReversed2 ? -comparison : comparison;
   });
+  return list;
+}
+function sortEntries(entries, sortType2, sortReversed2, inTrash) {
+  const pinned = [];
+  const plain = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (Boolean(entry.note.deleted) !== inTrash) continue;
+    if (entry.note.systemTags.includes("pinned")) {
+      pinned.push(entry);
+    } else {
+      plain.push(entry);
+    }
+  }
+  sortBucket(pinned, sortType2, sortReversed2);
+  sortBucket(plain, sortType2, sortReversed2);
+  if (pinned.length === 0) return plain;
+  if (plain.length === 0) return pinned;
+  return pinned.concat(plain);
 }
 
 // src/core/search.ts
 var TAG_TOKEN_PATTERN = /(?:\btag:)([^\s,]+)/g;
+var UNTAGGED_HASH = "untagged";
 function parseQuery(query) {
   const tags2 = /* @__PURE__ */ new Set();
   const terms = getTerms(query).map((t) => t.toLocaleLowerCase());
@@ -12134,23 +10014,34 @@ function parseQuery(query) {
   return { terms, tags: tags2 };
 }
 function matchParsed(note, parsed) {
-  const contentLower = (note.content ?? "").toLocaleLowerCase();
-  for (const term of parsed.terms) {
-    if (!contentLower.includes(term)) {
-      return false;
+  if (parsed.tags.size > 0) {
+    if (parsed.tags.has(UNTAGGED_HASH)) {
+      if (note.tags.length !== 0) {
+        return false;
+      }
+    } else {
+      const noteTags2 = note.tags;
+      if (noteTags2.length === 0) {
+        return false;
+      }
+      for (const tagHash of parsed.tags) {
+        let matches = false;
+        for (let i = 0; i < noteTags2.length; i++) {
+          if (tagHashOf(noteTags2[i]) === tagHash) {
+            matches = true;
+            break;
+          }
+        }
+        if (!matches) {
+          return false;
+        }
+      }
     }
   }
-  const untaggedHash = "untagged";
-  if (parsed.tags.has(untaggedHash)) {
-    if (note.tags.length !== 0) {
-      return false;
-    }
-  } else {
-    for (const tagHash of parsed.tags) {
-      const matches = note.tags.some(
-        (nTag) => tagHashOf(nTag) === tagHash
-      );
-      if (!matches) {
+  if (parsed.terms.length > 0) {
+    const contentLower = (note.content ?? "").toLocaleLowerCase();
+    for (let i = 0; i < parsed.terms.length; i++) {
+      if (!contentLower.includes(parsed.terms[i])) {
         return false;
       }
     }
@@ -12158,96 +10049,159 @@ function matchParsed(note, parsed) {
   return true;
 }
 
+// src/core/last-sync.ts
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var DAY_MS = 864e5;
+var two = (n) => String(n).padStart(2, "0");
+function clockTime(at) {
+  const d = new Date(at);
+  return two(d.getHours()) + ":" + two(d.getMinutes());
+}
+function syncedText(at, now) {
+  if (at === null) return void 0;
+  const d = new Date(at);
+  const time = clockTime(at);
+  return now - at > DAY_MS ? `synced ${d.getDate()} ${MONTHS[d.getMonth()]} ${time}` : `synced ${time}`;
+}
+var TICK_MS = 6e4;
+function syncClock(current, show, now = Date.now) {
+  let at = null;
+  const update = () => {
+    if (current()) at = now();
+    show(syncedText(at, now()));
+  };
+  const tick = setInterval(update, TICK_MS);
+  tick.unref();
+  return { update, stop: () => clearInterval(tick) };
+}
+
 // src/tui/useAppState.ts
+var keepStr = (a, b) => a === b || a.length === b.length && a.every((v, i) => v === b[i]) ? a : b;
+var keepEnt = (a, b) => a === b || a.length === b.length && a.every((v, i) => v.id === b[i].id && v.note === b[i].note) ? a : b;
+function readSnapshot(store, refs) {
+  const state = store.getState();
+  const inTrash = state.ui.collection.type === "trash";
+  const { notes: notes2 } = state.data;
+  const { sortType: sortType2, sortReversed: sortReversed2 } = state.settings;
+  let sc = refs.sort;
+  if (!sc || sc.key[0] !== notes2 || sc.key[1] !== sortType2 || sc.key[2] !== sortReversed2 || sc.key[3] !== inTrash) {
+    const all = [];
+    for (const [id, note] of notes2) all.push({ id, note });
+    sc = { key: [notes2, sortType2, sortReversed2, inTrash], sorted: sortEntries(all, sortType2, sortReversed2, inTrash) };
+    refs.sort = sc;
+  }
+  const q = state.ui.searchQuery;
+  const col = state.ui.collection;
+  let fc = refs.filter;
+  if (!fc || fc.sorted !== sc.sorted || fc.q !== q || fc.col !== col) {
+    let filtered = sc.sorted;
+    if (q) {
+      const parsed = parseQuery(q);
+      filtered = sc.sorted.filter((e) => matchParsed(e.note, parsed));
+    }
+    if (col.type !== "all" && col.type !== "trash" && !(col.type === "tag" && q !== "")) {
+      filtered = filtered.filter((e) => inCollection(e.note, col, q !== ""));
+    }
+    fc = { sorted: sc.sorted, q, col, filtered };
+    refs.filter = fc;
+  }
+  const prev = refs.derived;
+  const noteEntries = prev ? keepEnt(prev.noteEntries, fc.filtered) : fc.filtered;
+  let allTagNames = prev?.allTagNames;
+  let tagNames = prev?.tagNames;
+  if (!prev || state.data.tags !== refs.tags) {
+    refs.tags = state.data.tags;
+    const nextAll = [...state.data.tags.values()].map((t) => t.name);
+    const nextRows = tagRowsStored(state.data.tags);
+    allTagNames = prev ? keepStr(prev.allTagNames, nextAll) : nextAll;
+    tagNames = prev ? keepStr(prev.tagNames, nextRows) : nextRows;
+  }
+  const failure2 = connectFailure();
+  const socketOpen = hasOpenSocket();
+  const word = connectionWord(state.simperium, socketOpen, failure2 !== null);
+  const reason = offlineReason(word, failure2);
+  const pending = unsentCount(store);
+  const sortLabelStr = sortLabel(state);
+  const cand = {
+    noteEntries,
+    connected: state.simperium.connected,
+    word,
+    reason,
+    pending,
+    allTagNames,
+    tagNames,
+    collection: col,
+    inTrash,
+    sortLabelStr,
+    revisions: state.data.noteRevisions
+  };
+  const next = prev && Object.keys(cand).every((k) => cand[k] === prev[k]) ? prev : cand;
+  refs.derived = next;
+  return { state, derived: next, failure: failure2, socketOpen };
+}
 function useAppState(store) {
-  const [noteEntries, setNoteEntries] = (0, import_react18.useState)([]);
-  const selectedIdRef = (0, import_react18.useRef)(null);
-  const openedRef = (0, import_react18.useRef)(null);
-  const [selectedIndex, setSelectedIndexRaw] = (0, import_react18.useState)(0);
-  const followRef = (0, import_react18.useRef)(false);
-  const listRef = (0, import_react18.useRef)([]);
-  const indexRef = (0, import_react18.useRef)(0);
+  const cachesRef = (0, import_react15.useRef)({ sort: null, filter: null, tags: null, derived: null });
+  const selectedIdRef = (0, import_react15.useRef)(null);
+  const openedRef = (0, import_react15.useRef)(null);
+  const listRef = (0, import_react15.useRef)([]);
+  const [derived, setDerived] = (0, import_react15.useState)({
+    noteEntries: [],
+    connected: false,
+    word: "connecting",
+    reason: void 0,
+    pending: 0,
+    allTagNames: [],
+    tagNames: [],
+    collection: { type: "all" },
+    inTrash: false,
+    sortLabelStr: "",
+    revisions: store.getState().data.noteRevisions
+  });
+  const [selectedIndex, setSelectedIndexRaw] = (0, import_react15.useState)(0);
+  const followRef = (0, import_react15.useRef)(false);
+  const indexRef = (0, import_react15.useRef)(selectedIndex);
   indexRef.current = selectedIndex;
-  const setSelectedIndex = (0, import_react18.useCallback)((i) => {
+  const setSelectedIndex = (0, import_react15.useCallback)((i) => {
     followRef.current = true;
     setSelectedIndexRaw(i);
   }, []);
-  const [connected, setConnected] = (0, import_react18.useState)(false);
-  const [word, setWord] = (0, import_react18.useState)("connecting");
-  const [pending, setPending] = (0, import_react18.useState)(0);
-  const [reason, setReason] = (0, import_react18.useState)();
-  const [synced, setSynced] = (0, import_react18.useState)();
-  const [allTagNames, setAllTagNames] = (0, import_react18.useState)([]);
-  const [query, setQuery] = (0, import_react18.useState)("");
-  const [tagNames, setTagNames] = (0, import_react18.useState)([]);
-  const [collection2, setCollection] = (0, import_react18.useState)({ type: "all" });
-  const [inTrash, setInTrash] = (0, import_react18.useState)(false);
-  const [sortLabelStr, setSortLabelStr] = (0, import_react18.useState)("");
-  const sortCacheRef = (0, import_react18.useRef)(null);
-  const externalSelectRef = (0, import_react18.useRef)(null);
-  (0, import_react18.useEffect)(() => {
+  const [query, setQuery] = (0, import_react15.useState)("");
+  const [synced, setSynced] = (0, import_react15.useState)(void 0);
+  const externalSelectRef = (0, import_react15.useRef)(null);
+  (0, import_react15.useEffect)(() => {
     if (externalSelectRef.current !== null) return;
     if (!followRef.current) return;
-    selectedIdRef.current = noteEntries[selectedIndex]?.id ?? null;
-  }, [noteEntries, selectedIndex]);
-  (0, import_react18.useEffect)(() => {
+    selectedIdRef.current = derived.noteEntries[selectedIndex]?.id ?? null;
+  }, [derived.noteEntries, selectedIndex]);
+  (0, import_react15.useEffect)(() => {
     let live = true;
-    void whenFirstCatchUpApplied(store.client, "note").then(() => {
-      if (!live || followRef.current) return;
-      followRef.current = true;
-      if (externalSelectRef.current === null) selectedIdRef.current = listRef.current[Math.min(indexRef.current, listRef.current.length - 1)]?.id ?? null;
-    });
-    return () => {
-      live = false;
-    };
-  }, [store]);
-  (0, import_react18.useEffect)(() => {
     const clock = syncClock(() => {
       return store.getState().simperium.connected && unsentCount(store) === 0;
     }, setSynced);
+    const NOTES_COALESCE_MS = 32;
+    let lastState = null;
+    let lastSeenNotes = null;
+    let lastPending = -1;
+    let lastNotesRenderAt = 0;
+    let burstTimer = null;
     const render = () => {
-      const state = store.getState();
-      const inTrashNow = state.ui.collection.type === "trash";
-      const cache = sortCacheRef.current;
-      let sorted;
-      if (cache && cache.key[0] === state.data.notes && cache.key[1] === state.settings.sortType && cache.key[2] === state.settings.sortReversed && cache.key[3] === inTrashNow) {
-        sorted = cache.sorted;
-      } else {
-        const allEntries = [];
-        for (const [id, note] of state.data.notes) {
-          allEntries.push({ id, note });
-        }
-        sorted = sortEntries(
-          allEntries,
-          state.settings.sortType,
-          state.settings.sortReversed,
-          inTrashNow
-        );
-        sortCacheRef.current = {
-          key: [state.data.notes, state.settings.sortType, state.settings.sortReversed, inTrashNow],
-          sorted
-        };
+      if (burstTimer !== null) {
+        clearTimeout(burstTimer);
+        burstTimer = null;
       }
-      const q = state.ui.searchQuery;
-      setQuery(q);
-      let filtered = sorted;
-      if (q) {
-        const parsed = parseQuery(q);
-        filtered = sorted.filter((e) => matchParsed(e.note, parsed));
-      }
-      filtered = filtered.filter(
-        (e) => inCollection(e.note, state.ui.collection, q !== "")
-      );
-      setNoteEntries(filtered);
+      const prevNotes = lastState?.data.notes;
+      const { state, derived: next } = readSnapshot(store, cachesRef.current);
+      if (state.data.notes !== prevNotes) lastNotesRenderAt = Date.now();
+      lastState = state;
+      lastSeenNotes = state.data.notes;
+      lastPending = next.pending;
+      const filtered = next.noteEntries;
+      setQuery(state.ui.searchQuery);
       listRef.current = filtered;
-      setInTrash(inTrashNow);
-      setSortLabelStr(sortLabel(state));
       const opened = state.ui.openedNote;
       if (opened !== openedRef.current) {
         openedRef.current = opened;
-        if (opened && filtered.some((e) => e.id === opened)) {
-          selectedIdRef.current = opened;
-        }
+        if (opened && filtered.some((e) => e.id === opened)) selectedIdRef.current = opened;
       }
       const ext = externalSelectRef.current;
       if (ext) {
@@ -12258,32 +10212,39 @@ function useAppState(store) {
           externalSelectRef.current = null;
         }
       } else {
-        const at = filtered.findIndex((e) => e.id === selectedIdRef.current);
-        if (at >= 0) {
-          setSelectedIndexRaw(at);
-        } else {
-          setSelectedIndexRaw((i) => Math.max(0, Math.min(i, filtered.length - 1)));
+        const at = selectedIdRef.current !== null ? filtered.findIndex((e) => e.id === selectedIdRef.current) : -1;
+        if (at >= 0) setSelectedIndexRaw(at);
+        else setSelectedIndexRaw((i) => Math.max(0, Math.min(i, filtered.length - 1)));
+      }
+      clock.update();
+      setDerived(next);
+    };
+    const onStoreChange = () => {
+      const state = store.getState();
+      const prev = lastState;
+      const notesChanged = state.data.notes !== lastSeenNotes;
+      lastSeenNotes = state.data.notes;
+      if (prev !== null && notesChanged && state.ui === prev.ui && state.settings === prev.settings && state.simperium === prev.simperium && state.data.tags === prev.data.tags && state.data.noteRevisions === prev.data.noteRevisions && unsentCount(store) === lastPending) {
+        if (burstTimer !== null) return;
+        if (Date.now() - lastNotesRenderAt < NOTES_COALESCE_MS) {
+          burstTimer = setTimeout(render, NOTES_COALESCE_MS);
+          return;
         }
       }
-      setConnected(state.simperium.connected);
-      const failure2 = connectFailure();
-      const w = connectionWord(state.simperium, hasOpenSocket(), failure2 !== null);
-      const p = unsentCount(store);
-      setWord(w);
-      setReason(offlineReason(w, failure2));
-      clock.update();
-      setPending(p);
-      const tags2 = [];
-      for (const [, tag] of state.data.tags) {
-        tags2.push(tag.name);
-      }
-      setAllTagNames(tags2);
-      setTagNames(tagRowsStored(state.data.tags));
-      setCollection(state.ui.collection);
+      render();
     };
     render();
-    const unsubscribe = store.subscribe(render);
+    const unsubscribe = store.subscribe(onStoreChange);
+    void whenFirstCatchUpApplied(store.client, "note").then(() => {
+      if (!live) return;
+      if (burstTimer !== null) render();
+      if (followRef.current) return;
+      followRef.current = true;
+      if (externalSelectRef.current === null) selectedIdRef.current = listRef.current[Math.min(indexRef.current, listRef.current.length - 1)]?.id ?? null;
+    });
     return () => {
+      live = false;
+      if (burstTimer !== null) clearTimeout(burstTimer);
       unsubscribe();
       clock.stop();
     };
@@ -12292,7 +10253,12 @@ function useAppState(store) {
     externalSelectRef.current = id;
     if (id !== null) followRef.current = true;
   };
-  return { noteEntries, selectedIndex, setSelectedIndex, setExternalSelect, connected, word, reason, synced, pending, allTagNames, query, setQuery, tagNames, collection: collection2, inTrash, sortLabelStr };
+  const followStarted = () => {
+    if (followRef.current) return true;
+    const buckets = (store.client ?? {}).buckets ?? [];
+    return !buckets.find((b) => b?.name === "note")?.channel;
+  };
+  return { ...derived, selectedIndex, setSelectedIndex, setExternalSelect, followStarted, synced, query, setQuery };
 }
 function noteKeyOrNotice(input, id, state, setNotice) {
   if (input === "d" && !id) setNotice("Nothing selected");
@@ -12300,9 +10266,9 @@ function noteKeyOrNotice(input, id, state, setNotice) {
 }
 
 // src/tui/notice.ts
-var import_react19 = __toESM(require_react(), 1);
+var import_react16 = __toESM(require_react(), 1);
 function useNotice() {
-  const [notice, setNoticeState] = (0, import_react19.useState)(() => {
+  const [notice, setNoticeState] = (0, import_react16.useState)(() => {
     const info = currentProblemIsInfo();
     const problem = currentProblem();
     if (problem !== null) {
@@ -12314,11 +10280,21 @@ function useNotice() {
   const setNotice = (message) => setNoticeState({ message, isError: false });
   const setNoticeError = (message) => setNoticeState({ message, isError: true });
   const clearNotice = () => setNoticeState(null);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     const offUpdate = onUpdate(
       (u) => setNoticeState({ message: updateMessage(u), isError: false, isUpdate: true })
     );
-    const offProblem = onProblem((message, info) => setNoticeState({ message, isError: !info }));
+    const offProblem = onProblem((message, info, cleared) => {
+      if (cleared) {
+        if (!message) {
+          setNoticeState(null);
+          return;
+        }
+        setNoticeState((n) => n && !n.isUpdate && n.message === message ? null : n);
+        return;
+      }
+      setNoticeState({ message, isError: !info });
+    });
     return () => {
       offUpdate();
       offProblem();
@@ -12340,143 +10316,6 @@ function noticeColor(notice) {
     return theme.error.color;
   }
   return notice.isUpdate ? theme.warning.color : theme.success.color;
-}
-
-// src/tui/banner.tsx
-var import_react20 = __toESM(require_react(), 1);
-var import_jsx_runtime18 = __toESM(require_jsx_runtime(), 1);
-function BannerRow() {
-  const [banner, setBanner] = (0, import_react20.useState)(currentBanner);
-  (0, import_react20.useEffect)(() => {
-    setBanner(currentBanner());
-    return onBanner(() => setBanner(currentBanner()));
-  }, []);
-  if (banner === null) {
-    return null;
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${banner.running} -> ${banner.available}`) });
-}
-function dismissOnEscape(keyName) {
-  if (keyName === "Escape" && currentBanner() !== null) {
-    dismissBanner();
-    return true;
-  }
-  return false;
-}
-
-// src/tui/update-ask.tsx
-var import_react21 = __toESM(require_react(), 1);
-var import_jsx_runtime19 = __toESM(require_jsx_runtime(), 1);
-var open = false;
-var seen = false;
-var redraw = null;
-var set = (v) => {
-  if (v) seen = true;
-  open = v;
-  redraw?.();
-};
-function updateAskSeen() {
-  return seen;
-}
-var starNote = () => {
-};
-var starKey = () => false;
-var starBlock = () => false;
-var starTake = () => "";
-var starDraw = null;
-function bindStarRuntime(note, key, block, take, _consent) {
-  starNote = note;
-  starKey = key;
-  starBlock = block;
-  starTake = take;
-}
-function starKeyHeld(input, escape) {
-  return starKey(input, escape);
-}
-function pokeStar() {
-  starDraw?.();
-}
-function useStarHost(load, snap) {
-  const [Pane, setPane] = (0, import_react21.useState)(null);
-  const [, setTick] = (0, import_react21.useState)(0);
-  const ref = (0, import_react21.useRef)(snap);
-  ref.current = snap;
-  (0, import_react21.useEffect)(() => {
-    const mine = () => setTick((n) => n + 1);
-    starDraw = mine;
-    let live = true;
-    void import("./chunks/star-prompt-O3XNHLE5.js").then((m) => {
-      if (live) m.attachStarUi({ poke: pokeStar, askOpen: updateAskOpen, askSeen: updateAskSeen, bind: bindStarRuntime, read: () => ref.current(), handed: () => handOffRequested() !== null });
-    });
-    return () => {
-      live = false;
-      if (starDraw === mine) {
-        starDraw = null;
-        starNote = () => {
-        };
-      }
-    };
-  }, []);
-  (0, import_react21.useEffect)(() => {
-    starNote();
-    const line = starTake();
-    if (line) ref.current().setNotice(line);
-    if (starBlock() && !Pane) void load().then((m) => setPane(() => m.StarPrompt));
-  });
-  if (!Pane) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pane, { useReadGate, useInput: use_input_default, renderLine: (line) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(line) }) });
-}
-var offerGone = () => open && currentOffer() === null;
-function updateAskOpen() {
-  if (!offerGone()) return open;
-  set(false);
-  return true;
-}
-var busy = () => true;
-var guardUntil = 0;
-function openUpdateAskFromBar() {
-  if (busy() !== null || open || currentOffer() === null || starBlock()) return;
-  guardUntil = Date.now() + 300;
-  set(true);
-}
-function openUpdateAskOnU(input) {
-  if (input !== "U" || currentOffer() === null || starBlock()) return false;
-  set(true);
-  return true;
-}
-function UpdateAsk({ quit, entry }) {
-  const [, tick] = (0, import_react21.useState)(0);
-  busy = entry;
-  (0, import_react21.useEffect)(() => {
-    const draw = () => tick((t) => t + 1);
-    const l = () => {
-      if (offerGone()) open = false;
-      draw();
-    };
-    redraw = draw;
-    const off = onBanner(l);
-    return () => {
-      off();
-      if (redraw === draw) redraw = null;
-      open = false;
-      busy = () => true;
-    };
-  }, []);
-  const offered = currentOffer();
-  const offer = open ? offered : null;
-  useReadGate({ confirm: offer !== null });
-  use_input_default((input, key) => {
-    if (offer === null || Date.now() < guardUntil) return;
-    if (key.escape || input === "n" || input === "N") queueMicrotask(() => set(false));
-    else if (input === "y" || input === "Y") {
-      queueMicrotask(() => set(false));
-      if (requestHandOff()) quit();
-    }
-  });
-  if (offer === null) {
-    return offered === null ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(BannerRow, {}) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, wrap: "truncate-end", children: sanitizeForTerminal(`Update available: ${offered.running} -> ${offered.available}, press U to update`) });
-  }
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Box_default, { flexShrink: 0, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Text, { color: theme.warning.color, children: sanitizeForTerminal(`Update snote ${offer.running} to ${offer.available}? (y/n)`) }) });
 }
 
 // src/tui/note-focus.ts
@@ -12535,23 +10374,6 @@ function handleNoteKey(input, keyName, ctx) {
   return false;
 }
 
-// src/tui/pane-arrows.ts
-function handlePaneArrow(keyName, ctx) {
-  if (keyName === "leftArrow") {
-    if (ctx.noteFocused) ctx.setNoteFocused(false);
-    else {
-      ctx.setTagsOpen(true);
-      ctx.setTagsFocused(true);
-    }
-    return true;
-  }
-  if (keyName === "rightArrow") {
-    if (!ctx.noteFocused) ctx.setNoteFocused(true);
-    return true;
-  }
-  return false;
-}
-
 // src/tui/use-reselect.ts
 function useReselect(ctx) {
   const store = ctx.store;
@@ -12605,9 +10427,9 @@ function finishInlineNew(ctx) {
 }
 
 // src/tui/App.tsx
-var import_jsx_runtime20 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
 var HelpView = null;
-var loadHelp = () => import("./chunks/Help-ZJEIX7WT.js").then((m) => HelpView = m.Help);
+var loadHelp = () => import("./chunks/Help-VDYEF7IA.js").then((m) => HelpView = m.Help);
 var onHelp = (f) => {
   let live = true;
   void loadHelp().then(() => {
@@ -12623,33 +10445,34 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
   const { setRawMode } = use_stdin_default();
   const view = useAppState(store);
   const { noteEntries, selectedIndex, setSelectedIndex, pending, word, allTagNames, query, setQuery, tagNames, collection: collection2, inTrash, sortLabelStr } = view;
-  const [rendered, setRendered] = (0, import_react22.useState)(false);
-  const [helpOpen, setHelpOpen] = (0, import_react22.useState)(false);
-  const Help = import_react22.default.useSyncExternalStore(onHelp, () => HelpView);
-  const [tagEditorOpen, setTagEditorOpen] = (0, import_react22.useState)(false);
-  const [logoutAsk, setLogoutAsk] = (0, import_react22.useState)(false);
-  const [searchOpen, setSearchOpen] = (0, import_react22.useState)(false);
-  const [tagsOpen, setTagsOpen] = (0, import_react22.useState)(false);
-  const [tagsFocused, setTagsFocused] = (0, import_react22.useState)(false);
-  const [noteFocused, setNoteFocused] = (0, import_react22.useState)(false);
-  const [itemIndex, setItemIndex] = (0, import_react22.useState)(0);
-  const [tagIndex, setTagIndex] = (0, import_react22.useState)(0);
-  const [tagDialog, setTagDialog] = (0, import_react22.useState)(null);
-  const [emptyAsk, setEmptyAsk] = (0, import_react22.useState)(0);
-  const [copyResult, setCopyResult] = (0, import_react22.useState)(null);
-  const [historyOpen, setHistoryOpen] = (0, import_react22.useState)(false);
-  const [historyIndex, setHistoryIndex] = (0, import_react22.useState)(0);
-  const [reading, setReading] = (0, import_react22.useState)(false);
+  const [rendered, setRendered] = (0, import_react17.useState)(false);
+  const [helpOpen, setHelpOpen] = (0, import_react17.useState)(false);
+  const Help = import_react17.default.useSyncExternalStore(onHelp, () => HelpView);
+  const [tagEditorOpen, setTagEditorOpen] = (0, import_react17.useState)(false);
+  const [logoutAsk, setLogoutAsk] = (0, import_react17.useState)(false);
+  const [searchOpen, setSearchOpen] = (0, import_react17.useState)(false);
+  const [tagsOpen, setTagsOpen] = (0, import_react17.useState)(false);
+  const [tagsFocused, setTagsFocused] = (0, import_react17.useState)(false);
+  const [noteFocused, setNoteFocused] = (0, import_react17.useState)(false);
+  const [itemIndex, setItemIndex] = (0, import_react17.useState)(0);
+  const [tagIndex, setTagIndex] = (0, import_react17.useState)(0);
+  const [tagDialog, setTagDialog] = (0, import_react17.useState)(null);
+  const [emptyAsk, setEmptyAsk] = (0, import_react17.useState)(0);
+  const [copyResult, setCopyResult] = (0, import_react17.useState)(null);
+  const [historyOpen, setHistoryOpen] = (0, import_react17.useState)(false);
+  const [historyIndex, setHistoryIndex] = (0, import_react17.useState)(0);
+  const [reading, setReading] = (0, import_react17.useState)(false);
   const { itemAsk, setItemAsk } = useItemAsk();
   const { exportAsk, setExportAsk } = useExportAsk();
   const { setBlogSendAsk } = useBlogSendAsk();
   const { open: inlineEditOpen, base: inlineEditBase, session: inlineSession, openEdit: openInlineEdit, openNew: openInlineNew, closeEdit: closeInlineEdit } = useInlineEditorState();
   const { notice, setNotice, setNoticeError, clearNotice } = useNotice();
-  const [syncedAt, setSyncedAt] = (0, import_react22.useState)(null);
-  const syncedTimerRef = (0, import_react22.useRef)(null);
-  const tagsAutoOpenedRef = (0, import_react22.useRef)(false);
+  const [syncedAt, setSyncedAt] = (0, import_react17.useState)(null);
+  const syncedTimerRef = (0, import_react17.useRef)(null);
+  const tagsAutoOpenedRef = (0, import_react17.useRef)(false);
   useAppEffects(width, tagNames.length, setTagsOpen, syncedTimerRef, () => handleKey("n", EXTERNAL_KEY), startNew);
   const handleKey = (input, key) => {
+    if (!view.followStarted() && input.length === 1 && "duDpPm".includes(input)) return;
     recordKeyEvent(input, key, Boolean(searchOpen || tagEditorOpen || tagDialog?.kind === "rename" || emptyAsk || logoutAsk || useItemAsk().itemAsk || useExportAsk().exportAsk || useBlogSendAsk().blogOpen || inlineEditOpen));
     if (starKeyHeld(input, key.escape === true)) return;
     if (notice) clearNotice();
@@ -12773,11 +10596,11 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
   const remember = useReselect({ store, setExternalSelect: view.setExternalSelect });
   const entry = () => inlineEditOpen ? "" : searchOpen || tagDialog || emptyAsk || logoutAsk || useItemAsk().itemAsk || useExportAsk().exportAsk || useBlogSendAsk().blogOpen ? "\r" : tagEditorOpen ? "whole" : null;
   useReadGate({ entry, onDropped: () => setNotice(SEVERAL_KEYS) });
-  const starPane = useStarHost(() => import("./chunks/StarPrompt-GUHVLCLH.js"), () => ({ message: notice?.message, pending, word, busy: entry() !== null || helpOpen || historyOpen, setNotice }));
+  const starPane = useStarHost(() => import("./chunks/StarPrompt-AGK4X7VI.js"), () => ({ message: notice?.message, pending, word, busy: entry() !== null || helpOpen || historyOpen, setNotice }));
   use_input_default((input, key) => {
     for (const ch of splitPastedInput(input) ?? [input]) handleKey(ch, key);
   }, { isActive: emptyAsk === 0 });
-  const listCount = import_react22.default.useMemo(() => {
+  const listCount = import_react17.default.useMemo(() => {
     const st = store.getState();
     let count = 0;
     for (const note of st.data.notes.values()) {
@@ -12789,10 +10612,10 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
   const selectedNote = selectedEntry?.note ?? null;
   const noteItems = noteFocused && selectedEntry ? checklistItems(selectedEntry.note.content ?? "") : [];
   const cursorLine = noteItems.length > 0 ? noteItems[Math.min(itemIndex, noteItems.length - 1)].line : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Box_default, { flexDirection: "column", height, children: helpOpen ? Help ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Help, { width, height, editor: selectEditor(process.env) }) : null : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(UpdateAsk, { entry, quit: () => onQuit ? onQuit() : exit() }),
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Box_default, { flexDirection: "column", height, children: helpOpen ? Help ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Help, { width, height, editor: selectEditor(process.env) }) : null : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(UpdateAsk, { entry, quit: () => onQuit ? onQuit() : exit() }),
     starPane,
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
       MainPanes,
       {
         store,
@@ -12819,8 +10642,8 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
         onSaveEdit: (value) => saveInlineSession({ store, session: inlineSession, local: value, onEditorError: setNoticeError, onNotice: setNotice })
       }
     ),
-    notice ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Text, { color: noticeColor(notice), wrap: "truncate-end", children: sanitizeForTerminal(notice.message) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    notice ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Text, { color: noticeColor(notice), wrap: "truncate-end", children: sanitizeForTerminal(notice.message) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
       BottomArea,
       {
         store,
@@ -12853,17 +10676,19 @@ function App({ store, width, height, onQuit, onLogout, runEditor, onForceSync, c
 }
 
 // src/tui/HeaderBar.tsx
-var import_jsx_runtime21 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
 function HeaderBar() {
-  if (use_is_screen_reader_enabled_default()) return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { children: "snote" });
-  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Text, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { ...theme.accent, children: ">_" }),
-    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Text, { bold: true, children: " snote" })
+  if (use_is_screen_reader_enabled_default()) return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { children: "snote" });
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Text, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { ...theme.accent, children: ">_" }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Text, { bold: true, children: " snote" })
   ] });
 }
 
 // src/tui/Root.tsx
-var import_jsx_runtime22 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+setExtraInk({ useStdin: use_stdin_default, useReadGate });
+var loginSlot = lazySlot(() => import("./chunks/Login-SE4QS5W4.js").then((m) => m.Login));
 var keptServer = (server) => server === void 0 || server === "" ? server : identityOf("", server).server;
 var MIN_W = 20;
 var MIN_H = 7;
@@ -12877,22 +10702,23 @@ function smallLines(cols, rows) {
   return out;
 }
 function Root(props) {
-  const [phase, setPhase] = (0, import_react23.useState)("loading");
-  const [store, setStore] = (0, import_react23.useState)(null);
-  const [error, setError] = (0, import_react23.useState)("");
-  const [forced, setForced] = (0, import_react23.useState)(null);
-  const userLogoutRef = (0, import_react23.useRef)(false);
-  const [lockMessage, setLockMessage] = (0, import_react23.useState)(null);
-  const [size, setSize] = (0, import_react23.useState)({
+  const [phase, setPhase] = (0, import_react18.useState)("loading");
+  const [store, setStore] = (0, import_react18.useState)(null);
+  const [error, setError] = (0, import_react18.useState)("");
+  const [forced, setForced] = (0, import_react18.useState)(null);
+  const userLogoutRef = (0, import_react18.useRef)(false);
+  const [lockMessage, setLockMessage] = (0, import_react18.useState)(null);
+  const [size, setSize] = (0, import_react18.useState)({
     width: props.width,
     height: props.height
   });
+  const { mod: LoginView, failed: loginFailed } = useLazyChunk(loginSlot, phase === "login");
   const { stdout } = use_stdout_default();
   const { exit } = use_app_default();
   const tooSmall = size.width < MIN_W || size.height < MIN_H;
-  const roomy = (0, import_react23.useRef)(size);
+  const roomy = (0, import_react18.useRef)(size);
   if (!tooSmall) roomy.current = size;
-  const quitRef = (0, import_react23.useRef)(() => {
+  const quitRef = (0, import_react18.useRef)(() => {
   });
   quitRef.current = props.onQuit ?? exit;
   useReadGate({
@@ -12902,7 +10728,13 @@ function Root(props) {
       if (input === "q" && !isInlineEditOpen()) quitRef.current();
     } : void 0
   });
-  (0, import_react23.useEffect)(() => {
+  use_input_default(
+    (input, key) => {
+      if (input === "q" || key.escape) quitRef.current();
+    },
+    { isActive: phase === "login" && loginFailed }
+  );
+  (0, import_react18.useEffect)(() => {
     const onResize = () => {
       setSize({
         width: stdout.columns ?? props.width,
@@ -12914,7 +10746,7 @@ function Root(props) {
       stdout.off("resize", onResize);
     };
   }, [stdout, props.width, size.height]);
-  (0, import_react23.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     let cancelled = false;
     loadToken(props.dataDir).then((auth2) => {
       if (cancelled) return;
@@ -12952,12 +10784,12 @@ function Root(props) {
       cancelled = true;
     };
   }, [props.dataDir, props.server, props.makeStoreFor]);
-  const handleLogout = (0, import_react23.useCallback)(() => {
+  const handleLogout = (0, import_react18.useCallback)(() => {
     logoutShown(props.dataDir, setError);
     setStore(null);
     setPhase("login");
   }, [props.dataDir]);
-  const onLoggedIn = (0, import_react23.useCallback)(
+  const onLoggedIn = (0, import_react18.useCallback)(
     async (auth2) => {
       try {
         await saveToken(props.dataDir, { ...auth2, server: keptServer(props.server) });
@@ -12996,14 +10828,14 @@ function Root(props) {
   );
   let screen;
   if (phase === "loading") {
-    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: "Loading..." }),
-      lockMessage ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { ...theme.error, children: sanitizeForTerminal(lockMessage) }) : null
+    screen = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "column", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: "Loading..." }),
+      lockMessage ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.error, children: sanitizeForTerminal(lockMessage) }) : null
     ] });
   } else if (phase === "login") {
-    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
-        Login,
+    screen = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "column", children: [
+      LoginView ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        LoginView,
         {
           width: roomy.current.width,
           height: roomy.current.height,
@@ -13012,18 +10844,18 @@ function Root(props) {
           passwordLogin: props.passwordLogin,
           onLoggedIn
         }
-      ),
-      error ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Text, { ...theme.error, children: [
+      ) : loginFailed ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { ...theme.error, children: "Could not load login screen. Press q or Esc to quit." }) : null,
+      error ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Text, { ...theme.error, children: [
         "Error: ",
         sanitizeForTerminal(error)
       ] }) : null,
-      forced ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: forced }) : null
+      forced ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: forced }) : null
     ] });
   } else {
     const header = roomy.current.height >= 8;
-    screen = /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
-      header ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(HeaderBar, {}) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+    screen = /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "column", children: [
+      header ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(HeaderBar, {}) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
         App,
         {
           store,
@@ -13040,27 +10872,27 @@ function Root(props) {
       )
     ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(Box_default, { flexDirection: "column", children: [
-    tooSmall ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Box_default, { flexDirection: "column", children: smallLines(size.width, size.height).map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Text, { children: l }, i)) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Box_default, { display: tooSmall ? "none" : "flex", flexDirection: "column", children: screen })
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Box_default, { flexDirection: "column", children: [
+    tooSmall ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { flexDirection: "column", children: smallLines(size.width, size.height).map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Text, { children: l }, i)) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Box_default, { display: tooSmall ? "none" : "flex", flexDirection: "column", children: screen })
   ] });
 }
 
 // src/core/quit-target.ts
 function quitTarget() {
-  let current2;
+  let current;
   return {
-    current: () => current2,
+    current: () => current,
     track(onLogout) {
       let mine;
       return {
         onLogout: () => {
-          if (mine !== void 0 && current2 === mine) current2 = void 0;
+          if (mine !== void 0 && current === mine) current = void 0;
           onLogout();
         },
         bind: (store) => {
           mine = store;
-          current2 = store;
+          current = store;
         }
       };
     }
@@ -13079,7 +10911,7 @@ function buildStore(opts, auth2, onLogout, h = {}) {
   let ownEchoes, startSaving, stopUnsynced, stopStatus, stopNewRequests, stopUpdateAsks, stopDrafts;
   h.stopSaving = (failed) => {
     saving = false;
-    const saved = startSaving?.();
+    const saved = startSaving?.(failed);
     stopUnsynced?.();
     ownEchoes?.stop();
     stopStatus?.(failed);
@@ -13128,12 +10960,23 @@ function buildStore(opts, auth2, onLogout, h = {}) {
   setDraftsDir(path8.join(opts.dataDir, "drafts"));
   stopDrafts = () => setDraftsDir(null);
   setTimeout(() => {
-    const tooLarge = [];
-    const report = { changed: 0 };
-    const notice = saving && recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
-    if (notice) startNotice("drafts", notice);
+    if (!saving) return;
+    const dir = draftsDir();
+    if (!fs7.existsSync(dir)) return;
+    void import("./chunks/editor-drafts-C5QFFEVC.js").then(({ recoverDrafts, recoveryNotice }) => {
+      if (!saving) return;
+      const tooLarge = [];
+      const report = { changed: 0 };
+      const notice = recoveryNotice(recoverDrafts(store, dir, tooLarge, report), tooLarge, report.changed);
+      if (notice) startNotice("drafts", notice);
+    });
   }, 0);
-  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === void 0 && fs8.existsSync(path8.join(opts.dataDir, "state.json")));
+  const unsyncedTracker = trackUnsynced(
+    store,
+    opts.dataDir,
+    loadedState === void 0 && fs7.existsSync(path8.join(opts.dataDir, "state.json")),
+    () => noteGhosts?.flushPending()
+  );
   if (loadedState === void 0) {
     try {
       secureRename(path8.join(opts.dataDir, "state.json"), path8.join(opts.dataDir, "state.json.corrupt"));
@@ -13207,16 +11050,26 @@ function accountStore(opts, auth2, onLogout) {
 }
 function stateDir() {
   const xdg = process.env.XDG_STATE_HOME;
-  return xdg ? path8.join(xdg, "snote") : path8.join(os2.homedir(), ".local", "state", "snote");
+  return xdg ? path8.join(xdg, "snote") : path8.join(os.homedir(), ".local", "state", "snote");
 }
-async function writeReport(log, dataDir) {
+async function writeReport(log, dataDir, logPublic = false, description, ask) {
   const dir = stateDir();
+  const pub = logPublic ? await import("./chunks/public-log-XRYLMTZO.js") : void 0;
   let bundle;
   try {
-    const crashes = fs8.readdirSync(dir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
-    if (crashes.length > 0) {
-      const raw = fs8.readFileSync(path8.join(dir, crashes.at(-1)), "utf8");
-      bundle = storedCrashBundle(JSON.parse(raw), os2.homedir());
+    const cleanDir = path8.resolve(dir);
+    if (!isSymlinkFolder(cleanDir)) {
+      const crashes = fs7.readdirSync(cleanDir).filter((f) => f.startsWith("crash-") && f.endsWith(".json")).sort();
+      if (crashes.length > 0) {
+        const crashFile = path8.join(cleanDir, crashes.at(-1));
+        if (fs7.lstatSync(crashFile).isFile()) {
+          const raw = fs7.readFileSync(crashFile, "utf8");
+          const parsedCrash = JSON.parse(raw);
+          const { storedCrashBundle } = await import("./chunks/crash-bundle-SQVESHEA.js");
+          const cand = storedCrashBundle(parsedCrash, os.homedir());
+          if (!pub || pub.shouldUseCrashBundle(crashFile, parsedCrash, cand, cleanDir, description)) bundle = cand;
+        }
+      }
     }
   } catch (err) {
     if (err.code !== "ENOENT") {
@@ -13229,6 +11082,7 @@ async function writeReport(log, dataDir) {
       const saved = await loadToken(dataDir);
       const stateFolder = saved ? resolveAccountDir(dataDir, saved.email, saved.server) : dataDir;
       const store = makeStore({ preloadedState: loadState(stateFolder), stubClient: {} });
+      const { sessionSnapshot } = await import("./chunks/crash-ring-B5EOI2MA.js");
       const session = sessionSnapshot(store.getState(), getKeyLog(), {
         columns: process.stdout.columns ?? 80,
         rows: process.stdout.rows ?? 24,
@@ -13255,19 +11109,32 @@ async function writeReport(log, dataDir) {
   log(
     'Hand this file to your coding agent and say: "reproduce and fix this". It knows what to do (.claude/skills/snote-fix).'
   );
+  if (pub) await pub.logPublicReport(bundle, { version: VERSION, stateDir: dir, dataDir, description, log, ask });
   return 0;
 }
 async function main(argv, io) {
   const rawLog = io?.log ?? console.log;
   const log = (text) => rawLog(sanitizeForTerminal(text));
-  if (argv[0] === "--verify-release") return (await import("./chunks/release-check-cli-3P2E7E3Z.js")).releaseCheck(argv.slice(1), VERSION, process.argv[1], log);
-  const reportOnly = argv.includes("--report");
+  if (argv[0] === "--verify-release") return (await import("./chunks/release-check-cli-N6KSZN57.js")).releaseCheck(argv.slice(1), VERSION, process.argv[1], log);
+  if (argv[0] === "--update") return (await import("./chunks/update-advice-KGBLL2B6.js")).updateCommand(VERSION, log);
+  const logPublic = argv.includes("--log-report") || argv.includes("--report") && argv.includes("--log");
+  if (argv.includes("--agent") && (argv.includes("--log") || argv.includes("--log-report"))) {
+    log("Cannot combine --agent with --log / --log-report");
+    return 2;
+  }
+  const reportOnly = argv.includes("--report") || logPublic;
+  const reportAgent = argv.includes("--report") && argv.includes("--agent");
+  const descIdx = logPublic ? argv.indexOf("--description") : -1;
+  const reportDesc = descIdx >= 0 && descIdx + 1 < argv.length ? argv[descIdx + 1] : void 0;
   const { args: argsWithoutReport, notifyNew, askUpdate } = splitNotifyFlag(
-    argv.filter((a) => a !== "--report")
+    argv.filter(
+      (a, i) => a !== "--report" && a !== "--log-report" && !(reportAgent && a === "--agent") && !(logPublic && a === "--log") && !(descIdx >= 0 && (i === descIdx || i === descIdx + 1))
+    )
   );
   const { args: argsWithoutNew, startNew } = splitNewFlag(argsWithoutReport);
   const { args, on: screenReader } = screenReaderMode(argsWithoutNew, process.env);
-  const { args: cliArgs, noStarPrompt } = starPromptFlag(args);
+  const { args: argsWithoutStar, noStarPrompt } = starPromptFlag(args);
+  const { args: cliArgs, suggest } = splitSuggestFlag(argsWithoutStar);
   if (argv.includes("--version") || argv.includes("-v")) {
     log(`snote ${VERSION}`);
     return 0;
@@ -13277,18 +11144,36 @@ async function main(argv, io) {
     o = parseCli(cliArgs);
   } catch (e) {
     log(`error: ${e.message}`);
-    log(USAGE);
+    log((await import("./chunks/usage-BO5AVDPW.js")).USAGE);
     return 2;
   }
   if (reportOnly) {
-    return writeReport(log, o.dataDir ?? defaultDataDir());
+    const dir = o.dataDir ?? defaultDataDir();
+    if (reportAgent) {
+      const loadLive = async () => {
+        const saved2 = await loadToken(dir);
+        return makeStore({ preloadedState: loadState(saved2 ? resolveAccountDir(dir, saved2.email, saved2.server) : dir), stubClient: {} }).getState();
+      };
+      return (await import("./chunks/report-agent-HXWWA6PG.js")).runReportAgentCli(log, loadLive, io?.confirm, getKeyLog());
+    }
+    return writeReport(log, dir, logPublic, reportDesc, io?.ask);
+  }
+  if (suggest) {
+    const r = await (await import("./chunks/public-suggest-4LMPZENN.js")).runPublicSuggest({
+      stateDir: stateDir(),
+      dataDir: o.dataDir ?? defaultDataDir(),
+      version: VERSION,
+      log,
+      ask: io?.ask
+    });
+    return r.ok ? 0 : 1;
   }
   const dataDir = o.dataDir ?? defaultDataDir();
   setDataRoot(dataDir);
   setShownVersion(VERSION);
   const appId = o.appId ?? APP_ID;
   if (o.help) {
-    log(USAGE);
+    log((await import("./chunks/usage-BO5AVDPW.js")).USAGE);
     return 0;
   }
   if ([dataDir, statusDir(process.env)].some(isSymlinkFolder)) {
@@ -13302,6 +11187,7 @@ async function main(argv, io) {
     return 2;
   }
   if (o.check) {
+    const { envReport, installLines } = await import("./chunks/env-check-QOH36G7J.js");
     log(
       checkReport({
         editor: process.env.EDITOR ?? "nvim",
@@ -13315,7 +11201,7 @@ async function main(argv, io) {
     return 0;
   }
   if (o.logout) {
-    await logout2(dataDir);
+    await logout(dataDir);
     removeStatusFile(statusDir(process.env));
     log("logged out");
     return 0;
@@ -13338,7 +11224,7 @@ async function main(argv, io) {
     const tracked = quit.track(onLogout);
     const dir = statusDir(process.env);
     const built = accountStore(
-      { dataDir, appId, server: o.server, statusDir: fs8.existsSync(dir) ? dir : void 0 },
+      { dataDir, appId, server: o.server, statusDir: fs7.existsSync(dir) ? dir : void 0 },
       auth2,
       tracked.onLogout
     );
@@ -13347,23 +11233,23 @@ async function main(argv, io) {
     tracked.bind(built.store);
     if (process.env.SNOTE_UPDATE_CHECK !== "disabled") {
       void (async () => {
-        const { updateCheckEnabled } = await import("./chunks/update-check-YXBDOWZ7.js");
+        const { updateCheckEnabled } = await import("./chunks/update-check-TFRNAGBU.js");
         if (!updateCheckEnabled(process.env)) return;
-        const { canOfferUpdate, homepageGuard, runningInstallKind, updateChecksFor, updateStateDir } = await import("./chunks/install-kind-6O3D7BUB.js");
+        const { canOfferUpdate, homepageGuard, runningInstallKind, updateChecksFor, updateStateDir } = await import("./chunks/install-kind-S4Y25WJ3.js");
         if (!updateChecksFor(runningInstallKind())) return;
         if (canOfferUpdate(runningInstallKind())) allowUpdateOffer(runningInstallKind());
-        const { runUpdateChecks } = await import("./chunks/update-run-DF7FQJ5J.js");
-        const { startUpdateWatch } = await import("./chunks/update-watch-LG5EDT4G.js");
+        const { runUpdateChecks } = await import("./chunks/update-run-WK6HBZF3.js");
+        const { startUpdateWatch } = await import("./chunks/update-watch-WYWBMXEB.js");
         const kind = runningInstallKind();
         const stateDir2 = updateStateDir(kind, statusDir(process.env), dataDir);
-        void runUpdateChecks({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, offPlugin: kind !== "plugin", run: homepageGuard() }).catch(() => {
+        void runUpdateChecks({ version: VERSION, home: os.homedir(), env: process.env, stateDir: stateDir2, offPlugin: kind !== "plugin", run: homepageGuard() }).catch(() => {
         });
-        if (kind === "direct") return (await import("./chunks/direct-download-GL32CNZK.js")).startDirectWatch(dataDir, os2.homedir(), startUpdateWatch);
-        startUpdateWatch({ version: VERSION, home: os2.homedir(), env: process.env, stateDir: stateDir2, run: homepageGuard() });
+        if (kind === "direct" || kind === "binary") return (await import("./chunks/direct-download-3EKN37O4.js")).startDirectWatch(dataDir, os.homedir(), startUpdateWatch);
+        startUpdateWatch({ version: VERSION, home: os.homedir(), env: process.env, stateDir: stateDir2, run: homepageGuard() });
       })().catch(() => {
       });
     }
-    if (!noStarPrompt && process.env.SNOTE_STAR_PROMPT !== "off" && process.env.SNOTE_STAR_PROMPT !== "0") void import("./chunks/star-prompt-O3XNHLE5.js").then((m) => m.armStar(dataDir)).catch(() => {
+    if (!noStarPrompt && process.env.SNOTE_STAR_PROMPT !== "off" && process.env.SNOTE_STAR_PROMPT !== "0") void import("./chunks/star-prompt-KII4RE22.js").then((m) => m.armStar(dataDir)).catch(() => {
     });
     return built.store;
   };
@@ -13372,7 +11258,7 @@ async function main(argv, io) {
   guardOutputStream(process.stdout);
   guardOutputStream(process.stderr, { plain: true });
   const { waitUntilExit, unmount, clear } = render_default(
-    import_react24.default.createElement(Root, {
+    import_react19.default.createElement(Root, {
       dataDir,
       server: o.server,
       width: process.stdout.columns ?? 80,
@@ -13401,105 +11287,133 @@ async function main(argv, io) {
     // output guard filters that path too. Ink's own exit on Ctrl+C
     // is off; Root quits on Ctrl+C through the read gate, only when Ctrl+C is
     // a read of its own.
-    { isScreenReaderEnabled: screenReader, exitOnCtrlC: false }
+    { isScreenReaderEnabled: screenReader, exitOnCtrlC: false, interactive: process.stdout.isTTY === true }
   );
   const stopSignalFlush = flushOnSignal(process, () => unmount(), () => stopSaving());
   let crashed;
   const crash = (err) => {
     if (crashed) return crashed;
-    if (locked) {
-      if (isLockError(err)) return Promise.resolve(1);
-    }
-    const report = crashReport(err, {
-      version: "0.0.1",
-      columns: process.stdout.columns ?? 80,
-      rows: process.stdout.rows ?? 24,
-      when: /* @__PURE__ */ new Date(),
-      home: os2.homedir()
-    });
-    const dir = stateDir();
-    const file = path8.join(
-      dir,
-      `crash-${report.record.when.replaceAll(":", "-")}.json`
-    );
-    let session;
-    try {
-      if (lastStore) {
-        session = sessionSnapshot(lastStore.getState(), getKeyLog(), {
+    crashed = (async () => {
+      if (locked) {
+        try {
+          const { isLockError } = await import("./chunks/crash-redact-U5DVBG73.js");
+          if (isLockError(err)) return 1;
+        } catch {
+          try {
+            const m = err instanceof Error ? err.message : String(err);
+            if (typeof m === "string" && m.includes("holds the instance lock")) return 1;
+          } catch {
+          }
+        }
+      }
+      let outMessage;
+      let pathText = "could not be saved";
+      try {
+        const [{ crashReport }, { sessionSnapshot }] = await Promise.all([
+          import("./chunks/crash-report-WCZSKT5N.js"),
+          import("./chunks/crash-ring-B5EOI2MA.js")
+        ]);
+        const report2 = crashReport(err, {
+          version: "0.0.1",
           columns: process.stdout.columns ?? 80,
           rows: process.stdout.rows ?? 24,
-          version: "0.0.1"
+          when: /* @__PURE__ */ new Date(),
+          home: os.homedir()
         });
-      } else {
-        session = {
-          version: "0.0.1",
-          terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
-          noteCount: 0,
-          noteLengths: [],
-          tagCount: 0,
-          collectionType: "all",
-          keys: getKeyLog()
-        };
+        outMessage = report2.message;
+        const dir = stateDir();
+        const file = path8.join(
+          dir,
+          `crash-${report2.record.when.replaceAll(":", "-")}.json`
+        );
+        let session;
+        try {
+          if (lastStore) {
+            session = sessionSnapshot(lastStore.getState(), getKeyLog(), {
+              columns: process.stdout.columns ?? 80,
+              rows: process.stdout.rows ?? 24,
+              version: "0.0.1"
+            });
+          } else {
+            session = {
+              version: "0.0.1",
+              terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
+              noteCount: 0,
+              noteLengths: [],
+              tagCount: 0,
+              collectionType: "all",
+              keys: getKeyLog()
+            };
+          }
+        } catch {
+          session = {
+            version: "0.0.1",
+            terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
+            noteCount: 0,
+            noteLengths: [],
+            tagCount: 0,
+            collectionType: "all",
+            keys: []
+          };
+        }
+        try {
+          secureMkdir(dir);
+          secureWriteFileSync(file, JSON.stringify({ ...report2.record, session: { ...session, keysMasked: true } }, null, 2));
+          pathText = file;
+        } catch {
+          pathText = "could not be saved";
+        }
+      } catch {
+        outMessage = "snote hit a bug and stopped.\nNo crash report could be written.";
+        pathText = "could not be saved";
       }
-    } catch {
-      session = {
-        version: "0.0.1",
-        terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
-        noteCount: 0,
-        noteLengths: [],
-        tagCount: 0,
-        collectionType: "all",
-        keys: []
-      };
-    }
-    let pathText;
-    try {
-      secureMkdir(dir);
-      secureWriteFileSync(file, JSON.stringify({ ...report.record, session: { ...session, keysMasked: true } }, null, 2));
-      pathText = file;
-    } catch {
-      pathText = "could not be saved";
-    }
-    try {
-      unmount();
-    } catch {
-    }
-    try {
-      clear();
-    } catch {
-    }
-    process.stderr.write(report.message.replace("{path}", pathText) + "\n");
-    try {
-      fs8.fsyncSync(1);
-    } catch {
-    }
-    process.exit(1);
+      const report = { message: outMessage };
+      try {
+        unmount();
+      } catch {
+      }
+      try {
+        clear();
+      } catch {
+      }
+      try {
+        process.stderr.write(report.message.replace("{path}", pathText) + "\n");
+      } catch {
+      }
+      try {
+        fs7.fsyncSync(1);
+      } catch {
+      }
+      process.exit(1);
+      return 1;
+    })();
+    return crashed;
   };
   const onUncaught = (err) => {
     process.exitCode = 1;
-    void crash(err);
+    void crash(err).catch(() => 1);
   };
   const onRejection = (reason) => {
     process.exitCode = 1;
-    void crash(reason);
+    void crash(reason).catch(() => 1);
   };
   process.on("uncaughtException", onUncaught);
   process.on("unhandledRejection", onRejection);
   const win = globalThis;
   if (win.window && typeof win.window.addEventListener === "function") {
     const g = globalThis;
-    const listeners2 = /* @__PURE__ */ new Map();
+    const listeners = /* @__PURE__ */ new Map();
     g.addEventListener ??= (type, l) => {
-      let set2 = listeners2.get(type);
+      let set2 = listeners.get(type);
       if (!set2) {
         set2 = /* @__PURE__ */ new Set();
-        listeners2.set(type, set2);
+        listeners.set(type, set2);
       }
       set2.add(l);
     };
     g.dispatchEvent ??= (e) => {
       const type = e.type ?? "error";
-      for (const l of listeners2.get(type) ?? []) l(e);
+      for (const l of listeners.get(type) ?? []) l(e);
       return e.defaultPrevented !== true;
     };
     win.window.error ??= class ErrorEvent {
@@ -13535,21 +11449,22 @@ async function main(argv, io) {
   const quitStore = quit.current();
   if (quitStore && !locked && !crashed) {
     try {
-      (await import("./chunks/editor-write-watch-7EGQOFVS.js")).settleDraftWrites();
+      (await import("./chunks/editor-write-watch-JFLZZCRT.js")).settleDraftWrites();
     } catch {
     }
     try {
-      const { sendBeforeQuit, unsentLine } = await import("./chunks/quit-send-JTY42C5K.js");
+      const { sendBeforeQuit, unsentLine } = await import("./chunks/quit-send-LTJAX74R.js");
       await sendBeforeQuit(quitStore);
       const unsent2 = unsentCount(quitStore);
       if (unsent2 > 0) log(unsentLine(unsent2));
     } catch {
     }
     try {
-      (await import("./chunks/editor-write-watch-7EGQOFVS.js")).settleDraftWrites();
+      (await import("./chunks/editor-write-watch-JFLZZCRT.js")).settleDraftWrites();
     } catch {
     }
   }
+  flushGhostStores(quitStore);
   endSyncClient(quitStore);
   endGhostWrites();
   stopSignalFlush();
@@ -13557,10 +11472,11 @@ async function main(argv, io) {
   if (locked) return 1;
   const handOff2 = handOffRequested();
   if (handOff2 === null) return 0;
-  const started = await (await import("./chunks/update-handoff-MBIVFQGE.js")).startHandOff({ kind: handOff2, saved, log });
+  const started = await (await import("./chunks/update-handoff-WNR7UEGR.js")).startHandOff({ kind: handOff2, saved, log });
   if (started.line !== "") log(started.line);
   return started.code;
 }
 
 // src/cli/index.ts
-(process.argv[2] === "--focus-or-launch" ? import("./chunks/focus-or-launch-MWLW3HI7.js").then(({ focusOrLaunch, focusOrLaunchRequest }) => focusOrLaunch(focusOrLaunchRequest(process.argv.slice(2)) ?? "usage")) : main(process.argv.slice(2))).then((code) => process.exit(code));
+(process.argv[2] === "--focus-or-launch" ? import("./chunks/focus-or-launch-JNFWPA2F.js").then(({ focusOrLaunch, focusOrLaunchRequest }) => focusOrLaunch(focusOrLaunchRequest(process.argv.slice(2)) ?? "usage", void 0, () => main(["--notify-new"], { log: () => {
+} }).then((c) => c === 0, () => false))) : main(process.argv.slice(2))).then((code) => process.exit(code));

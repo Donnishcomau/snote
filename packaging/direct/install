@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# snote direct installer (issues #60, #339, #340; proof: test/packaging/direct-install.test.ts). Installs snote from the newest GitHub
-# release under your home folder. It ships as the release asset snote-install: download it to a file, then run it with bash.
+# snote direct installer (issues #60, #339, #340, #1085; proof: test/packaging/direct-install.test.ts). Installs the snote program
+# for this machine from the newest GitHub release under your home folder. It ships as the release asset snote-install: download it to
+# a file, then run it with bash. Linux x86_64 only: any other system or processor is refused before anything is downloaded.
 # It writes only ~/.local/share/snote-app, ~/.local/bin/snote and the launcher entry ~/.local/share/applications/snote.desktop with its
 # two icons under ~/.local/share/icons/hicolor, needs no administrator rights, and never touches ~/.local/share/snote
-# (your notes). It downloads ASSETS.SHA256SUMS, then the tarball that list names, and installs only when the tarball's SHA-256 equals the
-# one on its line. That catches a broken or cut-off download; it does not catch a tampered release, because it does not check a signature
-# (the installer never checks the signature). To remove snote: delete ~/.local/bin/snote, ~/.local/share/snote-app, the entry and the icons.
+# (your notes). #1085: it downloads PROGRAMS.SHA256SUMS and its signature, checks the signature with the snote release keys written
+# below (ssh-keygen -Y verify, the keys of packaging/release/allowed_signers), reads the list strictly, then downloads the linux-x64
+# program tarball (.tar.xz) that list names and installs only when its SHA-256 equals the one on its line. Node is not needed.
+# To remove snote: delete ~/.local/bin/snote, ~/.local/share/snote-app, the entry and the icons.
 # #30 L5c (#340 #342): shipped in the build as update-helper, run by snote as `update-helper --from-stdin` after a confirmed update.
 # Then it downloads nothing and reads no SNOTE_INSTALL_BASE: stdin is a pipe carrying one header line `<sha256> <version>` and
-# then the release tarball snote has verified with its signature; the helper hashes the file it wrote, before and after
+# then the program tarball snote has verified with its signature; the helper hashes the file it wrote, before and after
 # unpacking, against that header, and runs the same steps 3 to 5 as a download (proof: test/packaging/direct-update-helper.test.ts).
 set -euo pipefail
 umask 077
@@ -44,12 +46,35 @@ if [ "$base" != "$BASE_DEFAULT" ]; then
 fi
 if [ -n "$seam_host" ]; then proto_args=(--proto '=http' --proto-redir '=http'); else proto_args=(--proto '=https' --proto-redir '=https'); fi
 MAX_SUMS=4096
+# The 0.2.x caps: scripts/release-asset.sh reads these three lines for the Node bridge tarball, which every 0.2.x installer must
+# accept; they are never raised (#434 decision note e). This installer no longer installs that tarball.
 MAX_TARBALL=8388608
 MAX_UNPACKED=67108864
 MAX_ENTRIES=2000
+# #1085 (#434 size decision): the program caps, 1.5 times the largest program built (64 MiB download, 160 MiB unpacked, 64 entries).
+# The unpacked stream is cut off at the unpacked cap plus tar's own bytes (at most 1 KiB of header and padding per entry and the
+# 10 KiB end) before any listing, so a crafted .tar.xz cannot fill the disk (proof: test/packaging/direct-install.test.ts).
+MAX_PROGRAM_TARBALL=67108864
+MAX_PROGRAM_UNPACKED=167772160
+MAX_PROGRAM_ENTRIES=64
+MAX_PROGRAM_STREAM=$((MAX_PROGRAM_UNPACKED + MAX_PROGRAM_ENTRIES * 1024 + 10240))
 # The start check's time bound in seconds; the test seam accepts 1 to 9 or 0.1 to 0.9 only (the plugin setup's SNOTE_SETUP_PROBE_SECS shape).
 start_secs=10
 case "${SNOTE_INSTALL_START_SECS:-}" in [1-9]|0.[1-9]) start_secs=$SNOTE_INSTALL_START_SECS ;; esac
+# The unpack's time bound in seconds (xz into the capped stream file); no seam.
+unpack_secs=120
+
+# --- the program for this machine: Linux x86_64 only, refused before anything is read or downloaded (proof: test/packaging/direct-install.test.ts)
+os="$(uname -s 2>/dev/null)" || os=""
+cpu="$(uname -m 2>/dev/null)" || cpu=""
+case "$os/$cpu" in
+  Linux/x86_64) target=linux-x64 ;;
+  Darwin/arm64) fail "this installer is for Linux x86_64. On a Mac, run: brew install donnishcomau/snote/snote" ;;
+  Darwin/*) fail "snote has no program for Intel Macs, only for Apple silicon and Linux x86_64; nothing was installed" ;;
+  *) shown_os="$(printf '%s' "${os:0:32}" | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-' '_')"
+     shown_cpu="$(printf '%s' "${cpu:0:32}" | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-' '_')"
+     fail "snote has no program for $shown_os $shown_cpu, only for Linux x86_64 and Apple silicon Macs; nothing was installed" ;;
+esac
 
 # --- refuse before changing anything: another tool's shim (the plugin's), or a symlink where we write (proof: test/packaging/direct-install.test.ts)
 if [ -L "$shim" ] || { [ -e "$shim" ] && { [ ! -f "$shim" ] || ! grep -qxF -- "$shim_marker" "$shim"; }; }; then
@@ -66,7 +91,9 @@ done
 chmod 700 "$app_root"
 [ ! -L "$run_lock" ] || fail "$run_lock is a symlink; refusing to use it"
 for t in tar flock sha256sum mktemp cmp head; do command -v "$t" >/dev/null 2>&1 || fail "$t is needed and was not found"; done
+command -v xz >/dev/null 2>&1 || fail "xz is needed to check and unpack the download and was not found; nothing was installed"
 [ "$from_stdin" = 1 ] || command -v curl >/dev/null 2>&1 || fail "curl is needed and was not found"
+[ "$from_stdin" = 1 ] || [ -x /usr/bin/ssh-keygen ] || fail "ssh-keygen is needed to check and unpack the download and was not found; nothing was installed"
 : >> "$run_lock"
 exec 9>> "$run_lock"
 
@@ -81,10 +108,11 @@ bwd=""
 shim_tmp=""
 entry_tmp=""
 # Every way out also kills the start check's process group and its watchdog (bpid, bwd: set while bounded runs), so an interrupt
-# during the check leaves no build running (proof: test/packaging/direct-install.test.ts).
+# during the check leaves no build running, and waits for the killed build so it is reaped here, not orphaned (proof: test/packaging/direct-install.test.ts).
 cleanup() {
+  [ "${BASHPID:-$$}" = "$$" ] || return 0
   [ -z "$cpid" ] || kill "$cpid" 2>/dev/null || true
-  [ -z "$bpid" ] || kill -9 -- "-$bpid" 2>/dev/null || true
+  [ -z "$bpid" ] || { kill -9 -- "-$bpid" 2>/dev/null || true; wait "$bpid" 2>/dev/null || true; }
   [ -z "$bwd" ] || kill "$bwd" 2>/dev/null || true
   rm -rf -- "$work"; [ -z "$shim_tmp" ] || rm -f -- "$shim_tmp"; [ -z "$entry_tmp" ] || rm -f -- "$entry_tmp"
 }
@@ -94,18 +122,18 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 
 if [ "$from_stdin" = 1 ]; then
-  # --- 0. the update from snote: read ALL of stdin first (a header of at most 128 characters, then at most 8 MiB, one more
+  # --- 0. the update from snote: read ALL of stdin first (a header of at most 128 characters, then at most 64 MiB, one more
   # refuses), into a file created exclusively in the scratch folder, and only then wait for snote's exit to free the run lock
   # (proof: test/packaging/direct-update-helper.test.ts).
   IFS= read -r -n 128 header || fail "the update from snote has no header line; nothing was installed"
   [[ $header =~ ^([0123456789abcdef]{64})\ ([0123456789]{1,6}(\.[0123456789]{1,6}){2,3})$ ]] || fail "the update from snote has a bad header line; nothing was installed"
-  want_hash="${BASH_REMATCH[1]}"; ver="${BASH_REMATCH[2]}"; tarball="snote-$ver.tar.gz"
-  ( set -C; head -c "$((MAX_TARBALL + 1))" > "$work/$tarball" ) || fail "the update from snote could not be written; nothing was installed"
+  want_hash="${BASH_REMATCH[1]}"; ver="${BASH_REMATCH[2]}"; tarball="snote-$ver-$target.tar.xz"
+  ( set -C; head -c "$((MAX_PROGRAM_TARBALL + 1))" > "$work/$tarball" ) || fail "the update from snote could not be written; nothing was installed"
   flock -x -w 10 9 || fail "snote is still running: quit it and press U again"
   # a sweep runs only under the run lock, so a file still here now stays until this run ends
   [ -f "$work/$tarball" ] || fail "another install run removed the update from snote while waiting; nothing was installed"
   n="$(wc -c < "$work/$tarball")"
-  [ "$n" -gt 0 ] && [ "$n" -le "$MAX_TARBALL" ] || fail "the update from snote is empty or too large; nothing was installed"
+  [ "$n" -gt 0 ] && [ "$n" -le "$MAX_PROGRAM_TARBALL" ] || fail "the update from snote is empty or too large; nothing was installed"
 else
   flock -n -x 9 || fail "snote is running: quit it and run the installer again"
 fi
@@ -141,57 +169,127 @@ fetch() {
   [ -f "$out" ] && [ "$(wc -c < "$out")" -le "$max" ] || fail "download failed"
 }
 
-# --- 1. the checksum list: strict form, exactly three LF lines (a download only; --from-stdin has the header of step 0) --------
+# --- 1. the signed programs list: the signature first, then the strict form, exactly five LF lines (a download only; --from-stdin has
+# the header of step 0, from a list snote checked itself). The keys are written fresh into the scratch folder from the lines below,
+# never read from the download or from HOME (proof: test/packaging/direct-install.test.ts).
 if [ "$from_stdin" = 0 ]; then
-fetch "$base/latest/download/ASSETS.SHA256SUMS" "$work/sums" "$MAX_SUMS"
+fetch "$base/latest/download/PROGRAMS.SHA256SUMS" "$work/sums" "$MAX_SUMS"
+fetch "$base/latest/download/PROGRAMS.SHA256SUMS.sig" "$work/sums.sig" "$MAX_SUMS"
+( set -C; cat > "$work/keys" ) <<'KEYS' || fail "the release keys could not be written; nothing was installed"
+snote-release namespaces="snote-release" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIIAEK11WBb5RlydufqIWvbvW2KsJvFa97HE/09BlkuJGAAAAEXNzaDpzbm90ZS1yZWxlYXNl snote-release-main
+snote-release namespaces="snote-release" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAILGd2O/mqNfucFwu+CjKdBCTkKUxBSmw+RLfNwno7hyHAAAAEXNzaDpzbm90ZS1yZWxlYXNl snote-release-backup
+KEYS
+[ "$(grep -c '^snote-release ' "$work/keys")" -ge 2 ] || fail "this installer holds fewer than 2 release keys; nothing was installed"
+/usr/bin/ssh-keygen -Y verify -f "$work/keys" -I snote-release -n snote-release -s "$work/sums.sig" < "$work/sums" > /dev/null 2>&1 \
+  || fail "the signed list of programs could not be verified; nothing was installed"
 sums_bad() { fail "the checksum list is not valid ($1)"; }
 LC_ALL=C tr -d '\0' < "$work/sums" | cmp -s - "$work/sums" || sums_bad "NUL byte"
 [ "$(wc -c < "$work/sums")" -gt 0 ] && [ -z "$(tail -c 1 "$work/sums")" ] || sums_bad "no final newline"
 mapfile -t L < "$work/sums"
-[ "${#L[@]}" -eq 3 ] && [ "$(wc -l < "$work/sums")" -eq 3 ] || sums_bad "not 3 lines"
-[[ ${L[0]} =~ ^snote-assets\ ([0123456789]{1,6}(\.[0123456789]{1,6}){2,3})\ ([0123456789abcdef]{40})$ ]] || sums_bad "line 1"
+[ "${#L[@]}" -eq 5 ] && [ "$(wc -l < "$work/sums")" -eq 5 ] || sums_bad "not 5 lines"
+[[ ${L[0]} =~ ^snote-programs\ ([0123456789]{1,6}(\.[0123456789]{1,6}){2,3})\ ([0123456789abcdef]{40})$ ]] || sums_bad "line 1"
 ver="${BASH_REMATCH[1]}"
-[[ ${L[1]} =~ ^([0123456789abcdef]{64})\ \ ([ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]+)$ ]] || sums_bad "line 2"
-want_hash="${BASH_REMATCH[1]}"; want_name="${BASH_REMATCH[2]}"
-[[ ${L[2]} =~ ^[0123456789abcdef]{64}\ \ snote-install$ ]] || sums_bad "line 3"
-tarball="snote-$ver.tar.gz"
-[ "$want_name" = "$tarball" ] || fail "checksum mismatch: the list names $want_name, not $tarball"
+# lines 2 to 5: `<64 hex>  <name>`, these names in this order (the B5 #1084 form, linux-x64 and darwin-arm64 only (ruling 10), and the .tar.xz names)
+i=1
+for want_name in "snote-$ver-darwin-arm64.tar.xz" "snote-$ver-linux-x64.tar.xz" snote-install PROGRAMS.PROVENANCE; do
+  [[ ${L[i]:0:64} =~ ^[0123456789abcdef]{64}$ ]] && [ "${L[i]:64}" = "  $want_name" ] || sums_bad "line $((i + 1))"
+  i=$((i + 1))
+done
+want_hash="${L[2]:0:64}"
+tarball="snote-$ver-$target.tar.xz"
+fi
+
+# --- 1b. never an older version than the one installed (both ways in; equal is allowed: the 0.3.0 Node bridge takes the 0.3.0 program).
+# An installed VERSION that is missing, unreadable or not plain digits sets no floor, so a broken install can be repaired (proof:
+# test/packaging/direct-install.test.ts).
+ver_lt() {
+  local IFS=. i x y
+  local -a a b
+  read -r -a a <<< "$1"; read -r -a b <<< "$2"
+  for i in 0 1 2 3; do
+    x="${a[i]:-0}"; y="${b[i]:-0}"
+    (( 10#$x < 10#$y )) && return 0
+    (( 10#$x > 10#$y )) && return 1
+  done
+  return 1
+}
+have=""
+if [ -f "$app_dir/VERSION" ] && [ ! -L "$app_dir/VERSION" ] && [ -r "$app_dir/VERSION" ]; then have="$(head -c 64 "$app_dir/VERSION" 2>/dev/null | head -n 1)" || have=""; fi
+if [[ $have =~ ^[0123456789]{1,6}(\.[0123456789]{1,6}){2,3}$ ]] && ver_lt "$ver" "$have"; then
+  fail "the list offers snote $ver, which is older than the $have you have; nothing was changed"
 fi
 
 # --- 2. the tarball, and the exact compare (never sha256sum -c on a remote file) ----------------------------------------------
-[ "$from_stdin" = 1 ] || fetch "$base/download/v$ver/$tarball" "$work/$tarball" "$MAX_TARBALL"
+if [ "$from_stdin" = 0 ]; then
+  echo "Downloading snote $ver for Linux x86_64 from github.com, at most 64 MiB."
+  echo "It needs about 111 MB of disk. An update keeps the previous version too and needs up to about 370 MB free while it runs."
+  fetch "$base/download/v$ver/$tarball" "$work/$tarball" "$MAX_PROGRAM_TARBALL"
+fi
 got_hash="$(sha256sum < "$work/$tarball")"; got_hash="${got_hash%% *}"
 [ "$got_hash" = "$want_hash" ] || fail "checksum mismatch: the download is not the release it should be; nothing was installed"
 
-# --- 3. list before extracting: regular files and folders only, sane names, size and count caps -----------------------------
-tar -tvzf "$work/$tarball" --numeric-owner --quoting-style=escape > "$work/listing" 2> "$work/err" || fail "the download is not a valid archive"
+# bounded SECS CMD...: runs CMD in its own process group with fd 9 (the run lock) closed, and kills the whole group after SECS
+# seconds (the plugin setup's bounded, #484), so a build that hangs, or an unpack that runs on, cannot hold the installer, or the
+# lock, for ever (proof: test/packaging/direct-install.test.ts).
+bounded() {
+  local rc=0 secs="$1"
+  shift
+  trap - EXIT INT TERM HUP
+  set -m
+  "$@" 9>&- & bpid=$!
+  set +m
+  ( sleep "$secs"; kill -9 "$bpid" ) >/dev/null 2>&1 9>&- & bwd=$!
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  wait "$bpid" 2>/dev/null || rc=$?
+  kill -9 -- "-$bpid" 2>/dev/null || :
+  kill "$bwd" 2>/dev/null || true
+  bpid=""; bwd=""
+  return "$rc"
+}
+
+# --- 3. unpack the xz stream into one file of at most MAX_PROGRAM_STREAM bytes (one byte more refuses) within its time bound, then
+# list that plain tar before extracting: regular files only, flat names, size and count caps (proof: test/packaging/direct-install.test.ts)
+unxz_capped() { xz -dc --memlimit-decompress=268435456 < "$work/$tarball" | head -c "$((MAX_PROGRAM_STREAM + 1))" > "$work/program.tar"; }
+rc=0
+bounded "$unpack_secs" unxz_capped 2> "$work/err" || rc=$?
+[ -f "$work/program.tar" ] || fail "the download is not a valid archive"
+[ "$(wc -c < "$work/program.tar")" -le "$MAX_PROGRAM_STREAM" ] || fail "the archive is too large; nothing was installed"
+[ "$rc" = 0 ] || fail "the download is not a valid archive"
+tar -tvf "$work/program.tar" --numeric-owner --quoting-style=escape > "$work/listing" 2> "$work/err" || fail "the download is not a valid archive"
 entries=0; total=0
-entry_re='^([-d])[rwx-]{9} [0123456789]+/[0123456789]+ +([0123456789]+) [0123456789]{4}-[0123456789]{2}-[0123456789]{2} [0123456789]{2}:[0123456789]{2} (.+)$'
+entry_re='^-[rwx-]{9} [0123456789]+/[0123456789]+ +([0123456789]+) [0123456789]{4}-[0123456789]{2}-[0123456789]{2} [0123456789]{2}:[0123456789]{2} (.+)$'
 while IFS= read -r line; do
-  [[ $line =~ $entry_re ]] || fail "the archive holds an entry that is not a plain file or folder; nothing was installed"
-  size="${BASH_REMATCH[2]}"; name="${BASH_REMATCH[3]}"
+  [[ $line =~ $entry_re ]] || fail "the archive holds an entry that is not a plain file; nothing was installed"
+  size="${BASH_REMATCH[1]}"; name="${BASH_REMATCH[2]}"
   [[ $name != *\\* ]] || fail "the archive holds a name with a control character or a backslash; nothing was installed"
   [ "${name#/}" = "$name" ] || fail "the archive holds an absolute path; nothing was installed"
-  case "/$name/" in */../*|*//*) fail "the archive holds a '..' path; nothing was installed" ;; esac
+  case "$name" in */*|.|..) fail "the archive holds a name in a folder; nothing was installed" ;; esac
   entries=$((entries + 1)); total=$((total + size))
-  [ "$entries" -le "$MAX_ENTRIES" ] && [ "$total" -le "$MAX_UNPACKED" ] || fail "the archive is too large; nothing was installed"
+  [ "$entries" -le "$MAX_PROGRAM_ENTRIES" ] && [ "$total" -le "$MAX_PROGRAM_UNPACKED" ] || fail "the archive is too large; nothing was installed"
 done < "$work/listing"
 [ "$entries" -gt 0 ] || fail "the archive is empty; nothing was installed"
 
 # --- 4. extract into the empty stage, then scan it and set modes from a fixed list ---------------------------------------------
 mkdir -m 700 "$work/x"
-tar -xzf "$work/$tarball" -C "$work/x" --no-same-owner --no-same-permissions 2> "$work/err" || fail "the archive could not be unpacked; nothing was installed"
-[ -z "$(find "$work/x" ! -type f ! -type d -print -quit)" ] || fail "the archive holds a link or special file; nothing was installed"
-[ -f "$work/x/cli.js" ] && [ -f "$work/x/VERSION" ] || fail "the archive is not a snote build; nothing was installed"
+tar -xf "$work/program.tar" -C "$work/x" --no-same-owner --no-same-permissions 2> "$work/err" || fail "the archive could not be unpacked; nothing was installed"
+# the plain tar that was listed and unpacked is still the xz stream of the file hashed in step 2 (a change to program.tar, which tar
+# reads, is caught here; a change to the .tar.xz by the hash below; proof: test/packaging/direct-update-helper.test.ts)
+same_stream() { xz -dc --memlimit-decompress=268435456 < "$work/$tarball" | head -c "$((MAX_PROGRAM_STREAM + 1))" | cmp -s - "$work/program.tar"; }
+bounded "$unpack_secs" same_stream 2> "$work/err" || fail "checksum mismatch: the download changed while it was unpacked; nothing was installed"
+[ -z "$(find "$work/x" -mindepth 1 ! -type f -print -quit)" ] || fail "the archive holds a link or special file; nothing was installed"
+[ -f "$work/x/snote" ] && [ -f "$work/x/VERSION" ] || fail "the archive is not a snote build; nothing was installed"
 [ "$(cat "$work/x/VERSION")" = "$ver" ] || fail "the archive holds another version than $ver; nothing was installed"
 # the file unpacked is still the one hashed in step 2 (a change to it while tar read it is caught here, before the swap)
 got_hash="$(sha256sum < "$work/$tarball")"; got_hash="${got_hash%% *}"
 [ "$got_hash" = "$want_hash" ] || fail "checksum mismatch: the download changed while it was unpacked; nothing was installed"
-find "$work/x" -type d -exec chmod 700 {} +
+chmod 700 "$work/x"
 find "$work/x" -type f -exec chmod 600 {} +
-for f in cli.js update-helper; do [ ! -f "$work/x/$f" ] || chmod 700 "$work/x/$f"; done
+for f in snote update-helper; do [ ! -f "$work/x/$f" ] || chmod 700 "$work/x/$f"; done
 
-# --- 5. Node, the shim, the swap, the start check ------------------------------------------------------------------------------
+# --- 5. the shim, the swap, the start check -----------------------------------------------------------------------------------
 # mv_dir SRC DEST: the one way this installer moves a folder or a file into place (scripts/shell-gate.sh R3). DEST must not be a
 # symlink, checked right before the move, and GNU `mv -T` treats DEST as the entry itself, so a symlink that appears after the check
 # makes mv fail instead of moving SRC into the link's target (the plugin setup's rule, #199; proof: test/packaging/direct-install.test.ts).
@@ -200,51 +298,21 @@ mv_dir() {
   mv -T -- "$1" "$2"
 }
 mv_file() { mv_dir "$1" "$2"; }
-# bounded CMD...: runs CMD in its own process group with fd 9 (the run lock) closed, and kills the whole group after $start_secs
-# seconds (the plugin setup's bounded, #484), so a build that hangs cannot hold the installer, or the lock, for ever
-# (proof: test/packaging/direct-install.test.ts).
-bounded() {
-  local rc=0
-  set -m
-  "$@" 9>&- & bpid=$!
-  set +m
-  ( sleep "$start_secs"; kill -9 "$bpid" ) >/dev/null 2>&1 9>&- & bwd=$!
-  wait "$bpid" 2>/dev/null || rc=$?
-  kill -9 -- "-$bpid" 2>/dev/null || :
-  kill "$bwd" 2>/dev/null || true
-  bpid=""; bwd=""
-  return "$rc"
-}
-# The start check (#67): the new build, still in the stage, must print exactly `snote <ver>` on stdout and exit 0, within the bound,
-# with nothing from the caller: env -i, a temp HOME and temp XDG_* folders inside the stage (no token, no notes folder), no update
-# check, no stdin, no fd 9 (the plugin setup's start_check_passes; proof: test/packaging/direct-install.test.ts).
+# The start check (#67): the new program, still in the stage, must print exactly `snote <ver>` on stdout and exit 0, within the bound,
+# with nothing from the caller: env -i (so no BUN_* variable either, #1101), a temp HOME and temp XDG_* folders inside the stage (no
+# token, no notes folder), no update check, no stdin, no fd 9 (the plugin setup's start_check_passes; proof:
+# test/packaging/direct-install.test.ts).
 start_check_passes() {
   local chk="$work/check"
   mkdir -m 700 "$chk" "$chk/home" "$chk/data" "$chk/config" "$chk/state" "$chk/cache"
-  bounded /usr/bin/env -i PATH=/usr/bin:/bin HOME="$chk/home" XDG_DATA_HOME="$chk/data" XDG_CONFIG_HOME="$chk/config" \
-    XDG_STATE_HOME="$chk/state" XDG_CACHE_HOME="$chk/cache" SNOTE_UPDATE_CHECK=off "$node_bin" "$work/x/cli.js" --version \
+  bounded "$start_secs" /usr/bin/env -i PATH=/usr/bin:/bin HOME="$chk/home" XDG_DATA_HOME="$chk/data" XDG_CONFIG_HOME="$chk/config" \
+    XDG_STATE_HOME="$chk/state" XDG_CACHE_HOME="$chk/cache" SNOTE_UPDATE_CHECK=off "$work/x/snote" --version \
     < /dev/null > "$work/start.out" 2>/dev/null || return 1
   printf 'snote %s\n' "$ver" | cmp -s - "$work/start.out"
 }
-find_node() {
-  local c m v
-  for c in "${SNOTE_NODE:-}" /usr/bin/node; do
-    [ -n "$c" ] && [ -f "$c" ] && [ -x "$c" ] || continue
-    v="$(env -u NODE_OPTIONS "$c" --version 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\).*/\1/p' | head -n1)" || true
-    if [ -n "$v" ] && [ "$v" -ge 22 ] 2>/dev/null; then printf '%s\n' "$c"; return 0; fi
-  done
-  if [ -x /usr/bin/mise ]; then
-    m="$(env -i PATH=/usr/bin:/bin HOME="$HOME" /usr/bin/mise which node 2>/dev/null)" || m=""
-    if [ -n "$m" ] && [ -f "$m" ] && [ -x "$m" ]; then
-      v="$(env -u NODE_OPTIONS "$m" --version 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\).*/\1/p' | head -n1)" || true
-      if [ -n "$v" ] && [ "$v" -ge 22 ] 2>/dev/null; then printf '%s\n' "$m"; return 0; fi
-    fi
-  fi
-  return 1
-}
-node_bin="$(find_node)" || fail "snote needs Node 22 or newer (/usr/bin/node or mise); install it and run the installer again"
-
-write_shim() {
+# stage_shim: writes the new shim to a temp file in ~/.local/bin and checks the shim path is not a symlink, before the swap; after
+# the swap only the one rename is left (proof: test/packaging/direct-install.test.ts).
+stage_shim() {
   local tmp q_app q_lock
   shim_tmp="$(mktemp "$bin_dir/.snote-shim.XXXXXX")"
   tmp="$shim_tmp"
@@ -253,37 +321,23 @@ write_shim() {
   cat > "$tmp" <<EOF
 #!/bin/sh
 $shim_marker
-# Resolve Node at run time from a fixed list; never from PATH.
-node=""
-for candidate in "\${SNOTE_NODE:-}" /usr/bin/node; do
-  [ -n "\$candidate" ] || continue
-  if [ -f "\$candidate" ] && [ -x "\$candidate" ]; then
-    major="\$(env -u NODE_OPTIONS "\$candidate" --version 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\).*/\1/p' | head -n1)"
-    if [ -n "\$major" ] && [ "\$major" -ge 22 ] 2>/dev/null; then node="\$candidate"; break; fi
-  fi
-done
-if [ -z "\$node" ] && [ -x /usr/bin/mise ]; then
-  candidate="\$(env -i PATH=/usr/bin:/bin HOME="\$HOME" /usr/bin/mise which node 2>/dev/null)" || candidate=""
-  if [ -n "\$candidate" ] && [ -f "\$candidate" ] && [ -x "\$candidate" ]; then
-    major="\$(env -u NODE_OPTIONS "\$candidate" --version 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\).*/\1/p' | head -n1)"
-    if [ -n "\$major" ] && [ "\$major" -ge 22 ] 2>/dev/null; then node="\$candidate"; fi
-  fi
-fi
-if [ -z "\$node" ]; then
-  echo "snote needs Node 22 or newer (/usr/bin/node or mise)." >&2
-  exit 1
-fi
+# Starts the snote program by its absolute path, never from PATH. Every BUN_* variable is removed first: BUN_OPTIONS can load code
+# before snote and BUN_BE_BUN=1 turns the program into bun itself (#1101; proof: test/packaging/direct-install.test.ts).
+# The names come from /usr/bin/env by its absolute path and a shell loop (no env or sed from PATH; proof: test/packaging/direct-install.test.ts).
+names=\$(/usr/bin/env | { while IFS= read -r l; do case \$l in BUN_*=*) n=\${l%%=*}; case \$n in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) ;; *) printf '%s\n' "\$n" ;; esac ;; esac; done; })
+for v in \$names; do unset "\$v"; done
+unset BUN_OPTIONS BUN_BE_BUN
 run_lock=$q_lock
 # A shared lock for snote's whole life (fd 9 stays open across exec): the installer's exclusive lock fails while snote runs.
 if [ -x /usr/bin/flock ] && [ -f "\$run_lock" ] && [ ! -L "\$run_lock" ] && [ -w "\$run_lock" ]; then
   exec 9>>"\$run_lock" && /usr/bin/flock -s 9
 fi
 run_cli() {
-# Between the installer's two renames there is no app/cli.js: run the kept build.
-if [ ! -f $q_app/cli.js ] && [ -f $q_app.prev/cli.js ]; then
-  exec env -u NODE_OPTIONS "\$node" $q_app.prev/cli.js "\$@"
+# Between the installer's two renames there is no app/snote: run the kept program.
+if [ ! -f $q_app/snote ] && [ -f $q_app.prev/snote ]; then
+  exec $q_app.prev/snote "\$@"
 fi
-exec env -u NODE_OPTIONS "\$node" $q_app/cli.js "\$@"
+exec $q_app/snote "\$@"
 }
 # snote --focus-or-launch only focuses a window or starts a terminal and exits. It runs in a subshell with fd 9 closed, so the
 # terminal it starts gets no copy of the lock, while this shim keeps the shared lock until the launcher has exited, so a swap
@@ -295,8 +349,7 @@ fi
 run_cli "\$@"
 EOF
   chmod 755 "$tmp"
-  mv_file "$tmp" "$shim"
-  shim_tmp=""
+  [ ! -L "$shim" ] || fail "$shim is a symlink; refusing to use it"
 }
 
 # The home changes only after the new build passed its start check in the stage: a failed or interrupted check leaves app, app.prev
@@ -307,13 +360,14 @@ if ! start_check_passes; then
   [ -e "$app_dir" ] && fail "update failed: the new build did not start, so the old one was kept"
   fail "install failed: the new build did not start, so nothing was installed"
 fi
+stage_shim
 trap '' INT TERM HUP
 if [ -e "$app_dir" ]; then
   [ ! -e "$prev_dir" ] || mv_dir "$prev_dir" "$work/old-prev"
   mv_dir "$app_dir" "$prev_dir"
 fi
 mv_dir "$work/x" "$app_dir"
-write_shim
+mv_file "$shim_tmp" "$shim"; shim_tmp=""
 
 # --- 6. launcher entry and icons (#60; proof: test/packaging/direct-launcher-entry.test.ts) ------------------------------------
 # Copies the entry and both icons from the build just installed into ~/.local/share (never XDG_DATA_HOME). A missing source

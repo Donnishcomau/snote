@@ -82,15 +82,17 @@ function simperiumNoHttp() {
   return {
     name: 'simperium-no-http',
     setup(pluginBuild) {
-      pluginBuild.onResolve({ filter: /^\.\/http-request$/ }, (args) =>
+      pluginBuild.onResolve({ filter: /^\.\/(auth|http-request)$/ }, (args) =>
         args.importer.includes(path.join('node_modules', 'simperium', 'lib'))
-          ? { path: 'http-request', namespace: 'simperium-no-http' }
+          ? { path: args.path.slice(2), namespace: 'simperium-no-http' }
           : undefined
       );
-      pluginBuild.onLoad({ filter: /.*/, namespace: 'simperium-no-http' }, () => ({
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'simperium-no-http' }, (args) => ({
         loader: 'js',
         contents:
-          "exports.__esModule = true; exports.default = function () { return Promise.reject(new Error('snote does not ship the simperium http helper')); };",
+          args.path === 'auth'
+            ? "exports.__esModule = true; exports.default = class Auth { authorize() { return Promise.reject(new Error('snote does not ship the simperium http helper')); } };"
+            : "exports.__esModule = true; exports.default = function () { return Promise.reject(new Error('snote does not ship the simperium http helper')); };",
       }));
     },
   };
@@ -108,17 +110,25 @@ function simperiumNoHttp() {
  */
 function lazyIcu() {
   const SEGMENTER_FILTER =
-    /node_modules\/(string-width\/index|wrap-ansi\/index|slice-ansi\/tokenize-ansi|@alcalzone\/ansi-tokenize\/build\/tokenize)\.js$/;
+    /node_modules\/(string-width\/index|wrap-ansi\/index|slice-ansi\/tokenize-ansi|@alcalzone\/ansi-tokenize\/build\/tokenize|react-ink-textarea\/dist\/(?:textUtils|TextArea))\.js$/;
   const YOGA_FILTER = /yoga-wasm-base64-esm\.js$/;
-  // In ASCII text without \r\n every character is its own grapheme, so
-  // { segment: s[i], index: i, input: s } is exactly what Segmenter gives.
+  // Verified 1-cell BMP UI glyphs (\u0020-\u007E, · – — • …, ← ↑ → ↓, Box Drawing \u2500-\u257F)
+  // are standalone single-code-unit graphemes with width 1 when ambiguousIsNarrow !== false.
   const HELPERS = [
-    "const __asciiSegments = (s) => ({ [Symbol.iterator]: function* () { for (let i = 0; i < s.length; i++) yield { segment: s[i], index: i, input: s }; }, containing: (i) => (i >= 0 && i < s.length ? { segment: s[i], index: i, input: s } : undefined) });",
-    "const __isAscii = (s) => /^[\\x00-\\x7f]*$/.test(s) && !s.includes('\\r\\n');",
+    "export const __asciiSegments = (s) => ({ [Symbol.iterator]: function* () { for (let i = 0; i < s.length; i++) yield { segment: s[i], index: i, input: s }; }, containing: (i) => (i >= 0 && i < s.length ? { segment: s[i], index: i, input: s } : undefined) });",
+    "export const __isAscii = (s) => /^[\\x00-\\x7f\\u00B7\\u2013\\u2014\\u2022\\u2026\\u2190-\\u2193\\u2500-\\u257F]*$/.test(s) && !s.includes('\\r\\n');",
   ].join('\n');
   return {
     name: 'lazy-icu',
     setup(pluginBuild) {
+      pluginBuild.onResolve({ filter: /^snote:lazy-icu-helpers$/ }, () => ({
+        path: 'lazy-icu-helpers',
+        namespace: 'snote-lazy-icu',
+      }));
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'snote-lazy-icu' }, () => ({
+        contents: HELPERS,
+        loader: 'js',
+      }));
       pluginBuild.onLoad({ filter: SEGMENTER_FILTER }, (args) => {
         let text = fs.readFileSync(args.path, 'utf8');
         // Only the files that actually build a top-level Segmenter get the
@@ -136,7 +146,11 @@ function lazyIcu() {
           (_m, re) =>
             `let __real_rgi; const rgiEmojiRegex = { test: (s) => (__real_rgi ??= ${re}).test(s) };`
         );
-        return { contents: HELPERS + '\n' + text, loader: 'js' };
+        text = text.replace(
+          'if (/^[\\u0020-\\u007E]*$/.test(string)) {',
+          'if ((ambiguousIsNarrow ? /^[\\u0020-\\u007E\\u00B7\\u2013\\u2014\\u2022\\u2026\\u2190-\\u2193\\u2500-\\u257F]*$/ : /^[\\u0020-\\u007E]*$/).test(string)) {'
+        );
+        return { contents: "import { __asciiSegments, __isAscii } from 'snote:lazy-icu-helpers';\n" + text, loader: 'js' };
       });
       pluginBuild.onLoad({ filter: YOGA_FILTER }, (args) => ({
         contents: fs
@@ -295,6 +309,7 @@ const DEBUG_FOLD = ['websocket'];
  * @returns {import('esbuild').Plugin}
  */
 function debugNodeOnly(fold = DEBUG_FOLD, root = repoRoot) {
+  const chalkSupportsColor = path.join(root, 'node_modules', 'ink', 'node_modules', 'chalk', 'source', 'vendor', 'supports-color', 'index.js');
   return {
     name: 'debug-node-only',
     setup(pluginBuild) {
@@ -306,6 +321,16 @@ function debugNodeOnly(fold = DEBUG_FOLD, root = repoRoot) {
         if (host !== undefined) return { path: path.join(root, 'node_modules', 'debug', 'src', 'node.js') };
         return { path: path.join(path.dirname(own.path), 'node.js') };
       });
+      // Reuse chalk's already-bundled supports-color for debug/src/node.js (drops duplicate supports-color + has-flag).
+      pluginBuild.onResolve({ filter: /^supports-color$/ }, (args) => {
+        if (!args.importer.endsWith(path.join('debug', 'src', 'node.js')) || !fs.existsSync(chalkSupportsColor)) return undefined;
+        return { path: 'supports-color', namespace: 'debug-supports-color' };
+      });
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'debug-supports-color' }, () => ({
+        resolveDir: path.dirname(chalkSupportsColor),
+        loader: 'js',
+        contents: "const sc = require('./index.js'); module.exports = sc && sc.default ? sc.default : sc;",
+      }));
     },
   };
 }
@@ -335,6 +360,52 @@ function refuseOddOutput(file) {
 }
 
 /**
+ * #819: react-ink-textarea lives inside the lazy InlineEditor chunk in the split plugin-dist. In the single-file
+ * bundle (splitting: false), every module sits in one file already; bridging TextArea statically through Root keeps
+ * esbuild from wrapping react-ink-textarea, Ink, string-width and ansi-styles in lazy __esm init (+33 KB).
+ * @returns {import('esbuild').Plugin}
+ */
+function textareaInkFromHost() {
+  const rootPath = path.join(repoRoot, 'src', 'tui', 'Root.tsx');
+  return {
+    name: 'textarea-ink-from-host',
+    setup(pluginBuild) {
+      pluginBuild.onResolve({ filter: /^snote:ta-mod-init$/ }, () => ({
+        path: 'ta-mod-init',
+        namespace: 'textarea-mod-init',
+      }));
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'textarea-mod-init' }, () => ({
+        resolveDir: repoRoot,
+        loader: 'js',
+        contents: [
+          "import { TextArea } from 'react-ink-textarea';",
+          `import { setTaMod } from ${JSON.stringify(path.join(repoRoot, 'src', 'tui', 'ink-extra.ts'))};`,
+          'setTaMod(TextArea);',
+        ].join('\n'),
+      }));
+      pluginBuild.onLoad({ filter: /src[\\/]tui[\\/]Root\.tsx$/ }, (args) => {
+        if (path.resolve(args.path) !== rootPath) return undefined;
+        return {
+          resolveDir: path.dirname(args.path),
+          loader: 'tsx',
+          contents: "import 'snote:ta-mod-init';\n" + fs.readFileSync(args.path, 'utf8'),
+        };
+      });
+      pluginBuild.onResolve({ filter: /^react-ink-textarea$/ }, (args) =>
+        args.namespace === 'textarea-mod-init'
+          ? undefined
+          : { path: 'textarea-bridge', namespace: 'textarea-ink-from-host' }
+      );
+      pluginBuild.onLoad({ filter: /.*/, namespace: 'textarea-ink-from-host' }, () => ({
+        resolveDir: path.join(repoRoot, 'src', 'tui'),
+        loader: 'js',
+        contents: "import { taMod } from './ink-extra'; export const TextArea = taMod;",
+      }));
+    },
+  };
+}
+
+/**
  * @param {BundleOpts} opts
  */
 async function bundle(opts) {
@@ -351,7 +422,7 @@ async function bundle(opts) {
     logLevel: 'silent',
     banner: { js: BANNER },
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [noDevtools(), simperiumInterop(), lazyIcu(), simperiumNoHttp(), websocketClientOnly(), vendoredIdentical(), dedupeIdentical(), debugNodeOnly(), uuidNodeCrypto()],
+    plugins: [noDevtools(), simperiumInterop(), lazyIcu(), simperiumNoHttp(), websocketClientOnly(), vendoredIdentical(), dedupeIdentical(), debugNodeOnly(), uuidNodeCrypto(), textareaInkFromHost()],
   };
 
   if (contents) {
@@ -368,20 +439,41 @@ async function bundle(opts) {
 }
 
 /**
+ * Read USAGE from src/cli/usage.ts so the fast-exit launcher never drifts from
+ * the CLI's single source of truth.
+ * @returns {string}
+ */
+function readCliUsage() {
+  const src = fs.readFileSync(path.join(repoRoot, 'src', 'cli', 'usage.ts'), 'utf8');
+  const m = /export const USAGE: string = \[([\s\S]*?)\]\.join\('\\n'\);/.exec(src);
+  if (!m) throw new Error('scripts/build.mjs: could not read USAGE from src/cli/usage.ts');
+  const lines = [];
+  for (const l of m[1].matchAll(/'((?:\\.|[^'\\])*)'/g)) {
+    lines.push(l[1]);
+  }
+  if (lines.length === 0 || !lines[0].startsWith('usage: snote')) {
+    throw new Error('scripts/build.mjs: invalid USAGE parsed from src/cli/usage.ts');
+  }
+  return lines.join('\n');
+}
+
+/**
  * tiny launcher that turns on Node's compile cache and then imports
  * the real bundle. enableCompileCache only affects modules loaded AFTER the
  * call, so the entry must be this file, not the bundle itself.
+ * #1465 — for snote-main.js, fast-handle plain `--help`/`-h` without loading
+ * the Ink/React/Simperium bundle. `--version`/`-v` intentionally stays on the
+ * real bundle so install start checks (#67) continue to prove snote-main.js loads.
+ * #1142 — quiet deprecation warnings and strip CI / CONTINUOUS_INTEGRATION on a
+ * real TTY before `await import('./snote-main.js')`, so split plugin-dist chunks
+ * and the bun-compiled binary evaluate Ink (`is-in-ci`) and Chalk (`supports-color`)
+ * after the startup env scrub rather than before it.
  * @param {string} file where to write the launcher
  * @param {string} mainName the bundle's file name, in the same folder
  */
 function writeLauncher(file, mainName) {
   refuseOddOutput(file);
-  const text = [
-    '#!/usr/bin/env node',
-    "import * as nodeModule from 'node:module';",
-    "import * as fs from 'node:fs';",
-    "import { homedir } from 'node:os';",
-    "import { join } from 'node:path';",
+  const body = [
     'try {',
     "  const d = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'snote', 'compile-cache');",
     '  fs.mkdirSync(d, { recursive: true });',
@@ -393,7 +485,36 @@ function writeLauncher(file, mainName) {
     '  }',
     '} catch {}',
     "await import('./" + mainName + "');",
-  ].join('\n');
+  ];
+  const header = [
+    '#!/usr/bin/env node',
+    "import * as nodeModule from 'node:module';",
+    "import * as fs from 'node:fs';",
+    "import { homedir } from 'node:os';",
+    "import { join } from 'node:path';",
+  ];
+  let lines;
+  if (mainName === 'snote-main.js') {
+    const usage = readCliUsage();
+    lines = [
+      ...header,
+      'process.noDeprecation = true;',
+      "process.removeAllListeners('warning');",
+      'const __a = process.argv.slice(2);',
+      "if (__a.length === 1 && (__a[0] === '--help' || __a[0] === '-h')) {",
+      `  process.stdout.write(${JSON.stringify(`${usage}\n`)});`,
+      '} else {',
+      '  if (process.stdout.isTTY === true) {',
+      '    delete process.env.CI;',
+      '    delete process.env.CONTINUOUS_INTEGRATION;',
+      '  }',
+      ...body.map((l) => '  ' + l),
+      '}',
+    ];
+  } else {
+    lines = [...header, ...body];
+  }
+  const text = lines.join('\n');
   fs.writeFileSync(file, text);
   fs.chmodSync(file, 0o755);
 }

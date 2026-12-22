@@ -111,6 +111,19 @@ describe('#68 the release check uses the running build\'s own keys', () => {
     expect(runs[1]?.said).toEqual(['The release check needs a clone folder, a commit and a tag.']);
   }, TEST_MS);
 
+  it('6: WHEN the running snote is a compiled program (entry `/$bunfs/root/snote`, execPath `<build>/snote`) THEN the keys beside the program decide: exit `0` for the good release and `The release signature did not verify.` for the bad one, never `could not find its own folder` (#1081)', async () => {
+    const program = path.join(path.dirname(installed), 'snote');
+    fs.writeFileSync(program, '');
+    const execPath = process.execPath;
+    process.execPath = program;
+    try {
+      const runs = [await check([good.dir, good.commit, 'v0.2.9'], '/$bunfs/root/snote'), await check([bad.dir, bad.commit, 'v0.2.9'], '/$bunfs/root/snote')];
+      expect(runs).toEqual([{ code: 0, said: [] }, { code: 1, said: ['The release signature did not verify.'] }]);
+    } finally {
+      process.execPath = execPath;
+    }
+  }, TEST_MS);
+
   it('5: WHEN snote itself starts with `--verify-release` and two arguments THEN main returns `1` with `The release check needs a clone folder, a commit and a tag.` (the entry reaches this module)', async () => {
     const { main } = await import('../../src/cli/main');
     const said: string[] = [];

@@ -14,12 +14,15 @@
 import type { Store } from 'redux';
 
 import { connectionWord } from './connection-word';
-import { publishProblem } from './problem-signal';
+import { clearProblem, publishProblem } from './problem-signal';
 import type { State } from './store';
 import { hasOpenSocket } from './websocket-provider';
 
 /** #625: how long the status may stay `stale` before snote reconnects by itself. */
 export const STALE_RECONNECT_MS = 30000;
+
+/** #1441: the notice a forced reconnect publishes. Cleared only when it is still this exact line. */
+const QUIET_NOTICE = 'sync connection went quiet, reconnecting';
 
 /** #625: a wall-clock gain over the monotonic clock this large between two ticks means a resume. */
 const JUMP_MS = 5000;
@@ -38,13 +41,22 @@ export function installStaleReconnect(client: unknown, store: Store<State>, stal
 
   const reconnect = (): boolean => {
     since = undefined;
-    publishProblem('sync connection went quiet, reconnecting');
+    publishProblem(QUIET_NOTICE);
     c.disconnect();
     return true;
   };
 
+  // #1441: a connected store drops this notice. Heartbeats do not: only simperium.connected does.
+  // A later quiet line is cleared again the next time the store is connected.
+  const unsubscribe = store.subscribe(() => {
+    if (store.getState().simperium.connected) clearProblem(QUIET_NOTICE);
+  });
+
   const tick = setInterval(() => {
-    if (c.reconnect === false) return clearInterval(tick);
+    if (c.reconnect === false) {
+      unsubscribe();
+      return clearInterval(tick);
+    }
     const now = performance.now();
     const jumped = Date.now() - wall - (now - mono) > JUMP_MS;
     wall = Date.now();

@@ -14,7 +14,10 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(process.cwd(), 'packaging', 'omarchy', 'bar-update');
-const REAL_GIT = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+const PATH_GIT = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+// Prefer git's own exec-path binary (e.g. /usr/lib/git-core/git) so CI PATH wrappers (such as Go shims in /usr/local/bin/git that reset SIGXFSZ) do not sit between bar-update and git-index-pack.
+const EXEC_GIT = join(spawnSync(PATH_GIT, ['--exec-path'], { encoding: 'utf8' }).stdout.trim(), 'git');
+const REAL_GIT = existsSync(EXEC_GIT) ? EXEC_GIT : PATH_GIT;
 const MIB = 1024 * 1024;
 const CAP = '1048576';
 const RAISED = '4096';
@@ -285,7 +288,7 @@ describe('issue #318: the capped bar update download runs with a core limit of 0
     for (const l of lines) {
       const m = /^index-pack c=0 Hc=0 xfsz=(\S+)$/.exec(l);
       expect(m).not.toBeNull();
-      expect(xfszIgnored(m![1])).toBe(true); // the process that would receive SIGXFSZ ignores it: EFBIG, no journal entry
+      expect(xfszIgnored(m![1]), `git=${REAL_GIT} exec=${exec} line=${l}`).toBe(true); // the process that would receive SIGXFSZ ignores it: EFBIG, no journal entry
     }
   }, 60000);
 });

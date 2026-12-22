@@ -82,12 +82,12 @@ describe('#1103 the sync socket refuses plain ws:// to a host that is not the lo
     });
   }
 
-  it('4: WHEN a store with a saved token syncs against ws://example.invalid THEN its connect attempt fails as `unreachable` and no http or https request was made (the token is not sent)', async () => {
+  it('4: WHEN a store with a saved token syncs against ws://example.invalid THEN its connect attempt fails as `refused` and no http or https request was made (the token is not sent)', async () => {
     const store = makeStore({
       sync: { appId: 'test-app', token: 'saved-token', username: 'a@b.co', clientOptions: { url: 'ws://example.invalid/sock/1/test-app/websocket' }, noteEditDelayMs: 10 },
     }) as ReturnType<typeof makeStore> & { stopSync?: () => void };
     try {
-      await vi.waitFor(() => expect(connectFailure()).toBe('unreachable'));
+      await vi.waitFor(() => expect(connectFailure()).toBe('refused'));
       expect([httpRequest.mock.calls.length, httpsRequest.mock.calls.length]).toEqual([0, 0]);
     } finally {
       store.stopSync?.();

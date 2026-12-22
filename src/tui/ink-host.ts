@@ -4,7 +4,10 @@
 import type * as Ink from 'ink';
 
 export type InkParts = Pick<typeof Ink, 'Box' | 'Text' | 'useInput' | 'useIsScreenReaderEnabled'>;
-export let ink: InkParts;
+const INK_SYM = Symbol.for('snote.ink');
+const host = globalThis as Record<symbol, InkParts | undefined>;
+export let ink: InkParts = host[INK_SYM] as InkParts;
 export function setInk(parts: InkParts): void {
   ink = parts;
+  host[INK_SYM] = parts;
 }

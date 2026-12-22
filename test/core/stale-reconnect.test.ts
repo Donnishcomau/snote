@@ -13,7 +13,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 
 import { makeStore } from '../../src/core/store';
 import { snoteWebsocketProvider } from '../../src/core/websocket-provider';
-import { onProblem } from '../../src/core/problem-signal';
+import { currentProblem, onProblem } from '../../src/core/problem-signal';
 import { connectionWord } from '../../src/core/connection-word';
 import { hasOpenSocket } from '../../src/core/websocket-provider';
 import { forceSyncNow } from '../../src/tui/app-actions';
@@ -37,7 +37,7 @@ async function until(ready: () => boolean, ms: number): Promise<boolean> {
 /** #625: count the forced closes, one D7 notice each (P4); `client.disconnect` also runs inside the client's own reconnect. */
 function forcedCloses(): { count: () => number; off: () => void } {
   let n = 0;
-  const off = onProblem((m) => void (m === QUIET && n++));
+  const off = onProblem((m, _info, cleared) => void (!cleared && m === QUIET && n++));
   return { count: () => n, off };
 }
 
@@ -81,14 +81,24 @@ describe('#625 a stale or silent connection reconnects by itself', () => {
     store = await connect(60000);
     server!.freezeClient(EMAIL);
     await expect.poll(live, { timeout: 1500 }).toEqual({ opened: 2, connected: true });
+    expect(currentProblem()).not.toBe(QUIET);
   });
 
-  it('2: WHEN the status is red while the socket stays open and keeps answering heartbeats THEN after the 300 ms stale bound the store has opened connection `2`, is `connected`, and the notices are exactly [`sync connection went quiet, reconnecting`]', async () => {
+  it('2: WHEN the status is red while the socket stays open and keeps answering heartbeats THEN after the 300 ms stale bound the store has opened connection `2`, is `connected`, and the notices are []', async () => {
     store = await connect(300);
     const notices: string[] = [];
-    const off = onProblem((m) => notices.push(m));
+    let sawQuiet = false;
+    const off = onProblem((m, _info, cleared) => {
+      if (m === QUIET) sawQuiet = true;
+      if (cleared) {
+        notices.length = 0;
+        return;
+      }
+      notices.push(m);
+    });
     store.dispatch(RED);
-    await expect.poll(() => ({ ...live(), notices }), { timeout: 1500 }).toEqual({ opened: 2, connected: true, notices: ['sync connection went quiet, reconnecting'] });
+    await expect.poll(() => ({ ...live(), notices }), { timeout: 1500 }).toEqual({ opened: 2, connected: true, notices: [] });
+    expect(sawQuiet).toBe(true);
     off();
   });
 
@@ -103,6 +113,7 @@ describe('#625 a stale or silent connection reconnects by itself', () => {
     const back = await until(() => live().opened === 2 && live().connected, 1000);
     vi.advanceTimersByTime(600);
     expect({ back, closes: closes.count(), ...live() }).toEqual({ back: true, closes: 1, opened: 2, connected: true });
+    expect(currentProblem()).not.toBe(QUIET);
     closes.off();
   });
 
@@ -111,6 +122,7 @@ describe('#625 a stale or silent connection reconnects by itself', () => {
     store.dispatch(RED);
     forceSyncNow({ store, timerRef: { current: null }, setSyncedAt: () => undefined });
     await expect.poll(live, { timeout: 1000 }).toEqual({ opened: 2, connected: true });
+    expect(currentProblem()).not.toBe(QUIET);
   });
 
   it('5: WHEN the server stops answering, applies the edit of note n1 to `one edited`, and then stops reading THEN after the reconnect the server holds `one edited` at version `2`, it received exactly `1` change for n1, and the store has no pending note', async () => {

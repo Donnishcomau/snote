@@ -8,32 +8,16 @@ import { findOnPath } from '../cli/env-check.js';
 import { exportFileName } from './export-name.js';
 import { ensureDraftsDir, readDraft, removeDrafts, writeSource } from './editor-drafts.js';
 import { secureMkdtemp, secureWriteFileSync } from './secure-fs.js';
-import { afterNextSave } from './persistence.js';
-
-// #65: draft folders whose text went back to snote and may not be saved to
-// disk yet; the caller releases them once it has dispatched the text.
-let handedBack: string[] = [];
-
-// #89: the note the NEXT editInEditor call edits (null = a new note). Set by
-// expectNote right before the call, taken (and cleared) by editInEditor.
-// #618: for a new note, newNote names the id its first write creates it
-// under and the handler each write goes to (createNote).
-// proof: test/core/new-note-write.test.tsx
-let editing: string | null = null;
-let creating: { id: string; onWrite: (text: string) => void } | null = null;
-export function expectNote(noteId: string | null, newNote: { id: string; onWrite: (text: string) => void } | null = null): void {
-  editing = noteId;
-  creating = newNote;
-}
+import { afterNextSave } from './save-hooks.js';
+import { expectNote, handBackDraft, releaseDraftsAfterSave as releaseQueuedDrafts, takeExpectedNote } from './editor-state.js';
+export { expectNote };
 
 /**
  * Call right after the editor's text is dispatched: the draft folders handed
  * back so far are removed once state.json holds that text, never before.
  */
 export function releaseDraftsAfterSave(): void {
-  const drafts = handedBack;
-  handedBack = [];
-  if (drafts.length > 0) afterNextSave(() => removeDrafts(drafts));
+  releaseQueuedDrafts();
 }
 
 // One-line key cheat-sheet nvim shows in the note window's winbar, so the
@@ -199,11 +183,8 @@ export async function editInEditor(
   opts?: { editor?: string; stdin?: Stdin; onWrite?: (text: string) => void },
 ): Promise<string | null> {
   const editor = opts?.editor ?? selectEditor(process.env);
-  const noteId = editing;
-  const fresh = creating; // #618: a new note's writes go to the id its first write creates
+  const { editing: noteId, creating: fresh } = takeExpectedNote(); // #618: a new note's writes go to the id its first write creates
   const target = noteId ?? fresh?.id ?? null;
-  editing = null;
-  creating = null;
   const parts = editor.split(/\s+/);
   const cmd = parts[0];
   const args = parts.slice(1);
@@ -308,6 +289,6 @@ export async function editInEditor(
     return null;
   }
   if (edited === last) renewSidecar?.(edited); // the same text again after a write
-  handedBack.push(tmpDir);
+  handBackDraft(tmpDir, removeDrafts);
   return edited;
 }

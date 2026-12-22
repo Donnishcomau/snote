@@ -83,6 +83,21 @@ type Flagged<T> = T & { __reconnectFix?: boolean };
  * catch-up reply's changes are still being applied.
  */
 const openNetworkQueues = new WeakMap<object, Set<string>>();
+type DrainNode = { fn: () => void; p?: DrainNode; n?: DrainNode };
+const drainWaiters = new WeakMap<object, { h?: DrainNode }>();
+const onDrained = (nq: object, fn: () => void): (() => void) => {
+  let l = drainWaiters.get(nq);
+  if (!l) drainWaiters.set(nq, (l = { h: undefined }));
+  const node: DrainNode = { fn, n: l.h };
+  if (l.h) l.h.p = node;
+  l.h = node;
+  return () => {
+    if (node.p) node.p.n = node.n;
+    else if (l.h === node) l.h = node.n;
+    if (node.n) node.n.p = node.p;
+    node.p = node.n = undefined;
+  };
+};
 /** #1139: per channel, resolves once its first catch-up (or index) is applied; never on the 4 s fallback. */
 const firstCatchUps = new WeakMap<object, Promise<void>>();
 
@@ -161,13 +176,24 @@ function installOnChannel(channel: ChannelLike | undefined): void {
   const open = openNetworkQueues.get(networkQueue) ?? new Set<string>();
   openNetworkQueues.set(networkQueue, open);
   const countOpen = (): number => open.size;
-  // #1139: the channel's first 'ready' whose queues drained, kept so a late caller (the list, mounted after it) still sees it
+  // #1139 / #1431: the channel's first 'ready' whose queues drained, kept so a late caller still sees it.
+  // Resolve from 'finish' (and one setTimeout 0 after 'ready' for an empty catch-up). Do not poll every 10 ms:
+  // a queue that stays open must not re-arm a timer. proof: test/core/first-catchup-drain.test.ts
+  let firstReady = false;
+  let resolveFirst: (() => void) | undefined;
+  const tryFirst = (): void => {
+    if (!firstReady || resolveFirst === undefined || open.size !== 0) return;
+    const done = resolveFirst;
+    resolveFirst = undefined;
+    done();
+  };
   const once = (channel as { once?: (event: string, fn: () => void) => unknown }).once;
   if (typeof once === 'function') {
     firstCatchUps.set(channel as object, new Promise((resolve) => {
+      resolveFirst = resolve;
       once.call(channel, 'ready', () => {
-        const check = (): void => void (open.size === 0 ? resolve() : setTimeout(check, 10));
-        setTimeout(check, 10);
+        firstReady = true;
+        setTimeout(tryFirst, 0);
       });
     }));
   }
@@ -189,6 +215,8 @@ function installOnChannel(channel: ChannelLike | undefined): void {
       queue.on('finish', () => {
         open.delete(id);
         drainedSinceLastPurge.add(id);
+        tryFirst();
+        if (open.size === 0) for (let c = drainWaiters.get(networkQueue)?.h; c; ) { const n = c.n; c.fn(); c = n; }
       });
     }
     return queue;
@@ -260,9 +288,16 @@ function installOnChannel(channel: ChannelLike | undefined): void {
   // entry leaves `sent` when the library applies the ack.
   const ackSeen = new WeakSet<object>();
   channel?.message?.on('c', (data: string) => {
+    const sent = localQueue.sent;
+    if (!sent || authGen === 0) return;
+    let active = false;
+    for (const id in sent) if (Object.prototype.hasOwnProperty.call(sent, id) && sentOnCurrentConnection(sent[id])) { active = true; break; }
+    if (!active) return;
     try {
       for (const change of JSON.parse(data) as Array<{ id?: string; error?: unknown; ccids?: unknown }>) {
-        const own = !change?.error && change?.id !== undefined ? (localQueue.sent?.[change.id] as { ccid?: string } | undefined) : undefined;
+        const own = !change?.error && change?.id !== undefined && Object.prototype.hasOwnProperty.call(sent, change.id)
+          ? (sent[change.id] as { ccid?: string } | undefined)
+          : undefined;
         if (own && Array.isArray(change.ccids) && change.ccids.includes(own.ccid)) ackSeen.add(own);
       }
     } catch {
@@ -370,6 +405,8 @@ export function whenCatchUpApplied(client: unknown, bucketName: string, fallback
   const channel = buckets.find((b) => b?.name === bucketName)?.channel as
     | (ChannelLike & {
         once?: (event: string, fn: () => void) => unknown;
+        off?: (event: string, fn: () => void) => unknown;
+        removeListener?: (event: string, fn: () => void) => unknown;
         message?: {
           on: (event: string, fn: (data: string) => void) => unknown;
           off?: (event: string, fn: (data: string) => void) => unknown;
@@ -388,6 +425,8 @@ export function whenCatchUpApplied(client: unknown, bucketName: string, fallback
   return new Promise((resolve) => {
     let settled = false;
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    let readyTimer: ReturnType<typeof setTimeout> | undefined;
+    let removeDrainWaiter: (() => void) | undefined;
 
     const clearFallback = (): void => {
       if (fallbackTimer !== undefined) {
@@ -400,9 +439,33 @@ export function whenCatchUpApplied(client: unknown, bucketName: string, fallback
       if (settled) return;
       settled = true;
       clearFallback();
+      if (readyTimer !== undefined) { clearTimeout(readyTimer); readyTimer = undefined; }
+      removeDrainWaiter?.();
+      removeDrainWaiter = undefined;
+      (channel.off ?? channel.removeListener)?.call(channel, 'ready', onReady);
       channel.message?.off?.('auth', onAuthMessage);
       clientEmitter.off?.('disconnect', onDisconnect);
       resolve();
+    };
+
+    const tryDrain = (): void => {
+      if (settled) return;
+      const open = channel.networkQueue ? openNetworkQueues.get(channel.networkQueue) : undefined;
+      if (!open || open.size === 0) finish();
+    };
+
+    const onReady = (): void => {
+      if (settled) return;
+      // Wait one initial settle tick after 'ready' (preserves existing timing when a follow-up frame
+      // arrives right after 'ready'), then switch to event-driven 'finish' notification with no polling.
+      readyTimer = setTimeout(() => {
+        readyTimer = undefined;
+        if (settled) return;
+        const nq = channel.networkQueue;
+        const open = nq ? openNetworkQueues.get(nq) : undefined;
+        if (!open || open.size === 0) finish();
+        else if (nq) removeDrainWaiter = onDrained(nq, tryDrain);
+      }, 10);
     };
 
     // Success is a plain string (the account email); failure is JSON (an
@@ -426,17 +489,7 @@ export function whenCatchUpApplied(client: unknown, bucketName: string, fallback
 
     channel.message?.on('auth', onAuthMessage);
     clientEmitter.on?.('disconnect', onDisconnect);
-
-    channel.once?.('ready', () => {
-      // 'ready' is emitted before the reply's queued changes run; wait for them.
-      const check = (): void => {
-        if (settled) return;
-        const open = channel.networkQueue ? openNetworkQueues.get(channel.networkQueue) : undefined;
-        if (!open || open.size === 0) finish();
-        else setTimeout(check, 10);
-      };
-      setTimeout(check, 10);
-    });
+    channel.once?.('ready', onReady);
   });
 }
 

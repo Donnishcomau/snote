@@ -29,6 +29,12 @@
  *
  * Fail safe: if a simperium update moves or retypes the default instance, the patch
  * does nothing and lists apply as before.
+ *
+ * #1429: the same instance is constructed with `list_diff: false` (jsondiff/index.js),
+ * so a local tag edit is an `'r'` (whole-list replace). transform_object_diff has no `'r'`/`'L'`
+ * branch and keeps the local `'r'`, dropping the other device's tag. Turning `list_diff` on
+ * makes a tag add an `'L'` so two concurrent adds transform as list ops. Remote deletes still
+ * apply (an `'L'` remove, not a union). proof: test/integration/concurrent-tag.test.ts
  * proof: test/integration/list-diff-cost.test.ts, test/integration/list-diff-order.test.ts
  */
 import * as jd from 'simperium/lib/simperium/jsondiff';
@@ -46,7 +52,14 @@ type Dmp = {
   __snoteDeltaFix?: boolean;
 };
 // OMARCHY: boundary cast — the jsondiff instance is untyped
-type Instance = { apply_list_diff?: Apply; apply_object_diff: (s: unknown, d: unknown) => unknown; deepCopy: (s: unknown) => unknown };
+type Instance = {
+  apply_list_diff?: Apply;
+  apply_object_diff: (s: unknown, d: unknown) => unknown;
+  object_diff?: (a: unknown, b: unknown) => unknown;
+  transform_object_diff?: (a: unknown, b: unknown, s: unknown) => unknown;
+  deepCopy: (s: unknown) => unknown;
+  options?: { list_diff?: boolean };
+};
 
 /** The client's jsondiff instance (the module's default export), or undefined if it is not where 1.1.4 has it. */
 function instance(): Instance | undefined {
@@ -116,9 +129,16 @@ function applyListDiff(this: Instance, library: Apply, s: unknown, diffs: Record
   return left;
 }
 
+/** The patched default jsondiff instance, after installListDiffFix. The fake server applies with this too. */
+export function clientJsonDiff(): Instance | undefined {
+  installListDiffFix();
+  return instance();
+}
+
 /** Replace the client's jsondiff apply_list_diff and patch_make/patch_apply helpers once (idempotent). */
 export function installListDiffFix(): void {
   const inst = instance();
+  if (inst?.options) inst.options.list_diff = true; // #1429: tag lists send as 'L', not 'r'
   if (inst && inst.apply_list_diff && !inst.apply_list_diff.__listDiffFix) {
     const fixed: Apply = applyListDiff.bind(inst, inst.apply_list_diff);
     fixed.__listDiffFix = true;

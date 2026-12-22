@@ -23,7 +23,7 @@ vi.mock('../../src/tui/Help', async (importOriginal) => {
 });
 
 describe('#819: Help loads after the first frame', () => {
-  it('1: WHEN App at 30x12 has drawn its first frame and `?` is written while the Help chunk is held THEN the screen is empty until the chunk is released; then, without another key, the frame contains `j/k scroll`, and 60 `j` written at once after that frame scroll Help within 1 s (`Editing:` and `/46 j/k`)', async () => {
+  it('1: WHEN App at 30x12 has drawn its first frame and `?` is written while the Help chunk is held THEN the screen is empty until the chunk is released; then, without another key, the frame contains `j/k scroll`, and 60 `j` written at once after that frame scroll Help within 1 s (`Editing:` and `/48 j/k`)', async () => {
     const store = makeStore({ stubClient: {} });
     const { stdin, lastFrame, unmount } = render(<App store={store} width={30} height={12} />);
     await waitForInput(stdin);
@@ -34,9 +34,9 @@ describe('#819: Help loads after the first frame', () => {
     const shown = await waitForFrame(lastFrame, 'j/k scroll');
     expect(shown).toContain('j/k scroll');
     for (let i = 0; i < 60; i++) stdin.write('j');
-    const scrolled = await waitForFrame(lastFrame, (f) => f.includes('Editing:') && f.includes('/46 j/k'), 1000);
+    const scrolled = await waitForFrame(lastFrame, (f) => f.includes('Editing:') && f.includes('/48 j/k'), 1000);
     expect(scrolled).toContain('Editing:');
-    expect(scrolled).toContain('/46 j/k');
+    expect(scrolled).toContain('/48 j/k');
     unmount();
   });
 

@@ -6,6 +6,7 @@
  * a lone `y`. Each `stdin.write` below is one read.
  */
 import { describe, it, expect, vi } from 'vitest';
+import { Text, useInput } from 'ink';
 import { render } from 'ink-testing-library';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -13,6 +14,7 @@ import React from 'react';
 
 import { makeStore } from '../../src/core/store';
 import { App } from '../../src/tui/App';
+import { useHoldInput, useReadGate } from '../../src/tui/read-gate';
 import { waitForFrame, waitForInput } from '../helpers/ink-waits';
 import type { EntityId } from '@vendor/types';
 
@@ -112,5 +114,45 @@ describe('read gate', () => {
       .filter((f) => /\.tsx?$/.test(f))
       .filter((f) => /\.(emit|read) = /.test(fs.readFileSync(path.join(dir, f), 'utf8')));
     expect(files).toEqual(['read-gate.ts']);
+  });
+
+  it('8: WHEN a component holding input via `useHoldInput` unmounts while holding THEN buffered keys are cleared and cannot replay into another mounted screen', async () => {
+    const received: string[] = [];
+    function Holder() {
+      useHoldInput(true);
+      return <Text>holding</Text>;
+    }
+    function Receiver({ showHolder }: { showHolder: boolean }) {
+      useReadGate({ entry: () => null });
+      useInput((ch) => {
+        received.push(ch);
+      });
+      return (
+        <>
+          <Text>receiver:{received.join('')}</Text>
+          {showHolder ? <Holder /> : null}
+        </>
+      );
+    }
+
+    const { stdin, lastFrame, rerender, unmount } = render(<Receiver showHolder={true} />);
+    await waitForInput(stdin);
+    await waitForFrame(lastFrame, 'holding');
+
+    // Keys typed while Holder is holding are buffered in gate.queue, not delivered to Receiver
+    stdin.write('a');
+    stdin.write('b');
+    await settle();
+    expect(received).toEqual([]);
+
+    // Unmounting Holder while still holding must clear gate.queue
+    rerender(<Receiver showHolder={false} />);
+    await waitForFrame(lastFrame, (f) => !f.includes('holding'));
+
+    // Next key reaches Receiver without replaying 'a' or 'b'
+    stdin.write('c');
+    await vi.waitFor(() => expect(received).toEqual(['c']));
+    expect(received).toEqual(['c']);
+    unmount();
   });
 });

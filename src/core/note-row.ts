@@ -6,7 +6,8 @@ import { cellWidth } from './cells';
 
 type NoteRow = { title: string; marker: string; previewLines: string[] };
 
-const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+let segmenter: Intl.Segmenter | undefined;
+const getSegmenter = (): Intl.Segmenter => (segmenter ??= new Intl.Segmenter('en', { granularity: 'grapheme' }));
 
 /**
  * #139: terminal cells of a title. A title of wide (2-cell) characters is
@@ -14,8 +15,9 @@ const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
  * cells, not `length` — otherwise CJK titles run past the row width.
  */
 function displayCells(s: string): number {
+  if (/^[\x20-\x7e]*$/.test(s)) return s.length;
   let cells = 0;
-  for (const { segment } of segmenter.segment(s)) cells += cellWidth(segment);
+  for (const { segment } of getSegmenter().segment(s)) cells += cellWidth(segment);
   return cells;
 }
 

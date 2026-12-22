@@ -19,6 +19,7 @@ const INVERSE = ESC + '[7m';
 const BAR_START = INVERSE + ESC + '[1m' + ESC + '[34m';
 const BAR_END = ESC + '[39m' + ESC + '[22m' + ESC + '[27m';
 const DIM = ESC + '[2m';
+const DIM_END = ESC + '[22m';
 const eid = (id: string): EntityId => id as unknown as EntityId;
 const strip = (s: string): string => s.split(ESC).map((part, i) => (i === 0 ? part : part.replace(/^\[[0-9;]*m/, ''))).join('');
 
@@ -40,9 +41,12 @@ function renderApp(width: number, height: number): ReturnType<typeof render> {
   return render(<App store={store} width={width} height={height} />);
 }
 
-// the heading line split at the dividers: one piece per pane, the divider's dim code dropped
+// the heading line split at the dividers: one piece per pane, the divider's dim open/close codes dropped (#462)
 const headingPieces = (frame: string): string[] =>
-  (frame.split('\n')[0] ?? '').split('│').map((p) => (p.endsWith(DIM) ? p.slice(0, -DIM.length) : p));
+  (frame.split('\n')[0] ?? '').split('│').map((p) => {
+    const noOpen = p.endsWith(DIM) ? p.slice(0, -DIM.length) : p;
+    return noOpen.startsWith(DIM_END) ? noOpen.slice(DIM_END.length) : noOpen;
+  });
 // the cells a piece takes on screen
 const cells = (piece: string): number => strip(piece).length;
 // true when the piece is one accent bar from its first cell to its last

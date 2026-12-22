@@ -1,5 +1,5 @@
 import { Box, Text } from 'ink';
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import type { Note } from '@vendor/types';
 import noteTitleAndPreview from '@vendor/utils/note-utils';
@@ -37,12 +37,81 @@ export function isMarkdownNote(note: Note): boolean {
 /**
  * Preview pane - shows note content (raw text or rendered markdown).
  */
-export function Preview({ note, width, height, rendered = false, cursorLine, focused, inTrash = false }: PreviewProps): React.JSX.Element {
+export const Preview = React.memo(function Preview({
+  note,
+  width,
+  height,
+  rendered = false,
+  cursorLine,
+  focused,
+  inTrash = false,
+}: PreviewProps): React.JSX.Element {
   // Reserve 1 line for header, 1 for status bar
   const previewHeight = height - 2;
   const colWidth = previewColWidth(width);
+  const cursorMode = typeof cursorLine === 'number';
 
-  if (!note) {
+  const prepared = useMemo(() => {
+    if (!note) return null;
+    const title = sanitizeForTerminal(noteTitleAndPreview(note).title);
+    const content = sanitizeForTerminal(note.content || '');
+
+    // When cursorLine is provided, use raw content with gutter; otherwise use rendered or raw as before
+    let displayContent: string;
+    let processedLines: BodyLine[] = [];
+    // #721: the heading level of each raw line, alongside processedLines
+    let levels: number[] = [];
+    if (cursorMode) {
+      displayContent = content;
+    } else if (rendered && isMarkdownNote(note)) {
+      const raw = content.split('\n');
+      processedLines = raw.map(markdownBodyLine);
+      levels = raw.map(headingLevel);
+      displayContent = processedLines.map((p) => p.text).join('\n');
+    } else {
+      displayContent = content;
+    }
+
+    // Drop the leading body line when it equals the title and we're not in
+    // checklist-cursor mode.
+    let bodyContent: string;
+    let bodyLines: BodyLine[] = [];
+    if (!cursorMode) {
+      const nl = displayContent.indexOf('\n');
+      const firstLine = nl === -1 ? displayContent : displayContent.slice(0, nl);
+      if (firstLine === title) {
+        bodyContent = nl === -1 ? '' : displayContent.slice(nl + 1);
+        bodyLines = processedLines.length > 1 ? processedLines.slice(1) : [];
+        levels = levels.slice(1);
+      } else {
+        bodyContent = displayContent;
+        bodyLines = processedLines;
+      }
+    } else {
+      bodyContent = displayContent;
+      bodyLines = processedLines;
+    }
+    const bodyHeadingFlags = bodyLines.map((p) => p.isHeading);
+    const rows = wrapLines(bodyContent, colWidth);
+    // One span array per wrapped row, offsets re-based to that row; heading
+    // rows are rendered plain (accent wins), so drop their spans here. Only
+    // the markdown-rendered branch has parsed body lines; raw/cursor modes
+    // render no inline colour and pass no spans (MdRowText draws plain text).
+    const isRenderedMarkdown = processedLines.length > 0;
+    const rowSpansByRow: InlineSpan[][] = isRenderedMarkdown
+      ? bodyRowSpans(bodyLines, rows).map((spans, i) =>
+          bodyHeadingFlags[rows[i].line] ? [] : spans,
+        )
+      : [];
+
+    // Display only: strip terminal control sequences, like title/content above.
+    // OMARCHY: boundary cast
+    const shownTags = note.tags.filter((t) => !isEmailTag(t)).map((t) => sanitizeForTerminal(t) as unknown as Note['tags'][number]);
+
+    return { title, levels, bodyHeadingFlags, rows, rowSpansByRow, shownTags };
+  }, [note, colWidth, rendered, cursorMode]);
+
+  if (!prepared) {
     return (
       <Box flexDirection="row">
         <Divider height={previewHeight} />
@@ -60,61 +129,11 @@ export function Preview({ note, width, height, rendered = false, cursorLine, foc
     );
   }
 
-  const title = sanitizeForTerminal(noteTitleAndPreview(note).title);
-  const content = sanitizeForTerminal(note.content || '');
-
-  // When cursorLine is provided, use raw content with gutter; otherwise use rendered or raw as before
-  let displayContent: string;
-  let processedLines: BodyLine[] = [];
-  // #721: the heading level of each raw line, alongside processedLines
-  let levels: number[] = [];
-  if (typeof cursorLine === 'number') {
-    displayContent = content;
-  } else if (rendered && isMarkdownNote(note)) {
-    const raw = content.split('\n');
-    processedLines = raw.map(markdownBodyLine);
-    levels = raw.map(headingLevel);
-    displayContent = processedLines.map(p => p.text).join('\n');
-  } else {
-    displayContent = content;
-  }
-
-  // Drop the leading body line when it equals the title and we're not in
-  // checklist-cursor mode.
-  let bodyContent: string;
-  let bodyHeadingFlags: boolean[] = [];
-  let bodyLines: BodyLine[] = [];
-  if (typeof cursorLine !== 'number') {
-    const nl = displayContent.indexOf('\n');
-    const firstLine = nl === -1 ? displayContent : displayContent.slice(0, nl);
-    if (firstLine === title) {
-      bodyContent = nl === -1 ? '' : displayContent.slice(nl + 1);
-      bodyLines = processedLines.length > 1 ? processedLines.slice(1) : [];
-      levels = levels.slice(1);
-    } else {
-      bodyContent = displayContent;
-      bodyLines = processedLines;
-    }
-  } else {
-    bodyContent = displayContent;
-    bodyLines = processedLines;
-  }
-  bodyHeadingFlags = bodyLines.map(p => p.isHeading);
-  const rows = wrapLines(bodyContent, colWidth);
-  // One span array per wrapped row, offsets re-based to that row; heading
-  // rows are rendered plain (accent wins), so drop their spans here. Only
-  // the markdown-rendered branch has parsed body lines; raw/cursor modes
-  // render no inline colour and pass no spans (MdRowText draws plain text).
-  const isRenderedMarkdown = processedLines.length > 0;
-  const rowSpansByRow: InlineSpan[][] = isRenderedMarkdown
-    ? bodyRowSpans(bodyLines, rows).map((spans, i) =>
-        bodyHeadingFlags[rows[i].line] ? [] : spans,
-      )
-    : [];
+  const { title, levels, bodyHeadingFlags, rows, rowSpansByRow, shownTags } = prepared;
 
   // Determine which row index in `rows` has line === cursorLine
   let cursorRowIndex: number | null = null;
-  if (typeof cursorLine === 'number') {
+  if (cursorMode) {
     for (let i = 0; i < rows.length; i++) {
       if (rows[i].line === cursorLine) {
         cursorRowIndex = i;
@@ -123,24 +142,11 @@ export function Preview({ note, width, height, rendered = false, cursorLine, foc
     }
   }
 
-  // Display only: strip terminal control sequences, like title/content above.
-  // OMARCHY: boundary cast
-  const shownTags = note.tags.filter((t) => !isEmailTag(t)).map((t) => sanitizeForTerminal(t) as unknown as Note['tags'][number]);
-
   const avail = shownTags.length > 0 ? previewHeight - 3 : previewHeight - 2;
-  let start = 0;
-  let gutterRows: (string | null)[] = [];
-
-  if (cursorRowIndex !== null && cursorRowIndex !== undefined) {
-    const at = cursorRowIndex;
-    start = at < avail ? 0 : at - avail + 1;
-    gutterRows = rows.map((r, i) => {
-      if (i - start < 0) return null; // won't be rendered
-      if (r.line === cursorLine) return '>';
-      return ' ';
-    });
-  }
-
+  const start =
+    cursorRowIndex !== null && cursorRowIndex >= avail
+      ? cursorRowIndex - avail + 1
+      : 0;
   const visibleRows = rows.slice(start, start + avail);
 
   const titleText = <PaneHeading label={'Preview: ' + title} focused={focused} width={colWidth} />;
@@ -164,7 +170,7 @@ export function Preview({ note, width, height, rendered = false, cursorLine, foc
         )}
         <Box flexDirection="column">
           {visibleRows.map((row, idx) => {
-            const gutter = gutterRows[start + idx] ?? '';
+            const gutter = cursorRowIndex !== null ? (row.line === cursorLine ? '>' : ' ') : '';
             const rowText = row.text || ' ';
             const isHeading = bodyHeadingFlags[row.line] ?? false;
             const level = levels[row.line] ?? 0;
@@ -188,6 +194,6 @@ export function Preview({ note, width, height, rendered = false, cursorLine, foc
       </Box>
     </Box>
   );
-}
+});
 
 export default Preview;

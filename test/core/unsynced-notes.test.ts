@@ -30,7 +30,7 @@ import { loadUnsyncedNotes, overlayUnsyncedNotes, trackUnsynced } from '../../sr
 
 const note = (content: string, modificationDate: number) => ({ content, modificationDate });
 
-function rig(dir: string, withStateJson: boolean, stateBroken = false) {
+function rig(dir: string, withStateJson: boolean, stateBroken = false, onConfirm?: () => void) {
   const notes = new Map<string, unknown>([
     ['n1', note('one', 1000)],
     ['n2', note('two', 1000)],
@@ -45,7 +45,7 @@ function rig(dir: string, withStateJson: boolean, stateBroken = false) {
     },
   };
   if (withStateJson) writeFileSync(join(dir, 'state.json'), '{}');
-  trackUnsynced(store as never, dir, stateBroken);
+  trackUnsynced(store as never, dir, stateBroken, onConfirm);
   return {
     edit: (id: string, content: string, date: number) => {
       const next = new Map(state.data.notes);
@@ -131,5 +131,21 @@ describe('#336a unsynced: a change writes the pending notes, not the whole libra
     r.edit('n1', 'edited', 2000);
     r.edit('n2', 'edited', 2001);
     expect(fullSaves).toEqual([dir]);
+  });
+
+  it('8: WHEN n1 goes pending and is then confirmed THEN onConfirm does not run on edit and runs before unsynced-notes.json and unsynced.json drop n1', () => {
+    const order: string[] = [];
+    const r = rig(dir, true, false, () => {
+      order.push('confirm');
+      expect(Object.keys(JSON.parse(readFileSync(join(dir, 'unsynced-notes.json'), 'utf8')))).toEqual(['n1']);
+      expect(Object.keys(JSON.parse(readFileSync(join(dir, 'unsynced.json'), 'utf8')))).toEqual(['n1']);
+    });
+    r.edit('n1', 'edited', 2000);
+    expect(order).toEqual([]);
+    writes.length = 0;
+    r.ack('n1');
+    expect(order).toEqual(['confirm']);
+    expect(writes).toEqual(['unsynced-notes.json', 'unsynced.json']);
+    expect(fullSaves).toEqual([]);
   });
 });

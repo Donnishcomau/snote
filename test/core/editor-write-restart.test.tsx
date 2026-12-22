@@ -6,7 +6,7 @@
  * (97b probe P2). The kill is taken as a copy of both folders (file times kept).
  * Line 6 (#439): the writer's base moves only once the dispatch went through.
  * Line 7: a draft written after a failed sidecar rewrite is never removed.
- * Line 8 (SP97E3-01): a change made in snote and not yet saved is never removed with the draft opened on it.
+ * Line 8: a change made in snote and not yet saved is never removed with the draft opened on it.
  * Line 9 (, #456 verdict): the editor closes after a write that merged a remote change and snote stops at once: one note.
  */
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';

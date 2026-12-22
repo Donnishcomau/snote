@@ -8,20 +8,15 @@ import path from 'node:path';
 import React from 'react';
 import { render } from 'ink';
 
-// one new import.
-import { crashReport } from '../core/crash-report';
-import { isLockError } from '../core/crash-redact';
-import { storedCrashBundle } from '../core/crash-bundle';
 // data files private: mkdirs 0o700, files 0o600.
 // proof: test/core/private-files.test.ts
 import { isSymlinkFolder, secureMkdir, secureRename, secureWriteFileSync } from '../core/secure-fs';
 // the crash bundle carries a redacted session snapshot.
 // proof: test/cli/crash-handler.test.ts
-import { sessionSnapshot } from '../core/crash-ring';
 import type { SessionSnapshot } from '../core/crash-ring';
 // the last key presses before the crash.
 import { getKeyLog } from '../tui/app-keys';
-import { endSyncClient, makeStore } from '../core/store';
+import { endSyncClient, flushGhostStores, makeStore } from '../core/store';
 // loadState for the live `--report` bundle.
 import { loadState, persistOnChange, saveState, SET_ASIDE_NOTICE } from '../core/persistence';
 import { endGhostWrites, FileGhostStore } from '../core/ghost-store';
@@ -31,7 +26,7 @@ import { flushOnSignal } from '../core/signal-flush';
 // save debounce) is added back from the ghost file at start-up.
 import { restoreNotesFromGhosts } from '../core/ghost-restore';
 // #65: editor drafts left by a failed editor or a crash come back as notes.
-import { draftsDir, recoverDrafts, recoveryNotice, setDraftsDir } from '../core/editor-drafts';
+import { draftsDir, setDraftsDir } from '../core/drafts-dir';
 import type { TooLargeDraft } from '../core/editor-drafts';
 // T85 — re-queue notes newer than their ghost on start-up.
 import { requeueUnsynced } from '../core/requeue';
@@ -47,7 +42,7 @@ import { trackOwnEchoes } from '../core/own-echoes';
 import { dropTombstonedNotes, resendDeletions, trackDeletions } from '../core/tombstones';
 import { installTombstoneIndexFix } from '../core/simperium-tombstone-index-fix';
 import { installStaleChangeFix } from '../core/simperium-stale-change-fix';
-import { parseCli, checkReport, splitNewFlag, splitNotifyFlag, starPromptFlag, USAGE } from './args';
+import { parseCli, checkReport, splitNewFlag, splitNotifyFlag, splitSuggestFlag, starPromptFlag } from './args';
 // #17 — opt-in screen-reader mode: `--screen-reader` or SNOTE_SCREEN_READER=1.
 import { screenReaderMode } from './screen-reader';
 // a fire-and-forget failure that cannot reach the screen shows on the notice line.
@@ -69,7 +64,6 @@ import {
 // `--version`/`-v` prints `snote <version>` from package.json.
 import { VERSION } from './version'; import { setShownVersion } from '../core/shown-version';
 import { sanitizeForTerminal } from '../core/sanitize';
-import { envReport, installLines } from './env-check';
 import { checkEndpoints } from '../core/endpoint-check';
 // one data folder per account: accountDir + prepareDataDir.
 import {
@@ -134,14 +128,14 @@ export function buildStore(
   // every part already running (saver, trackers, request watchers) before the lock is released, and the drafts timer
   // then reads no draft, so nothing of it races the next start that takes the lock. proof: test/cli/build-store-throw.test.ts
   let saving = true; // #657b: the start-up hand-off writes state.json only until a quit or logout
-  let ownEchoes: ReturnType<typeof trackOwnEchoes> | undefined, startSaving: (() => boolean) | undefined, stopUnsynced: (() => void) | undefined, stopStatus: ((drop?: boolean) => void) | undefined, stopNewRequests: (() => void) | undefined, stopUpdateAsks: (() => void) | undefined, stopDrafts: (() => void) | undefined;
+  let ownEchoes: ReturnType<typeof trackOwnEchoes> | undefined, startSaving: ((failed?: boolean) => boolean) | undefined, stopUnsynced: (() => void) | undefined, stopStatus: ((drop?: boolean) => void) | undefined, stopNewRequests: (() => void) | undefined, stopUpdateAsks: (() => void) | undefined, stopDrafts: (() => void) | undefined;
   // T73 — stop the saver before onLogout wipes the data dir,
   // so no debounced timer can rewrite state.json after a logout.
   // #1135 (, F621a/b, F626b/c): a failed start (`failed`) leaves the bar status dir as it was: its pending status
   // write is dropped and no status.json is marked. Every stop clears the drafts folder it set. proof: test/cli/start-scope-stops.test.ts
   h.stopSaving = (failed) => {
     saving = false;
-    const saved = startSaving?.(); // #30 L5a1: the update hand-off reads it
+    const saved = startSaving?.(failed); // #30 L5a1: the update hand-off reads it; #1370: a failed start drops the pending state.json write
     stopUnsynced?.();
     // quit and logout both stop the owed-ack tracker here: the
     // library keeps sending until client.end(), and a late write would
@@ -214,16 +208,27 @@ export function buildStore(
   setDraftsDir(path.join(opts.dataDir, 'drafts'));
   stopDrafts = () => setDraftsDir(null);
   setTimeout(() => {
-    const tooLarge: TooLargeDraft[] = [];
-    const report = { changed: 0 };
-    // #1118 (F626a): a start that failed before this timer runs has stopped saving; its drafts stay on disk, unread.
-    // proof: test/cli/build-store-throw.test.ts
-    const notice = saving && recoveryNotice(recoverDrafts(store, draftsDir(), tooLarge, report), tooLarge, report.changed);
-    if (notice) startNotice('drafts', notice); // #89: not a failure, so not the error style
+    if (!saving) return;
+    const dir = draftsDir();
+    if (!fs.existsSync(dir)) return;
+    void import('../core/editor-drafts').then(({ recoverDrafts, recoveryNotice }) => {
+      if (!saving) return;
+      const tooLarge: TooLargeDraft[] = [];
+      const report = { changed: 0 };
+      // #1118 (F626a): a start that failed before this timer runs has stopped saving; its drafts stay on disk, unread.
+      // proof: test/cli/build-store-throw.test.ts
+      const notice = recoveryNotice(recoverDrafts(store, dir, tooLarge, report), tooLarge, report.changed);
+      if (notice) startNotice('drafts', notice); // #89: not a failure, so not the error style
+    });
   }, 0);
   // keep the unsynced record fresh: written at once whenever the
   // pending set changes, never by the debounced state.json save.
-  const unsyncedTracker = trackUnsynced(store, opts.dataDir, loadedState === undefined && fs.existsSync(path.join(opts.dataDir, 'state.json')));
+  const unsyncedTracker = trackUnsynced(
+    store,
+    opts.dataDir,
+    loadedState === undefined && fs.existsSync(path.join(opts.dataDir, 'state.json')),
+    () => noteGhosts?.flushPending()
+  );
   // #545: an unloadable state.json is kept as state.json.corrupt before the first full save replaces it
   if (loadedState === undefined) {
     try {
@@ -349,23 +354,33 @@ function stateDir(): string {
 // from the CURRENT (live) data, so a user can hand it to their coding
 // agent any time. If a crash just happened, reuse that crash's own bundle
 // instead of a fresh snapshot.
-async function writeReport(log: (text: string) => void, dataDir: string): Promise<number> {
+async function writeReport(log: (text: string) => void, dataDir: string, logPublic = false, description?: string, ask?: (p: string) => Promise<string | null>): Promise<number> {
   const dir = stateDir();
+  const pub = logPublic ? await import('../core/public-log') : undefined;
   let bundle: Record<string, unknown>;
   try {
     //'s crash files sort by filename: ISO timestamps sort
     // lexicographically = chronologically, so the last name is the latest.
     // (The dir may not exist yet; that is not an error, just no crash.)
-    const crashes = fs
-      .readdirSync(dir)
-      .filter((f) => f.startsWith('crash-') && f.endsWith('.json'))
-      .sort();
-    if (crashes.length > 0) {
-      const raw = fs.readFileSync(path.join(dir, crashes.at(-1)!), 'utf8');
-      // The file may predate redaction: its error goes through the same
-      // redaction before it is re-shared.
-      // proof: test/cli/report-old-crash.test.ts
-      bundle = storedCrashBundle(JSON.parse(raw) as Record<string, unknown>, os.homedir());
+    const cleanDir = path.resolve(dir);
+    if (!isSymlinkFolder(cleanDir)) {
+      const crashes = fs
+        .readdirSync(cleanDir)
+        .filter((f) => f.startsWith('crash-') && f.endsWith('.json'))
+        .sort();
+      if (crashes.length > 0) {
+        const crashFile = path.join(cleanDir, crashes.at(-1)!);
+        if (fs.lstatSync(crashFile).isFile()) {
+          const raw = fs.readFileSync(crashFile, 'utf8');
+          // The file may predate redaction: its error goes through the same
+          // redaction before it is re-shared.
+          // proof: test/cli/report-old-crash.test.ts
+          const parsedCrash = JSON.parse(raw) as Record<string, unknown>;
+          const { storedCrashBundle } = await import('../core/crash-bundle');
+          const cand = storedCrashBundle(parsedCrash, os.homedir());
+          if (!pub || pub.shouldUseCrashBundle(crashFile, parsedCrash, cand, cleanDir, description)) bundle = cand;
+        }
+      }
     }
   } catch (err) {
     if ((err as { code?: string }).code !== 'ENOENT') {
@@ -381,6 +396,7 @@ async function writeReport(log: (text: string) => void, dataDir: string): Promis
       const saved = await loadToken(dataDir);
       const stateFolder = saved ? resolveAccountDir(dataDir, saved.email, saved.server) : dataDir;
       const store = makeStore({ preloadedState: loadState(stateFolder), stubClient: {} });
+      const { sessionSnapshot } = await import('../core/crash-ring');
       const session = sessionSnapshot(store.getState(), getKeyLog(), {
         columns: process.stdout.columns ?? 80,
         rows: process.stdout.rows ?? 24,
@@ -408,31 +424,49 @@ async function writeReport(log: (text: string) => void, dataDir: string): Promis
     'Hand this file to your coding agent and say: "reproduce and fix this". ' +
       'It knows what to do (.claude/skills/snote-fix).',
   );
+  if (pub) await pub.logPublicReport(bundle, { version: VERSION, stateDir: dir, dataDir, description, log, ask });
   return 0;
 }
 
 // T33 entry point below.
 export async function main(
   argv: string[],
-  io?: { log: (text: string) => void }
+  io?: { log: (text: string) => void; confirm?: (question: string) => Promise<boolean>; ask?: (prompt: string) => Promise<string | null> }
 ): Promise<number> {
   const rawLog = io?.log ?? console.log;
   const log = (text: string): void => rawLog(sanitizeForTerminal(text)); // #200: every pre-start line
   // #68: the bar update's release check (packaging/omarchy/setup --verify-release), loaded only when asked for
   if (argv[0] === '--verify-release') return (await import('../core/release-check-cli')).releaseCheck(argv.slice(1), VERSION, process.argv[1], log);
+  if (argv[0] === '--update') return (await import('../core/update-advice')).updateCommand(VERSION, log); // #616: prints only, runs nothing
 
   // `--report` is stripped before parseCli: CliOptions's shape is
   // fixed (strict parseArgs would reject it), and the report runs instead
   // of the login/render flow.
-  const reportOnly = argv.includes('--report');
+  const logPublic = argv.includes('--log-report') || (argv.includes('--report') && argv.includes('--log'));
+  if (argv.includes('--agent') && (argv.includes('--log') || argv.includes('--log-report'))) {
+    log('Cannot combine --agent with --log / --log-report');
+    return 2;
+  }
+  const reportOnly = argv.includes('--report') || logPublic;
+  const reportAgent = argv.includes('--report') && argv.includes('--agent');
+  const descIdx = logPublic ? argv.indexOf('--description') : -1;
+  const reportDesc = descIdx >= 0 && descIdx + 1 < argv.length ? argv[descIdx + 1] : undefined;
   // `--notify-new` is stripped here too (same strict-parser reason);
   // it sends a request to a running instance instead of rendering.
   const { args: argsWithoutReport, notifyNew, askUpdate } = splitNotifyFlag(
-    argv.filter((a) => a !== '--report')
+    argv.filter(
+      (a, i) =>
+        a !== '--report' &&
+        a !== '--log-report' &&
+        !(reportAgent && a === '--agent') &&
+        !(logPublic && a === '--log') &&
+        !(descIdx >= 0 && (i === descIdx || i === descIdx + 1))
+    )
   );
   const { args: argsWithoutNew, startNew } = splitNewFlag(argsWithoutReport);
   const { args, on: screenReader } = screenReaderMode(argsWithoutNew, process.env);
-  const { args: cliArgs, noStarPrompt } = starPromptFlag(args);
+  const { args: argsWithoutStar, noStarPrompt } = starPromptFlag(args);
+  const { args: cliArgs, suggest } = splitSuggestFlag(argsWithoutStar);
 
   // `--version`/`-v` is stripped before parseCli too: CliOptions's
   // shape is fixed, so the strict parser would reject it. Print the
@@ -447,13 +481,31 @@ export async function main(
     o = parseCli(cliArgs);
   } catch (e) {
     log(`error: ${(e as Error).message}`);
-    log(USAGE);
+    log((await import('./usage')).USAGE);
     return 2;
   }
 
   // write the bundle and leave before the normal flow starts.
   if (reportOnly) {
-    return writeReport(log, o.dataDir ?? defaultDataDir());
+    const dir = o.dataDir ?? defaultDataDir();
+    if (reportAgent) {
+      const loadLive = async () => {
+        const saved = await loadToken(dir);
+        return makeStore({ preloadedState: loadState(saved ? resolveAccountDir(dir, saved.email, saved.server) : dir), stubClient: {} }).getState();
+      };
+      return (await import('../core/report-agent')).runReportAgentCli(log, loadLive, io?.confirm, getKeyLog());
+    }
+    return writeReport(log, dir, logPublic, reportDesc, io?.ask);
+  }
+  if (suggest) {
+    const r = await (await import('../core/public-suggest')).runPublicSuggest({
+      stateDir: stateDir(),
+      dataDir: o.dataDir ?? defaultDataDir(),
+      version: VERSION,
+      log,
+      ask: io?.ask,
+    });
+    return r.ok ? 0 : 1;
   }
 
   const dataDir = o.dataDir ?? defaultDataDir();
@@ -462,7 +514,7 @@ export async function main(
   const appId = o.appId ?? APP_ID;
 
   if (o.help) {
-    log(USAGE);
+    log((await import('./usage')).USAGE);
     return 0;
   }
 
@@ -484,6 +536,7 @@ export async function main(
   }
 
   if (o.check) {
+    const { envReport, installLines } = await import('./env-check');
     log(
       checkReport({
         editor: process.env.EDITOR ?? 'nvim',
@@ -565,7 +618,7 @@ export async function main(
         const stateDir = updateStateDir(kind, statusDir(process.env), dataDir);
         void runUpdateChecks({ version: VERSION, home: os.homedir(), env: process.env, stateDir, offPlugin: kind !== 'plugin', run: homepageGuard() }).catch(() => {});
         // #66 — keep checking every 24 h while snote stays open; the banner shows a newer release.
-        if (kind === 'direct') return (await import('../core/direct-download')).startDirectWatch(dataDir, os.homedir(), startUpdateWatch); // #30 L5c
+        if (kind === 'direct' || kind === 'binary') return (await import('../core/direct-download')).startDirectWatch(dataDir, os.homedir(), startUpdateWatch); // #30 L5c, #1086
         startUpdateWatch({ version: VERSION, home: os.homedir(), env: process.env, stateDir, run: homepageGuard() });
       })().catch(() => {});
     }
@@ -613,7 +666,7 @@ export async function main(
     // output guard filters that path too. Ink's own exit on Ctrl+C
     // is off; Root quits on Ctrl+C through the read gate, only when Ctrl+C is
     // a read of its own.
-    { isScreenReaderEnabled: screenReader, exitOnCtrlC: false }
+    { isScreenReaderEnabled: screenReader, exitOnCtrlC: false, interactive: process.stdout.isTTY === true }
   );
   // #689: a closed window (SIGHUP) or SIGTERM closes the screen and
   // writes state.json at once, also during the quit send; stopped before the last save.
@@ -626,88 +679,120 @@ export async function main(
   let crashed: Promise<number> | undefined;
   const crash = (err: unknown): Promise<number> => {
     if (crashed) return crashed;
-    // if onLockError already handled a lock error, just return 1 —
-    // don't call process.exit(1) again (which vitest blocks in tests).
-    if (locked) {
-      if (isLockError(err)) return Promise.resolve(1); // S5c-04: never throws
-    }
-    const report = crashReport(err, {
-      version: '0.0.1',
-      columns: process.stdout.columns ?? 80,
-      rows: process.stdout.rows ?? 24,
-      when: new Date(),
-      home: os.homedir(),
-    });
-    const dir = stateDir();
-    const file = path.join(
-      dir,
-      `crash-${report.record.when.replaceAll(':', '-')}.json`,
-    );
-    // the bundle is a replayable recipe: notes/tags/keys as they were
-    // at the moment of the crash, redacted (lengths and keys only; typed and
-    // pasted text is stored as `<text>`, never the characters themselves).
-    // proof: test/cli/crash-handler.test.ts
-    // proof: test/tui/key-ring-text.test.tsx
-    let session: SessionSnapshot;
-    try {
-      if (lastStore) {
-        session = sessionSnapshot(lastStore.getState(), getKeyLog(), {
+    crashed = (async () => {
+      // if onLockError already handled a lock error, just return 1 —
+      // don't call process.exit(1) again (which vitest blocks in tests).
+      if (locked) {
+        try {
+          const { isLockError } = await import('../core/crash-redact');
+          if (isLockError(err)) return 1; // S5c-04: never throws
+        } catch {
+          try {
+            const m = err instanceof Error ? err.message : String(err);
+            if (typeof m === 'string' && m.includes('holds the instance lock')) return 1;
+          } catch {
+            // fallback
+          }
+        }
+      }
+      let outMessage: string;
+      let pathText = 'could not be saved';
+      try {
+        const [{ crashReport }, { sessionSnapshot }] = await Promise.all([
+          import('../core/crash-report'),
+          import('../core/crash-ring'),
+        ]);
+        const report = crashReport(err, {
+          version: '0.0.1',
           columns: process.stdout.columns ?? 80,
           rows: process.stdout.rows ?? 24,
-          version: '0.0.1',
+          when: new Date(),
+          home: os.homedir(),
         });
-      } else {
-        // A crash before any store was built (e.g. before login): no real
-        // State exists, so build the empty snapshot directly.
-        session = {
-          version: '0.0.1',
-          terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
-          noteCount: 0,
-          noteLengths: [],
-          tagCount: 0,
-          collectionType: 'all',
-          keys: getKeyLog(),
-        };
+        outMessage = report.message;
+        const dir = stateDir();
+        const file = path.join(
+          dir,
+          `crash-${report.record.when.replaceAll(':', '-')}.json`,
+        );
+        // the bundle is a replayable recipe: notes/tags/keys as they were
+        // at the moment of the crash, redacted (lengths and keys only; typed and
+        // pasted text is stored as `<text>`, never the characters themselves).
+        // proof: test/cli/crash-handler.test.ts
+        // proof: test/tui/key-ring-text.test.tsx
+        let session: SessionSnapshot;
+        try {
+          if (lastStore) {
+            session = sessionSnapshot(lastStore.getState(), getKeyLog(), {
+              columns: process.stdout.columns ?? 80,
+              rows: process.stdout.rows ?? 24,
+              version: '0.0.1',
+            });
+          } else {
+            // A crash before any store was built (e.g. before login): no real
+            // State exists, so build the empty snapshot directly.
+            session = {
+              version: '0.0.1',
+              terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
+              noteCount: 0,
+              noteLengths: [],
+              tagCount: 0,
+              collectionType: 'all',
+              keys: getKeyLog(),
+            };
+          }
+        } catch {
+          session = {
+            version: '0.0.1',
+            terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
+            noteCount: 0,
+            noteLengths: [],
+            tagCount: 0,
+            collectionType: 'all',
+            keys: [],
+          };
+        }
+        try {
+          secureMkdir(dir);
+          secureWriteFileSync(file, JSON.stringify({ ...report.record, session: { ...session, keysMasked: true } }, null, 2));
+          pathText = file;
+        } catch {
+          pathText = 'could not be saved';
+        }
+      } catch {
+        // Fallback when a lazy crash-report/crash-ring chunk fails to load:
+        // emit a fixed calm plain-text notice without raw error text and exit 1.
+        outMessage = 'snote hit a bug and stopped.\nNo crash report could be written.';
+        pathText = 'could not be saved';
       }
-    } catch {
-      session = {
-        version: '0.0.1',
-        terminal: `${process.stdout.columns ?? 80}x${process.stdout.rows ?? 24}`,
-        noteCount: 0,
-        noteLengths: [],
-        tagCount: 0,
-        collectionType: 'all',
-        keys: [],
-      };
-    }
-    let pathText: string;
-    try {
-      secureMkdir(dir);
-      secureWriteFileSync(file, JSON.stringify({ ...report.record, session: { ...session, keysMasked: true } }, null, 2));
-      pathText = file;
-    } catch {
-      pathText = 'could not be saved';
-    }
-    try {
-      unmount();
-    } catch {
-      // already unmounted
-    }
-    try {
-      clear();
-    } catch {
-      // not a TTY
-    }
-    process.stderr.write(report.message.replace('{path}', pathText) + '\n');
-    // A crash ends the run with status 1. Node flushes pending writes on a
-    // natural exit, but `process.exit()` discards a piped stdout write that
-    // has not flushed yet, so drop to a synchronous fd write first.
-    try {
-      fs.fsyncSync(1);
-    } catch {
-      // not a seekable/regular fd; the buffered write will flush on exit
-    }
-    process.exit(1);
+      const report = { message: outMessage };
+      try {
+        unmount();
+      } catch {
+        // already unmounted
+      }
+      try {
+        clear();
+      } catch {
+        // not a TTY
+      }
+      try {
+        process.stderr.write(report.message.replace('{path}', pathText) + '\n');
+      } catch {
+        // stderr unavailable
+      }
+      // A crash ends the run with status 1. Node flushes pending writes on a
+      // natural exit, but `process.exit()` discards a piped stdout write that
+      // has not flushed yet, so drop to a synchronous fd write first.
+      try {
+        fs.fsyncSync(1);
+      } catch {
+        // not a seekable/regular fd; the buffered write will flush on exit
+      }
+      process.exit(1);
+      return 1;
+    })();
+    return crashed;
   };
   // `process.on` returns the process, so without void a window
   // handler would become a promise main() resolves with. An uncaught error
@@ -717,11 +802,11 @@ export async function main(
   // under a piped stdio.
   const onUncaught = (err: Error): void => {
     process.exitCode = 1;
-    void crash(err);
+    void crash(err).catch(() => 1);
   };
   const onRejection = (reason: unknown): void => {
     process.exitCode = 1;
-    void crash(reason);
+    void crash(reason).catch(() => 1);
   };
   process.on('uncaughtException', onUncaught);
   process.on('unhandledRejection', onRejection);
@@ -815,6 +900,7 @@ export async function main(
   }
   // #1134: the quit ends the sync client and its ghost writes before stopSaving releases the lock, so an update
   // hand-off (up to 120 s) leaves no client syncing into the account folder without the lock. proof: test/integration/quit-ends-client.test.ts
+  flushGhostStores(quitStore); // #1155: land the delayed cv before the sweep, so a restart can send :cv:
   endSyncClient(quitStore);
   endGhostWrites();
   stopSignalFlush();

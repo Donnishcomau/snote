@@ -56,7 +56,13 @@ const VARIATION_SELECTORS = /[\uFE0F\uFE0E]/g;
 // shared list (#663; U+200D/ZWJ deliberately kept — see header item 5; a kept flag stays whole, rev2).
 const BIDI_INVISIBLES = new RegExp(`(${KEPT_FLAG.source})|(?!\\u200D)${INVISIBLE_FORMAT.source}`, 'gu');
 
+// Fast path: printable ASCII plus TAB (\x09) and LF (\x0a) holds no
+// ESC, C0/C1 controls, DEL, bidi/invisible format chars, or variation selectors.
+// proof: test/core/sanitize-fast-path.test.ts
+const SAFE_ASCII = /^[\x09\x0a\x20-\x7e]*$/;
+
 export function sanitizeForTerminal(s: string): string {
+  if (SAFE_ASCII.test(s)) return s;
   return s
     .replace(CSI_OR_OSC, '')
     .replace(ANY_ESC_PAIR, '')

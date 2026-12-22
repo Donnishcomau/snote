@@ -145,7 +145,8 @@ export function trackUnsynced(
     subscribe: (listener: () => void) => () => void;
   },
   dir: string,
-  stateBroken = false
+  stateBroken = false,
+  onConfirm?: () => void
 ): UnsyncedTracker {
   let stateGood = !stateBroken;
   let lastNotes = store.getState().data.notes;
@@ -176,18 +177,33 @@ export function trackUnsynced(
     return next;
   };
 
+  const hasOwnKey = (o: Record<string, unknown>): boolean => {
+    for (const k in o) {
+      if (Object.hasOwn(o, k)) return true;
+    }
+    return false;
+  };
+
   let stopped = false; // #693: once stopped (logout or quit) the tracker writes no file, also from a late settle
   const onStoreChange = () => {
     if (stopped) return;
+    const state = store.getState();
     const prevNotes = lastNotes;
-    lastNotes = store.getState().data.notes;
-    const next = build(snapshot(store.getState()));
+    lastNotes = state.data.notes;
+    if (!hasOwnKey(state.simperium.pendingNotes) && !hasOwnKey(carried) && !hasOwnKey(written)) {
+      return;
+    }
+    const next = build(snapshot(state));
     if (recordEquals(next, written)) {
       return;
     }
+    const prevWritten = written;
     written = next;
     //, #336a: the pending notes go to unsynced-notes.json before the record (a kill inside the 500 ms save window keeps them). proof: test/core/unsynced-notes.test.ts
     const notesNow = store.getState().data.notes;
+    if (onConfirm && Object.keys(prevWritten).some((id) => !Object.prototype.hasOwnProperty.call(written, id) && notesNow.has(id as EntityId))) {
+      onConfirm();
+    }
     const keep: UnsyncedNotes = idRecord();
     for (const [id, date] of Object.entries(written)) {
       const note = notesNow.get(id as EntityId);

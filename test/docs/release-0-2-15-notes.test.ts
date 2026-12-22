@@ -14,8 +14,8 @@ describe('0.2.15 release notes and CHANGELOG entry', () => {
     expect(flat(notes)).toContain(queue);
   });
 
-  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings are `## 0.2.15` then `## 0.2.14`, and the 0.2.15 entry holds the oversize deletion-queue notice', () => {
-    expect(changelog.match(/^## .*$/gm)?.slice(0, 2)).toEqual(['## 0.2.15', '## 0.2.14']);
+  it('2: WHEN CHANGELOG.md is read THEN the first two `## ` headings other than `## 0.2.16` are `## 0.2.15` then `## 0.2.14`, and the 0.2.15 entry holds the oversize deletion-queue notice', () => {
+    expect(changelog.match(/^## .*$/gm)?.filter((h) => h !== '## 0.2.16').slice(0, 2)).toEqual(['## 0.2.15', '## 0.2.14']);
     expect(entry.startsWith('## 0.2.15\n')).toBe(true);
     expect(flat(entry)).toContain(queue);
   });

@@ -17,7 +17,7 @@ export const keymap: KeymapEntry[] = [
   { key: 'q', action: 'quit', description: 'Quit' },
   { key: 'v', action: 'toggle_preview', description: 'Toggle rendered markdown preview' },
   { key: '?', action: 'help', description: 'Show this help' },
-  { key: 'Escape', action: 'close', description: 'Close overlay / back' },
+  { key: 'Escape', action: 'close', description: 'Close / leave note-only view' },
   { key: 'e', action: 'edit_note', description: 'Edit in $EDITOR' },
   { key: 'n', action: 'new_note', description: 'New note' },
   { key: 'g', action: 'edit_tags', description: 'Edit tags of the selected note' },
@@ -35,6 +35,7 @@ export const keymap: KeymapEntry[] = [
   { key: 'S', action: 'reverse_sort', description: 'Reverse the sort order' },
   { key: '/', action: 'search', description: 'Search notes' },
   { key: 't', action: 'focus_tags', description: 'Show / focus the tags pane' },
+  { key: '←', action: 'hide_tags', description: 'Hide tags pane (tags pane)' },
   { key: 'J', action: 'move_tag_down', description: 'Move tag down (tags pane)' },
   { key: 'K', action: 'move_tag_up', description: 'Move tag up (tags pane)' },
   { key: 'R', action: 'rename_tag', description: 'Rename tag (tags pane)' },
@@ -46,6 +47,7 @@ export const keymap: KeymapEntry[] = [
   { key: 'c', action: 'toggle_check', description: 'Tick / untick item (note)' },
   { key: 'a', action: 'add_check_item', description: 'Add checklist item (note)' },
   { key: 'U', action: 'update_snote', description: 'Update snote (when offered)' },
+  { key: '!', action: 'report_bug', description: 'Report crash / bug to agent' },
   { key: 'i', action: 'edit_note_inline', description: 'Edit inline (built-in editor)' },
 ];
 

@@ -1,5 +1,5 @@
 import { Box, Text } from 'ink';
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import type { Note } from '@vendor/types';
 import { noteRow } from '../core/note-row';
@@ -10,16 +10,26 @@ export function listColWidth(width: number): number {
   return Math.min(Math.floor(width * 0.4), 60);
 }
 
-/**
- * True when a pinned/unpinned boundary exists at note index i:
- * note i-1 is pinned and note i is not.
- */
+function isPinned(note: Note): boolean {
+  return note.systemTags.length > 0 && note.systemTags.includes('pinned');
+}
+
 function isBoundary(notes: Note[], i: number): boolean {
-  return (
-    i > 0 &&
-    notes[i - 1].systemTags.includes('pinned') &&
-    !notes[i].systemTags.includes('pinned')
-  );
+  return i > 0 && isPinned(notes[i - 1]) && !isPinned(notes[i]);
+}
+
+function hasBoundary(notes: Note[]): boolean {
+  const len = notes.length;
+  if (len < 2) return false;
+  const first = isPinned(notes[0]);
+  if (first && !isPinned(notes[len - 1])) return true;
+  let prev = first;
+  for (let i = 1; i < len; i++) {
+    const cur = isPinned(notes[i]);
+    if (prev && !cur) return true;
+    prev = cur;
+  }
+  return false;
 }
 
 interface NoteListProps {
@@ -34,7 +44,7 @@ interface NoteListProps {
 /**
  * Note list pane - shows list of notes with title and preview.
  */
-export function NoteList({
+export const NoteList = React.memo(function NoteList({
   notes,
   selectedIndex,
   width,
@@ -54,10 +64,10 @@ export function NoteList({
   const perNote = 4;
   // A dim rule row separates the pinned notes from the rest; reserve a
   // line for it whenever such a boundary exists anywhere in the list.
-  const boundaryExists = notes.some((_, i) => isBoundary(notes, i));
+  const boundaryExists = useMemo(() => hasBoundary(notes), [notes]);
   // The first note is the first pinned note (pinned sort first): a dim
   // `Pinned` label row sits above it, and reserves a line too (#71).
-  const labelExists = notes.length > 0 && notes[0].systemTags.includes('pinned');
+  const labelExists = notes.length > 0 && isPinned(notes[0]);
   const visibleCount = Math.max(
     1,
     Math.floor((listHeight - (boundaryExists ? 1 : 0) - (labelExists ? 1 : 0)) / perNote),
@@ -65,7 +75,7 @@ export function NoteList({
 
   // Scroll so selected note stays in view
   const maxStart = Math.max(0, notes.length - visibleCount);
-  let visibleStart = Math.min(
+  const visibleStart = Math.min(
     Math.max(0, selectedIndex - Math.floor(visibleCount / 2)),
     maxStart,
   );
@@ -140,6 +150,6 @@ export function NoteList({
       </Box>
     </Box>
   );
-}
+});
 
 export default NoteList;

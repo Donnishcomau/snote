@@ -20,16 +20,47 @@ interface StateFile {
   data: EncodedData;
 }
 
+function isStringArray(arr: unknown[]): boolean {
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== 'string') {
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Reviver for JSON.parse that converts encoded Maps and Sets back.
+ * Reviver that converts encoded `{ __map }` and `{ __set }` values back.
+ * Avoids recursive calls on plain note objects while preserving exact revival
+ * of nested `{ __map }` / `{ __set }` entries.
  */
 function reviver(_key: string, value: unknown): unknown {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     if ('__map' in value) {
-      const entries = (value as { __map: [string, unknown][] }).__map;
+      const entries: unknown = (value as { __map: unknown }).__map;
       const map = new Map<string, unknown>();
-      for (const [k, v] of entries) {
-        map.set(k, reviver('', v));
+      if (Array.isArray(entries)) {
+        for (let i = 0; i < entries.length; i++) {
+          const entry: unknown = entries[i];
+          let k: string;
+          let v: unknown;
+          if (Array.isArray(entry)) {
+            k = entry[0] as string;
+            v = entry[1];
+          } else {
+            [k, v] = entry as [string, unknown];
+          }
+          if (v !== null && typeof v === 'object') {
+            const vo = v as { __map?: unknown; __set?: unknown };
+            map.set(k, vo.__map !== undefined || vo.__set !== undefined ? reviver('', v) : v);
+          } else {
+            map.set(k, v);
+          }
+        }
+      } else {
+        for (const [k, v] of entries as Iterable<[string, unknown]>) {
+          map.set(k, reviver('', v));
+        }
       }
       return map;
     }
@@ -41,19 +72,29 @@ function reviver(_key: string, value: unknown): unknown {
 }
 
 /**
- * Replacer for JSON.stringify that encodes Maps and Sets.
+ * Pre-encode Maps and Sets into `{ __map }` / `{ __set }` objects so
+ * `JSON.stringify` runs without a replacer callback (enabling V8's
+ * FastJsonStringifier) with byte-for-byte identical output.
  */
-function replacer(_key: string, value: unknown): unknown {
+function encodeForJson(value: unknown): unknown {
   if (value instanceof Map) {
-    const entries: [string, unknown][] = [];
-    value.forEach((v, k) => {
-      // Convert keys to strings for JSON compatibility
-      entries.push([String(k), v]);
-    });
+    const entries: [string, unknown][] = new Array(value.size);
+    let i = 0;
+    for (const [k, v] of value) {
+      entries[i++] = [
+        typeof k === 'string' ? k : String(k),
+        v instanceof Map || v instanceof Set ? encodeForJson(v) : v,
+      ];
+    }
     return { __map: entries };
   }
   if (value instanceof Set) {
-    return { __set: [...value] };
+    const items: unknown[] = new Array(value.size);
+    let i = 0;
+    for (const v of value) {
+      items[i++] = v instanceof Map || v instanceof Set ? encodeForJson(v) : v;
+    }
+    return { __set: items };
   }
   return value;
 }
@@ -74,11 +115,13 @@ export function saveState(state: State, dir: string): void {
     if (key === 'noteRevisions') {
       continue;
     }
-    toSave[key] = value;
+    toSave[key] = encodeForJson(value);
   }
 
   const file: StateFile = { version: 1, data: toSave };
   const filePath = path.join(dir, 'state.json');
+  // Maps/Sets are pre-encoded above; undefined keeps V8 FastJsonStringifier active.
+  const replacer = undefined;
 
   secureMkdir(dir);
   secureWriteFileSync(filePath, JSON.stringify(file, replacer));
@@ -114,8 +157,8 @@ export function loadState(dir: string): Partial<State> | undefined {
     return undefined;
   }
 
-  // #553: a file that parses but has the wrong shape is unloadable, not a crash (a missing or null data throws in the try below)
-  if (file?.version !== 1) {
+  // #553: a file that parses but has the wrong shape is unloadable, not a crash
+  if (file?.version !== 1 || !file.data || typeof file.data !== 'object' || Array.isArray(file.data)) {
     return undefined;
   }
 
@@ -125,17 +168,32 @@ export function loadState(dir: string): Partial<State> | undefined {
   let drawable = false;
   try {
     for (const [key, value] of Object.entries(file.data)) {
+      if (key === '__proto__') continue;
       revivedData[key] = reviver(key, value);
     }
     type Note = { content?: unknown; tags?: unknown; systemTags?: unknown };
-    drawable = [...(Map.prototype.values.call(revivedData.notes) as IterableIterator<Note>)].every(
-      (n) => typeof n.content === 'string' && [n.tags, n.systemTags].every((v) => !Array.isArray(v) || v.every((x) => typeof x === 'string'))
-    );
+    let valid = true;
+    for (const n of Map.prototype.values.call(revivedData.notes) as IterableIterator<Note>) {
+      if (
+        typeof n.content !== 'string' ||
+        (Array.isArray(n.tags) && !isStringArray(n.tags)) ||
+        (Array.isArray(n.systemTags) && !isStringArray(n.systemTags))
+      ) {
+        valid = false;
+        break;
+      }
+    }
+    drawable = valid;
   } catch {
     // data missing or null, notes not revivable, a null note: drawable stays false
   }
   // #553: the other maps may be absent (the reducers default them) but if present must be a Map
-  if (!drawable || ['noteTags', 'preferences', 'tags'].some((k) => k in revivedData && !(revivedData[k] instanceof Map))) {
+  if (
+    !drawable ||
+    ('noteTags' in revivedData && !(revivedData.noteTags instanceof Map)) ||
+    ('preferences' in revivedData && !(revivedData.preferences instanceof Map)) ||
+    ('tags' in revivedData && !(revivedData.tags instanceof Map))
+  ) {
     return undefined;
   }
 
@@ -153,28 +211,11 @@ export function loadState(dir: string): Partial<State> | undefined {
   return { data: revivedData as unknown as State['data'] } as unknown as Partial<State>;
 }
 
+import { afterNextSave, afterSaveCount, clearAfterSave, setSaverStopped, takeAfterSave } from './save-hooks';
+export { afterNextSave, afterSaveCount };
+
 /** #629 rev2: the notice when a step that waited for the save fails (the save itself held). */
 export const AFTER_SAVE_STEP_FAILED = 'notes saved; could not update the editor drafts';
-
-// #65: callbacks waiting for the next successful state.json save.
-const afterSave: Array<() => void> = [];
-// #895: true from a saver's stop until the next persistOnChange
-let saverStopped = false;
-
-/**
- * Run *fn* once, after the next successful save of state.json by
- * persistOnChange. Register it after the dispatch whose result must be on
- * disk: that save holds the dispatched change.
- */
-export function afterNextSave(fn: () => void): void {
-  if (saverStopped) return; // #895: a step handed in after the stop waits for no save (a later save may be another account's), so a draft folder it would remove stays
-  afterSave.push(fn);
-}
-
-/** Tests only (#97): how many callbacks wait for the next successful save. */
-export function afterSaveCount(): number {
-  return afterSave.length;
-}
 
 /**
  * Subscribe to the store and persist changes with trailing debounce.
@@ -182,7 +223,8 @@ export function afterSaveCount(): number {
  * @param store     - The Redux store
  * @param dir       - Directory to write to
  * @param delayMs   - Debounce delay in milliseconds (default 500)
- * @returns An unsubscribe function that also flushes the current state
+ * @returns An unsubscribe function that also flushes the current state, unless
+ *   called with `true` (a failed start: drop the pending write, #1370)
  */
 export function persistOnChange(
   store: {
@@ -191,10 +233,10 @@ export function persistOnChange(
   },
   dir: string,
   delayMs: number = 500
-): () => boolean {
+): (failed?: boolean) => boolean {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let lastState: State | null = null;
-  saverStopped = false;
+  setSaverStopped(false);
 
   const flush = () => {
     if (lastState) {
@@ -205,7 +247,7 @@ export function persistOnChange(
         saveState(lastState, dir);
         lastState = null;
         // #65: whatever waited for the text to be on disk may go now.
-        const waiting = afterSave.splice(0);
+        const waiting = takeAfterSave();
         // #629: each on its own, so one that throws neither stops the others nor reports this save as failed
         for (const fn of waiting) {
           try {
@@ -238,17 +280,18 @@ export function persistOnChange(
 
   const unsubscribe = store.subscribe(schedule);
 
-  // Also flush on unsubscribe
+  // Also flush on unsubscribe, unless this is a failed start (do not write state.json into a folder the sign-in was refused for)
   // #30 L5a1: true when the flush left nothing unsaved (the update hand-off starts only then)
-  const unsubscribeAndFlush = (): boolean => {
+  const unsubscribeAndFlush = (failed?: boolean): boolean => {
     unsubscribe();
     // #895: a stop is final: no timer, kept state or waiting step may write after it (a later save may be another account's)
     if (timer !== null) clearTimeout(timer);
-    flush();
+    if (failed) lastState = null;
+    else flush();
     const saved = lastState === null; // #30 L5a1: read before the drop below
     lastState = null;
-    afterSave.length = 0;
-    saverStopped = true;
+    clearAfterSave();
+    setSaverStopped(true);
     return saved;
   };
 

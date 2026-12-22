@@ -1,13 +1,15 @@
 /**
  * #5: the omarchy-pkgs recipe (packaging/omarchy-pkgs/PKGBUILD) installs the signed release files and nothing else.
- * prepare() checks ASSETS.SHA256SUMS.sig with the release keys written in the recipe, then line 1 and the tarball line of that
- * list, then the tarball entries, and only then unpacks; package() installs only what prepare() unpacked.
+ * #1088 (#434 B9): it installs the linux-x64 program from PROGRAMS.SHA256SUMS (#1084's five-line form), needs no Node, keeps
+ * the program unstripped, and starts it through a launcher that removes every BUN_* variable.
+ * prepare() checks PROGRAMS.SHA256SUMS.sig with the release keys written in the recipe, then line 1, the line count and line 3
+ * of that list, then the tarball entries, and only then unpacks; package() installs only what prepare() unpacked.
  * The real prepare() and package() run in bash with makepkg's `error` stubbed and errexit off (stricter than makepkg, which
  * runs them with errexit), on a fixture release made here and signed with throwaway keys that replace the recipe's key lines.
  * No network: the sources are local files. Every red case exits non-zero and installs nothing.
  */
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -17,7 +19,8 @@ const ROOT = resolve(__dirname, '../..');
 const RECIPE_PATH = join(ROOT, 'packaging/omarchy-pkgs/PKGBUILD');
 const RECIPE = readFileSync(RECIPE_PATH, 'utf8');
 const V = /^pkgver=(\S+)$/m.exec(RECIPE)?.[1] ?? '';
-const TGZ = `snote-${V}.tar.gz`;
+const TGZ = `snote-${V}-linux-x64.tar.xz`;
+const LIST = `snote-${V}-PROGRAMS.SHA256SUMS`;
 // The recipe's pkgver (test 1): FIRST_PACKAGED until package.json reaches it, then package.json's version. FIRST_PACKAGED is the first
 // release whose tarball holds snote.desktop and the icons package() installs (v0.2.13's signed set verifies but has none).
 const FIRST_PACKAGED = '0.3.0';
@@ -29,31 +32,30 @@ const atLeast = (a: string, b: string): boolean => {
 };
 const KEY_LINE = /^snote-release namespaces="snote-release" /;
 const COMMIT = 'c'.repeat(40);
+// The program tarball's entries (#1080 D3): `snote` plus the plugin-dist files that are not JavaScript. The stand-in program
+// prints its arguments and the BUN_* and KEEP_ME variables it was given, so test 16 can see what the launcher passed on.
 const PAYLOAD: Record<string, string> = {
-  'cli.js': '#!/usr/bin/env node\nimport "./snote-main.js";\n',
-  'snote-main.js': 'export {};\n',
-  'chunks/dep-1a2b.js': 'export const x = 1;\n',
+  snote: '#!/bin/bash\nprintf "arg=%s\\n" "$@"\nenv | grep -E "^(BUN_|KEEP_ME=)" | sort\n',
   VERSION: `${V}\n`,
   allowed_signers: 'snote-release keys\n',
-  SHA256SUMS: 'inner list\n',
   LICENSE: 'GPL-2.0\n',
   NOTICE: 'notice\n',
+  'THIRD-PARTY-NOTICES': 'third party\n',
   'update-helper': '#!/bin/sh\n',
   'snote.desktop': '[Desktop Entry]\n',
   'snote.svg': '<svg/>\n',
   'snote-256.png': 'png\n',
 };
+const LAUNCHER = '#!/bin/bash\nfor v in $(compgen -e); do [[ $v == BUN_* ]] && unset "$v"; done\nexec /usr/lib/snote/snote "$@"\n';
 const INSTALLED = [
   'usr/bin/snote',
   'usr/lib/snote/LICENSE',
   'usr/lib/snote/NOTICE',
-  'usr/lib/snote/SHA256SUMS',
+  'usr/lib/snote/THIRD-PARTY-NOTICES',
   'usr/lib/snote/VERSION',
   'usr/lib/snote/allowed_signers',
-  'usr/lib/snote/chunks/dep-1a2b.js',
-  'usr/lib/snote/cli.js',
+  'usr/lib/snote/snote',
   'usr/lib/snote/snote-256.png',
-  'usr/lib/snote/snote-main.js',
   'usr/lib/snote/snote.desktop',
   'usr/lib/snote/snote.svg',
   'usr/share/applications/snote.desktop',
@@ -116,6 +118,10 @@ function recipeWith(block: string[], swaps: Array<[string, string]> = []): strin
 
 type Set = { dir: string; src: string; pkg: string };
 
+/** #1084 D2: the five-line PROGRAMS.SHA256SUMS, the linux-x64 tarball on line 3. */
+const programs = (hash: string, v = V) =>
+  `snote-programs ${v} ${COMMIT}\n${'d'.repeat(64)}  snote-${v}-darwin-arm64.tar.xz\n${hash}  snote-${v}-linux-x64.tar.xz\n${'e'.repeat(64)}  snote-install\n${'f'.repeat(64)}  PROGRAMS.PROVENANCE\n`;
+
 /** A fresh case folder with a release set in src/ named as makepkg names the downloads. */
 function release(o: {
   payload?: Record<string, string>;
@@ -136,13 +142,13 @@ function release(o: {
   }
   const tgz = join(src, TGZ);
   if (o.tar) o.tar(payload, tgz, dir);
-  else ok('tar', ['--owner=0', '--group=0', '-czf', tgz, '-C', payload, ...Object.keys(o.payload ?? PAYLOAD).sort()], dir);
+  else ok('tar', ['--owner=0', '--group=0', '-cJf', tgz, '-C', payload, ...Object.keys(o.payload ?? PAYLOAD).sort()], dir);
   const hash = ok('sha256sum', [tgz], dir).split(' ')[0] as string;
-  const text = o.list ? o.list(hash) : `snote-assets ${V} ${COMMIT}\n${hash}  ${TGZ}\n${'e'.repeat(64)}  snote-install\n`;
-  writeFileSync(join(dir, 'ASSETS.SHA256SUMS'), text);
-  ok('ssh-keygen', ['-Y', 'sign', '-f', keys[o.signer ?? 'a'].file, '-n', o.namespace ?? 'snote-release', 'ASSETS.SHA256SUMS'], dir);
-  writeFileSync(join(src, `snote-${V}-ASSETS.SHA256SUMS`), text);
-  writeFileSync(join(src, `snote-${V}-ASSETS.SHA256SUMS.sig`), readFileSync(join(dir, 'ASSETS.SHA256SUMS.sig')));
+  const text = o.list ? o.list(hash) : programs(hash);
+  writeFileSync(join(dir, 'PROGRAMS.SHA256SUMS'), text);
+  ok('ssh-keygen', ['-Y', 'sign', '-f', keys[o.signer ?? 'a'].file, '-n', o.namespace ?? 'snote-release', 'PROGRAMS.SHA256SUMS'], dir);
+  writeFileSync(join(src, LIST), text);
+  writeFileSync(join(src, `${LIST}.sig`), readFileSync(join(dir, 'PROGRAMS.SHA256SUMS.sig')));
   return { dir, src, pkg };
 }
 
@@ -184,22 +190,24 @@ function sourced(expr: string): string {
 }
 
 describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
-  it('1: WHEN the recipe is sourced THEN it downloads exactly the versioned tarball, ASSETS.SHA256SUMS and its .sig from the v$pkgver release, leaves the tarball unextracted, needs openssh to build, defines only prepare and package, and has no install script, no PGP keys and no network or service command; its pkgver is package.json\'s version, or 0.3.0 while package.json is older', () => {
+  it('1: WHEN the recipe is sourced THEN it is x86_64 only, downloads exactly the linux-x64 program tarball, PROGRAMS.SHA256SUMS and its .sig from the v$pkgver release, leaves the tarball unextracted, depends on no Node, never strips, needs openssh to build, defines only prepare and package, and has no install script, no PGP keys and no network or service command; its pkgver is package.json\'s version, or 0.3.0 while package.json is older', () => {
     expect(V).toMatch(/^[0-9]+(\.[0-9]+)+$/);
     expect(V).toBe(atLeast(PKG_VERSION, FIRST_PACKAGED) ? PKG_VERSION : FIRST_PACKAGED);
     const rel = `https://github.com/Donnishcomau/snote/releases/download/v${V}`;
     expect(sourced('printf "%s\\n" "${source[@]}"').split('\n')).toEqual([
-      `snote-${V}.tar.gz::${rel}/snote-${V}.tar.gz`,
-      `snote-${V}-ASSETS.SHA256SUMS::${rel}/ASSETS.SHA256SUMS`,
-      `snote-${V}-ASSETS.SHA256SUMS.sig::${rel}/ASSETS.SHA256SUMS.sig`,
+      `${TGZ}::${rel}/${TGZ}`,
+      `${LIST}::${rel}/PROGRAMS.SHA256SUMS`,
+      `${LIST}.sig::${rel}/PROGRAMS.SHA256SUMS.sig`,
     ]);
-    expect(sourced('printf "%s\\n" "${noextract[@]}"')).toBe(`snote-${V}.tar.gz`);
+    expect(sourced('printf "%s\\n" "${noextract[@]}"')).toBe(TGZ);
+    expect(sourced('printf "%s\\n" "${arch[@]}"')).toBe('x86_64');
+    expect(sourced('printf "%s\\n" "${options[@]}"').split('\n')).toEqual(['!strip', '!debug']);
     expect(sourced('printf "%s\\n" "${makedepends[@]}"')).toBe('openssh');
-    expect(sourced('printf "%s\\n" "${depends[@]}"').split('\n')).toEqual(['nodejs>=22', 'hicolor-icon-theme']);
+    expect(sourced('printf "%s\\n" "${depends[@]}"')).toBe('hicolor-icon-theme');
     expect(sourced('printf "%s\\n" "${#sha256sums[@]}"')).toBe('3');
     expect(sourced('declare -F | cut -d" " -f3').split('\n')).toEqual(['package', 'prepare']);
     expect(sourced('echo "${install-unset} ${validpgpkeys-unset} ${backup-unset}"')).toBe('unset unset unset');
-    expect(RECIPE).not.toMatch(/\b(npm|curl|wget|git|systemctl|sudo|setcap)\b|\.install\b|\.service\b|\.timer\b|check-novalidate|find-principals/);
+    expect(RECIPE).not.toMatch(/\b(npm|node|nodejs|curl|wget|git|systemctl|sudo|setcap)\b|\.install\b|\.service\b|\.timer\b|check-novalidate|find-principals|ASSETS\.SHA256SUMS/);
   });
 
   it('2: WHEN the recipe key lines are read THEN there are 2, each an sk-ssh-ed25519 line for snote-release, and they equal the key lines of packaging/release/allowed_signers in order', () => {
@@ -217,36 +225,35 @@ describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
     });
   });
 
-  it('4 (GREEN): WHEN a set signed by a recipe key is built THEN it exits 0 and installs exactly the release files but update-helper under /usr/lib/snote, the /usr/bin/snote link, the entry, both icons and the licence, cli.js 0755, every other file 0644, folders 0755, and the link resolves to a package install that runs no update check', () => {
+  it('4 (GREEN): WHEN a set signed by a recipe key is built THEN it exits 0 and installs exactly the tarball files but update-helper under /usr/lib/snote, the /usr/bin/snote launcher, the entry, both icons and the licence, snote and the launcher 0755, every other file 0644, folders 0755, the launcher is exactly the text, and the program path is a package install that runs no update check', () => {
     const s = release();
     const r = runRecipe(s, recipeWith(GOOD_KEYS()));
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
     expect(tree(s.pkg)).toEqual(INSTALLED);
-    for (const f of INSTALLED.filter((p) => p !== 'usr/bin/snote')) {
-      expect([f, lstatSync(join(s.pkg, f)).mode & 0o7777]).toEqual([f, f === 'usr/lib/snote/cli.js' ? 0o755 : 0o644]);
+    for (const f of INSTALLED) {
+      const st = lstatSync(join(s.pkg, f));
+      expect([f, st.isFile(), st.mode & 0o7777]).toEqual([f, true, f === 'usr/lib/snote/snote' || f === 'usr/bin/snote' ? 0o755 : 0o644]);
     }
-    for (const d of ['usr', 'usr/bin', 'usr/lib', 'usr/lib/snote', 'usr/lib/snote/chunks', 'usr/share/applications']) {
+    for (const d of ['usr', 'usr/bin', 'usr/lib', 'usr/lib/snote', 'usr/share/applications']) {
       expect([d, lstatSync(join(s.pkg, d)).mode & 0o7777]).toEqual([d, 0o755]);
     }
     expect(readFileSync(join(s.pkg, 'usr/lib/snote/VERSION'), 'utf8')).toBe(`${V}\n`);
-    const target = readlinkSync(join(s.pkg, 'usr/bin/snote'));
-    expect(target).toBe('/usr/lib/snote/cli.js');
-    const real = (p: string) => (p === '/usr/bin/snote' ? target : p);
-    const kind = installKind({ entry: '/usr/bin/snote', dataHome: '/home/u/.local/share', home: '/home/u', realpath: real, hasGit: () => false });
+    expect(readFileSync(join(s.pkg, 'usr/bin/snote'), 'utf8')).toBe(LAUNCHER);
+    const kind = installKind({ entry: '/usr/lib/snote/snote', dataHome: '/home/u/.local/share', home: '/home/u', realpath: (p) => p, hasGit: () => false });
     expect(kind).toBe('package');
     expect(updateChecksFor(kind)).toBe(false);
   });
 
   it('5 (a): WHEN the tarball is swapped and the signed list kept THEN it is refused before unpacking', () => {
     const s = release();
-    ok('tar', ['-czf', join(s.src, TGZ), '-C', s.dir, 'ASSETS.SHA256SUMS'], s.dir);
-    expectRefused(s, runRecipe(s, recipeWith(GOOD_KEYS())), `snote-${V}.tar.gz is not the file the signed list names`);
+    ok('tar', ['-cJf', join(s.src, TGZ), '-C', s.dir, 'PROGRAMS.SHA256SUMS'], s.dir);
+    expectRefused(s, runRecipe(s, recipeWith(GOOD_KEYS())), `${TGZ} is not the file the signed list names`);
   });
 
   it('6 (b): WHEN one hex character of line 1 of the signed list is changed and the old signature kept THEN it is refused before unpacking', () => {
     const s = release();
-    const f = join(s.src, `snote-${V}-ASSETS.SHA256SUMS`);
+    const f = join(s.src, LIST);
     writeFileSync(f, readFileSync(f, 'utf8').replace(`${V} ${COMMIT}`, `${V} d${COMMIT.slice(1)}`));
     expectRefused(s, runRecipe(s, recipeWith(GOOD_KEYS())), 'does not verify with a snote release key');
   });
@@ -270,26 +277,38 @@ describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
   });
 
   it('9 (h): WHEN line 1 of a validly signed list names another version, or a whole older signed set stands under this version THEN each is refused before unpacking', () => {
-    const other = release({ list: (h) => `snote-assets 0.2.13 ${COMMIT}\n${h}  ${TGZ}\n` });
+    const other = release({ list: (h) => programs(h).replace(`snote-programs ${V} `, 'snote-programs 0.2.13 ') });
     expectRefused(other, runRecipe(other, recipeWith(GOOD_KEYS())), `is not the list of snote ${V}`);
-    const older = release({ list: (h) => `snote-assets 0.2.13 ${COMMIT}\n${h}  snote-0.2.13.tar.gz\n` });
+    const older = release({ list: (h) => programs(h, '0.2.13') });
     expectRefused(older, runRecipe(older, recipeWith(GOOD_KEYS())), `is not the list of snote ${V}`);
+    const assets = release({ list: (h) => `snote-assets ${V} ${COMMIT}\n${h}  ${TGZ}\n${'e'.repeat(64)}  snote-install\n` });
+    expectRefused(assets, runRecipe(assets, recipeWith(GOOD_KEYS())), `is not the list of snote ${V}`);
   });
 
-  it('10 (i): WHEN the validly signed list has no tarball line, or two tarball lines with different hashes THEN each is refused before unpacking', () => {
-    const none = release({ list: () => `snote-assets ${V} ${COMMIT}\n${'e'.repeat(64)}  snote-install\n` });
-    expectRefused(none, runRecipe(none, recipeWith(GOOD_KEYS())), `must name snote-${V}.tar.gz exactly once`);
-    const two = release({ list: (h) => `snote-assets ${V} ${COMMIT}\n${h}  ${TGZ}\n${'f'.repeat(64)}  ${TGZ}\n` });
-    expectRefused(two, runRecipe(two, recipeWith(GOOD_KEYS())), `must name snote-${V}.tar.gz exactly once`);
+  it('10 (i): WHEN the validly signed list has a sixth line (a trailing one, or an Intel Mac tarball line after darwin-arm64: ruling 10, no darwin-x64) or only four, or its tarball lines swapped, or line 3 names the darwin-arm64 tarball, or line 3 holds the right name with an upper-case or short hash THEN each is refused before unpacking', () => {
+    const six = release({ list: (h) => `${programs(h)}${'0'.repeat(64)}  ${TGZ}\n` });
+    expectRefused(six, runRecipe(six, recipeWith(GOOD_KEYS())), 'PROGRAMS.SHA256SUMS is not 5 lines');
+    const intel = release({ list: (h) => programs(h).replace(/(darwin-arm64\.tar\.xz\n)/, `$1${'c'.repeat(64)}  snote-${V}-darwin-x64.tar.xz\n`) });
+    expectRefused(intel, runRecipe(intel, recipeWith(GOOD_KEYS())), 'PROGRAMS.SHA256SUMS is not 5 lines');
+    const four = release({ list: (h) => programs(h).split('\n').slice(0, 4).join('\n') + '\n' });
+    expectRefused(four, runRecipe(four, recipeWith(GOOD_KEYS())), 'PROGRAMS.SHA256SUMS is not 5 lines');
+    const swapped = release({ list: (h) => { const l = programs(h).split('\n'); return [l[0], l[2], l[1], l[3], l[4], ''].join('\n'); } });
+    expectRefused(swapped, runRecipe(swapped, recipeWith(GOOD_KEYS())), `line 3 of PROGRAMS.SHA256SUMS does not name ${TGZ}`);
+    const darwin = release({ list: (h) => programs(h).replace(`${h}  ${TGZ}`, `${h}  snote-${V}-darwin-arm64.tar.xz`) });
+    expectRefused(darwin, runRecipe(darwin, recipeWith(GOOD_KEYS())), `line 3 of PROGRAMS.SHA256SUMS does not name ${TGZ}`);
+    const upper = release({ list: (h) => programs(h).replace(`${h}  ${TGZ}`, `${h.toUpperCase()}  ${TGZ}`) });
+    expectRefused(upper, runRecipe(upper, recipeWith(GOOD_KEYS())), `line 3 of PROGRAMS.SHA256SUMS does not name ${TGZ}`);
+    const short = release({ list: (h) => programs(h).replace(`${h}  ${TGZ}`, `${h.slice(1)}  ${TGZ}`) });
+    expectRefused(short, runRecipe(short, recipeWith(GOOD_KEYS())), `line 3 of PROGRAMS.SHA256SUMS does not name ${TGZ}`);
   });
 
   it('11 (j): WHEN the signature file is empty or missing THEN each is refused before unpacking', () => {
     const empty = release();
-    writeFileSync(join(empty.src, `snote-${V}-ASSETS.SHA256SUMS.sig`), '');
-    expectRefused(empty, runRecipe(empty, recipeWith(GOOD_KEYS())), 'ASSETS.SHA256SUMS.sig is missing or empty');
+    writeFileSync(join(empty.src, `${LIST}.sig`), '');
+    expectRefused(empty, runRecipe(empty, recipeWith(GOOD_KEYS())), 'PROGRAMS.SHA256SUMS.sig is missing or empty');
     const gone = release();
-    rmSync(join(gone.src, `snote-${V}-ASSETS.SHA256SUMS.sig`));
-    expectRefused(gone, runRecipe(gone, recipeWith(GOOD_KEYS())), 'ASSETS.SHA256SUMS.sig is missing or empty');
+    rmSync(join(gone.src, `${LIST}.sig`));
+    expectRefused(gone, runRecipe(gone, recipeWith(GOOD_KEYS())), 'PROGRAMS.SHA256SUMS.sig is missing or empty');
   });
 
   it('12 (k): WHEN package() runs without prepare() on the downloaded sources THEN it exits non-zero and installs nothing', () => {
@@ -297,16 +316,32 @@ describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
     expectRefused(s, runRecipe(s, recipeWith(GOOD_KEYS()), ['package']), 'prepare() did not run');
   });
 
-  it('13 (l): WHEN a validly signed tarball holds a symlink, or a ../ path THEN each is refused, nothing is unpacked and nothing is written outside the build folders', () => {
+  it('13 (l): WHEN a validly signed tarball holds a symlink, a folder, a ../ path, a path in a folder or a dot name THEN each is refused, nothing is unpacked and nothing is written outside the build folders', () => {
     const link = release({
       tar: (p, out, dir) => {
         ok('ln', ['-s', '/etc/hostname', join(p, 'link')], dir);
-        ok('tar', ['-czf', out, '-C', p, 'cli.js', 'VERSION', 'link'], dir);
+        ok('tar', ['-cJf', out, '-C', p, 'snote', 'VERSION', 'link'], dir);
       },
     });
-    expectRefused(link, runRecipe(link, recipeWith(GOOD_KEYS())), 'holds an entry that is not a file or a folder');
+    expectRefused(link, runRecipe(link, recipeWith(GOOD_KEYS())), 'holds an entry that is not a file');
+    const folder = release({
+      tar: (p, out, dir) => {
+        mkdirSync(join(p, 'sub'));
+        writeFileSync(join(p, 'sub', 'x'), 'x\n');
+        ok('tar', ['-cJf', out, '-C', p, 'snote', 'VERSION', 'sub'], dir);
+      },
+    });
+    expectRefused(folder, runRecipe(folder, recipeWith(GOOD_KEYS())), 'holds an entry that is not a file');
+    const nested = release({
+      tar: (p, out, dir) => ok('tar', ['-cJf', out, '-C', p, '--transform', 's,^NOTICE$,sub/NOTICE,', 'snote', 'VERSION', 'NOTICE'], dir),
+    });
+    expectRefused(nested, runRecipe(nested, recipeWith(GOOD_KEYS())), 'holds an unsafe path');
+    const dot = release({
+      tar: (p, out, dir) => ok('tar', ['-cJf', out, '-C', p, '--transform', 's,^NOTICE$,.hidden,', 'snote', 'VERSION', 'NOTICE'], dir),
+    });
+    expectRefused(dot, runRecipe(dot, recipeWith(GOOD_KEYS())), 'holds an unsafe path');
     const dots = release({
-      tar: (p, out, dir) => ok('tar', ['-czf', out, '-P', '-C', p, '--transform', 's,^NOTICE$,../escaped,', 'cli.js', 'VERSION', 'NOTICE'], dir),
+      tar: (p, out, dir) => ok('tar', ['-cJf', out, '-P', '-C', p, '--transform', 's,^NOTICE$,../escaped,', 'snote', 'VERSION', 'NOTICE'], dir),
     });
     expectRefused(dots, runRecipe(dots, recipeWith(GOOD_KEYS())), 'holds an unsafe path');
     expect(readdirSync(dots.dir).includes('escaped')).toBe(false);
@@ -362,5 +397,21 @@ describe('packaging/omarchy-pkgs/PKGBUILD (#5)', () => {
     writeFileSync(join(left.src, 'snote-allowed_signers'), 'old\n');
     expectRefused(left, runRecipe(left, recipeWith(GOOD_KEYS())), 'src/snote-allowed_signers is left from an earlier build');
     expect(readFileSync(join(left.src, 'snote-allowed_signers'), 'utf8')).toBe('old\n');
+  });
+  it('16: WHEN the installed launcher runs with BUN_OPTIONS, BUN_BE_BUN=1 and another BUN_* variable set THEN the program gets none of them and gets every other variable and its arguments unchanged', () => {
+    const s = release();
+    const r = runRecipe(s, recipeWith(GOOD_KEYS()));
+    expect(r.status).toBe(0);
+    // The launcher runs the program by its absolute path; here that path is the case's own pkg folder.
+    const launcher = join(s.dir, 'launcher');
+    writeFileSync(launcher, readFileSync(join(s.pkg, 'usr/bin/snote'), 'utf8').replace('/usr/lib/snote/snote', join(s.pkg, 'usr/lib/snote/snote')), { mode: 0o755 });
+    const out = spawnSync(launcher, ['--version', 'a b'], {
+      cwd: s.dir,
+      encoding: 'utf8',
+      env: { ...ENV(), BUN_OPTIONS: '--preload ./x.cjs', BUN_BE_BUN: '1', BUN_INSTALL_CACHE_DIR: s.dir, KEEP_ME: 'yes' },
+    });
+    expect(out.stderr).toBe('');
+    expect(out.status).toBe(0);
+    expect(out.stdout).toBe('arg=--version\narg=a b\nKEEP_ME=yes\n');
   });
 });

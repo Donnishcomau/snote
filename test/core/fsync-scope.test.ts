@@ -25,6 +25,11 @@ import { recordBlogSend } from '../../src/core/blog-sent';
 import { checkRemoteUpdate, checkRemoteVersion, type GitRunner } from '../../src/core/update-check';
 import { directNewest } from '../../src/core/direct-download';
 import { main } from '../../src/cli/main';
+import { markCrashHandedOff } from '../../src/core/crash-notice';
+import { recordFiledSignature } from '../../src/core/public-log';
+import { recordSuggestionSent } from '../../src/core/public-suggest';
+import { buildAndWriteReport } from '../../src/core/report-agent';
+import { restorePlatform, setPlatform } from '../helpers/platform';
 
 type Stub = { calls: number };
 const calls = (): number => (fs.fsyncSync as unknown as Stub).calls;
@@ -93,6 +98,27 @@ const DATA_WRITERS: Array<[string, string, (d: string) => Promise<Written[]>]> =
     const dir = join(d, 'state', 'snote');
     return readdirSync(dir).filter((n) => n.startsWith('report-')).map((name) => ({ dir, name }));
   }],
+  ['report-agent', 'report-agent.ts', async (d) => {
+    const res = await buildAndWriteReport({ state: makeStore({ stubClient: {} }).getState(), env: { XDG_STATE_HOME: join(d, 'state') }, home: d });
+    if (!res.ok) return [];
+    const dir = join(d, 'state', 'snote');
+    return readdirSync(dir).filter((n) => n.startsWith('report-')).map((name) => ({ dir, name }));
+  }],
+  ['crash-notice', 'crash-notice.ts', async (d) => {
+    const dir = join(d, 'state', 'snote');
+    markCrashHandedOff(dir, join(dir, 'report-crash-0123456789ab.json'));
+    return one(dir, 'handed-off-crashes.json');
+  }],
+  ['public-log', 'public-log.ts', async (d) => {
+    const dir = join(d, 'state', 'snote');
+    recordFiledSignature(dir, '0123456789ab');
+    return one(dir, 'public-log-filed.json');
+  }],
+  ['public-suggest', 'public-suggest.ts', async (d) => {
+    const dir = join(d, 'state', 'snote');
+    recordSuggestionSent(dir, '2026-12-22');
+    return one(dir, 'public-suggest-limit.json');
+  }],
 ];
 /**
  * Every secureWriteFileSync( in src by file: the definition, the data writers (tests 3 and 5), the writers that skip
@@ -104,12 +130,16 @@ const CALL_SITES: Record<string, number> = {
   'src/core/account-id.ts': 1,
   'src/core/blog-config.ts': 1,
   'src/core/blog-sent.ts': 1,
+  'src/core/crash-notice.ts': 1,
   'src/core/direct-download.ts': 1,
   'src/core/editor-drafts.ts': 1,
   'src/core/editor.ts': 1,
   'src/core/ghost-store.ts': 1,
   'src/core/new-request.ts': 1,
   'src/core/persistence.ts': 1,
+  'src/core/public-log.ts': 1,
+  'src/core/public-suggest.ts': 1,
+  'src/core/report-agent.ts': 1,
   'src/core/secure-fs.ts': 1,
   'src/core/sent-changes.ts': 1,
   'src/core/star-prompt.ts': 1,
@@ -193,7 +223,16 @@ describe('#682: only files whose loss costs nothing skip the fsync', () => {
     const before = calls();
     await checkRemoteUpdate({ cloneDir, stateDir: state, env: {}, now: 1_000_000, run });
     await checkRemoteVersion({ cloneDir, stateDir: state, env: {}, now: () => 1_000_000, run });
-    await directNewest({ dataDir: state, build: { appDir: d, version: '0.2.11' }, now: () => 1_000_000, list: async () => ({ version: '0.2.12' }) });
+    // #462: directNewest checks hostTarget() (linux-x64 only since #1086); pin platform and arch so darwin hosts exercise the cache write too.
+    const realArch = Object.getOwnPropertyDescriptor(process, 'arch') as PropertyDescriptor;
+    setPlatform('linux');
+    Object.defineProperty(process, 'arch', { ...realArch, value: 'x64' });
+    try {
+      await directNewest({ dataDir: state, build: { appDir: d, version: '0.2.11' }, now: () => 1_000_000, list: async () => ({ version: '0.2.12' }) });
+    } finally {
+      restorePlatform();
+      Object.defineProperty(process, 'arch', realArch);
+    }
     expect({ calls: calls() - before, caches: readdirSync(state).sort() }).toEqual({
       calls: 0,
       caches: ['direct-release-check.json', 'update-check.json', 'update-tag-check.json'],

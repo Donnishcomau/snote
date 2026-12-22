@@ -1,6 +1,6 @@
 /**
  * F237b: the user's own logout deletes every account folder, so its warning
- * says how many unsynced changes are deleted here and how many more other
+ * says how many unsent changes are deleted here and how many more other
  * accounts keep. Real BottomArea against account folders on disk.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -126,35 +126,35 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
     return frame;
   }
 
-  it('1: WHEN the logout question is open with 1 unsynced note here and another account keeps 2 changes THEN the frame contains `log out: 1 unsynced change (2 more kept for other accounts) will be deleted.`', async () => {
+  it('1: WHEN the logout question is open with 1 unsynced note here and another account keeps 2 changes THEN the frame contains `log out: 1 unsent change (2 more kept for other accounts) will be deleted.`', async () => {
     setup({ x: 1, y: 2 });
     const frame = await ask(1);
-    expect(frame).toContain('log out: 1 unsynced change (2 more kept for other accounts) will be deleted.');
+    expect(frame).toContain('log out: 1 unsent change (2 more kept for other accounts) will be deleted.');
   });
 
-  it('2: WHEN the logout question is open with 1 unsynced note here and no other account keeps anything THEN the frame contains `log out: 1 unsynced change will be deleted.` and not `more kept`', async () => {
+  it('2: WHEN the logout question is open with 1 unsynced note here and no other account keeps anything THEN the frame contains `log out: 1 unsent change will be deleted.` and not `more kept`', async () => {
     setup(null);
     const frame = await ask(1);
-    expect(frame).toContain('log out: 1 unsynced change will be deleted.');
+    expect(frame).toContain('log out: 1 unsent change will be deleted.');
     expect(frame).not.toContain('more kept');
   });
 
-  it('3: WHEN the logout question is open with nothing unsynced here and another account keeps 2 changes THEN the frame contains `log out: 0 unsynced changes (2 more kept for other accounts) will be deleted.` and not `y/n`', async () => {
+  it('3: WHEN the logout question is open with nothing unsynced here and another account keeps 2 changes THEN the frame contains `log out: 0 unsent changes (2 more kept for other accounts) will be deleted.` and not `y/n`', async () => {
     setup({ x: 1, y: 2 });
     const frame = await ask(0);
-    expect(frame).toContain('log out: 0 unsynced changes (2 more kept for other accounts) will be deleted.');
+    expect(frame).toContain('log out: 0 unsent changes (2 more kept for other accounts) will be deleted.');
     expect(frame).not.toContain('y/n');
   });
 
-  it('4: WHEN the signed-in account `o_brien@example.com` shares its folder name with `o\'brien@example.com`, which keeps 2 changes, THEN the frame contains `log out: 1 unsynced change (2 more kept for other accounts) will be deleted.`, and, through Root signed in as `o\'brien@example.com` (saved token, then the login screen) with `o_brien@example.com` keeping 1 change, the frame contains `log out: 1 unsynced change (1 more kept for other accounts) will be deleted.`', { timeout: 20000 }, async () => {
+  it('4: WHEN the signed-in account `o_brien@example.com` shares its folder name with `o\'brien@example.com`, which keeps 2 changes, THEN the frame contains `log out: 1 unsent change (2 more kept for other accounts) will be deleted.`, and, through Root signed in as `o\'brien@example.com` (saved token, then the login screen) with `o_brien@example.com` keeping 1 change, the frame contains `log out: 1 unsent change (1 more kept for other accounts) will be deleted.`', { timeout: 20000 }, async () => {
     setupCollision();
     const frame = await ask(1);
-    expect(frame).toContain('log out: 1 unsynced change (2 more kept for other accounts) will be deleted.');
+    expect(frame).toContain('log out: 1 unsent change (2 more kept for other accounts) will be deleted.');
     // The same through Root, on both sign-in paths: Root records the own folder.
     fs.rmSync(dir, { recursive: true, force: true });
-    expect(await rootWarning(true)).toContain('log out: 1 unsynced change (1 more kept for other accounts) will be deleted.');
+    expect(await rootWarning(true)).toContain('log out: 1 unsent change (1 more kept for other accounts) will be deleted.');
     fs.rmSync(dir, { recursive: true, force: true });
-    expect(await rootWarning(false)).toContain('log out: 1 unsynced change (1 more kept for other accounts) will be deleted.');
+    expect(await rootWarning(false)).toContain('log out: 1 unsent change (1 more kept for other accounts) will be deleted.');
   });
 
   /** Another account's folder holding `files` (name -> content); the signed-in account keeps 1 change. */
@@ -187,7 +187,7 @@ describe('F237b: the logout warning counts what other accounts keep', () => {
       for (const n of ['snote-a', 'snote-b', 'snote-c']) fs.mkdirSync(path.join(target, n));
       fs.symlinkSync(target, path.join(dir, 'other@example.com', 'drafts'));
       const frame = await ask(1);
-      expect(frame).toContain('log out: 1 unsynced change');
+      expect(frame).toContain('log out: 1 unsent change');
       expect(frame).not.toContain('(3 more kept for other accounts)');
       expect(fs.readdirSync(target).sort()).toEqual(['snote-a', 'snote-b', 'snote-c']);
     } finally {

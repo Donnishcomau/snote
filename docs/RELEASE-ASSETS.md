@@ -45,6 +45,15 @@ the release gate run on the Linux release host.
 The README installer command checks the tarball against `ASSETS.SHA256SUMS` only. That catches a broken or cut-off download. It does not catch a
 tampered release, because the installer does not check the signature. The release gate checks the signature before the upload.
 
+## Standalone program assets (0.2.16 and later)
+
+From `0.2.16` on, the release assets folder carries five additional files (nine in total): `snote-<version>-darwin-arm64.tar.xz`,
+`snote-<version>-linux-x64.tar.xz`, `PROGRAMS.PROVENANCE`, `PROGRAMS.SHA256SUMS`, and `PROGRAMS.SHA256SUMS.sig`.
+
+1. Pass `<programs-dir>` (from `scripts/build-binary.mjs`) to step 1: `bash scripts/release-asset.sh /tmp/snote-public <version> <commit> <programs-dir>`.
+2. In step 3, sign `PROGRAMS.SHA256SUMS` with the same key and namespace: `ssh-keygen -Y sign -f ~/.ssh/snote-release-main -n snote-release PROGRAMS.SHA256SUMS`.
+3. In step 5, upload all nine files and also verify `PROGRAMS.SHA256SUMS.sig`, line 1 `snote-programs <version> <commit>`, and the four SHA-256 lines (`tail -n 4 PROGRAMS.SHA256SUMS | sha256sum --check --strict`).
+
 ## The omarchy-pkgs recipe
 
 `packaging/omarchy-pkgs/PKGBUILD` is the recipe the Omarchy package repository (omarchy-pkgs) builds as `pkgbuilds/snote/PKGBUILD`. It

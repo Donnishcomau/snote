@@ -21,6 +21,7 @@ export const bst = (dir: string, id: string): string | null =>
   bsm ? bsm.blogStatusLine(bsm.loadBlogSend(dir, id)) : null;
 import { promptMayAct, STALE_NOTICES } from './bound-note';
 import { useReadGate } from './read-gate';
+import { reportAskOpen } from './report-ask';
 
 export interface BlogSendAskActions {
   onYes: () => void;
@@ -40,21 +41,19 @@ interface BlogSendAskState {
   blogOpen: boolean;
 }
 
+export const ao = { s: 0, a: 0 };
+
 // the send-to-blog question (`b`), a module cell like exportAskRef,
 // so App/handleNoteKey can open it while BottomArea renders and closes it.
 const cell: { current: BlogSendAskState } = {
-  current: {
-    blogSendAsk: null,
-    setBlogSendAsk: () => undefined,
-    closeBlogSend: () => undefined,
-    blogOpen: false,
-  },
+  current: { blogSendAsk: null, setBlogSendAsk: () => undefined, closeBlogSend: () => undefined, blogOpen: false },
 };
 
 // fixed text. The note's title, id and content do not go in this notice.
 
 export function useBlogSendAsk(): BlogSendAskState {
-  return cell.current;
+  const c = cell.current;
+  return { ...c, blogOpen: !!ao.a && (c.blogOpen || reportAskOpen()), setBlogSendAsk: (v) => ao.a && cell.current.setBlogSendAsk(v), closeBlogSend: () => ao.a && cell.current.closeBlogSend() };
 }
 
 /**
@@ -78,6 +77,7 @@ export function useBlogSendAskState(
   content: string,
   setNotice: (message: string) => void,
   setNoticeError: (message: string) => void,
+  owns: boolean,
 ): {
   phase: BlogPhase | null;
   request: (next: BlogPhase | 'close') => void;
@@ -187,11 +187,12 @@ export function useBlogSendAskState(
   };
 
   const closeBlogSend = () => request('close');
-  cell.current = {
-    blogSendAsk: phase ? { onYes: () => undefined, onNo: closeBlogSend } : null,
-    setBlogSendAsk,
-    closeBlogSend,
-    blogOpen: phase !== null,
-  };
+  if (owns)
+    cell.current = {
+      blogSendAsk: phase ? { onYes: () => undefined, onNo: closeBlogSend } : null,
+      setBlogSendAsk,
+      closeBlogSend,
+      blogOpen: phase !== null,
+    };
   return { phase, request };
 }

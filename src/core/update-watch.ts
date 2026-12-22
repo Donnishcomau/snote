@@ -44,6 +44,8 @@ export function startUpdateWatch(o: {
   now?: () => number;
   /** #30 L5c: where the newest version comes from (a direct install's signed list); default the plugin clone's tags. */
   newest?: () => Promise<{ version: string } | null>;
+  /** #1086: the version found may also equal the running one (the 0.3.0 Node bridge is offered the program of its own version). */
+  offerSame?: boolean;
 }): () => void {
   stopActive?.();
   stopActive = null;
@@ -55,7 +57,7 @@ export function startUpdateWatch(o: {
     try {
       const newest = await (o.newest ?? (() => checkRemoteVersion({ cloneDir, env: o.env, run: o.run, stateDir: o.stateDir, now: o.now })))();
       if (newest !== null) {
-        const newer = compareVersions(newest.version, o.version) > 0;
+        const newer = compareVersions(newest.version, o.version) > (o.offerSame === true ? -1 : 0);
         markRunningNewest(!newer);
         if (newer) {
           publishBanner(o.version, newest.version);

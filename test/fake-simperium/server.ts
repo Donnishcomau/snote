@@ -7,6 +7,7 @@ import * as http from 'http';
 import type { Socket } from 'net';
 import { JSONDiff } from 'simperium/lib/simperium/jsondiff/jsondiff';
 import { randomUUID } from 'node:crypto';
+import { clientJsonDiff } from '../../src/core/simperium-list-diff-fix';
 
 // Valid test token → email mapping
 const VALID_TOKENS = new Map<string, string>([
@@ -79,8 +80,14 @@ type BroadcastChange = {
   clientid: string;
 };
 
-// Singleton JSONDiff instance
-const jsonDiff = new JSONDiff();
+// Same patched jsondiff the client uses (#1429: list_diff on, linear apply_list_diff)
+// OMARCHY: boundary cast — jsondiff returns untyped objects
+const rec = (v: unknown): Record<string, unknown> => v as Record<string, unknown>;
+const jsonDiff = {
+  object_diff: (a: unknown, b: unknown) => rec(clientJsonDiff()!.object_diff!(a, b)),
+  apply_object_diff: (s: unknown, d: unknown) => rec(clientJsonDiff()!.apply_object_diff(s, d)),
+  transform_object_diff: (a: unknown, b: unknown, s: unknown) => rec(clientJsonDiff()!.transform_object_diff!(a, b, s)),
+};
 
 /** #1050: the body app.simplenote.com/account/request-login answers without `recaptcha_response` (Werkzeug's 400 page). */
 export const WERKZEUG_400 =
@@ -911,9 +918,27 @@ export class FakeSimperiumServer {
     if (change.o === 'M') {
       // T64: Handle new object creation when entry doesn't exist
       if (!entry) {
-        // Apply the patch to empty object to get full data
-        const patch = change.v ?? {};
-        const data = jsonDiff.apply_object_diff({}, patch);
+        if (change.sv !== undefined && change.sv > 0) {
+          // A modify referencing an existing source version (`sv > 0`) for an
+          // id the bucket no longer holds is stale (not a new-object creation):
+          // reject with 405 rather than applying a delta patch against `{}`
+          // (where e.g. a list-diff `o: 'L'` on an absent array throws).
+          const ack: Ack = {
+            ccid: change.ccid,
+            id: change.id,
+            ccids: [change.ccid],
+            error: 405,
+          };
+          this.send(ws, `${channel}:c:[${JSON.stringify(ack)}]`);
+          return;
+        }
+
+        // Apply the patch to empty object to get full data (or use full `d` if given)
+        const hasFullData = change.d !== undefined && change.d !== null;
+        const data = hasFullData
+          ? { ...change.d }
+          : jsonDiff.apply_object_diff({}, change.v ?? {});
+        const patch = hasFullData ? jsonDiff.object_diff({}, data) : (change.v ?? {});
 
         // Create new entry with version 1
         const newEntry: BucketEntry = {

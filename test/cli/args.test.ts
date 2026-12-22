@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseCli, checkReport, USAGE } from '../../src/cli/args';
+import { parseCli, checkReport, splitSuggestFlag } from '../../src/cli/args';
+import { USAGE } from '../../src/cli/usage';
 
 describe('CLI args', () => {
   it('1: WHEN parseCli([]) is called THEN defaults are all false/undefined', () => {
@@ -69,5 +70,18 @@ describe('CLI args', () => {
     expect(USAGE).toContain('--data-dir');
     expect(USAGE).toContain('--app-id');
     expect(USAGE).toContain('--server');
+  });
+
+  it('7: WHEN splitSuggestFlag sees --suggest THEN it removes the flag, sets suggest=true, and parseCli keeps its 6 keys', () => {
+    expect(splitSuggestFlag(['--suggest', '--data-dir', '/tmp/x'])).toEqual({
+      args: ['--data-dir', '/tmp/x'],
+      suggest: true,
+    });
+    expect(splitSuggestFlag(['--check'])).toEqual({
+      args: ['--check'],
+      suggest: false,
+    });
+    expect(Object.keys(parseCli([]))).toHaveLength(6);
+    expect(USAGE).toContain('--suggest');
   });
 });

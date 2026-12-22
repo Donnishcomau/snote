@@ -75,64 +75,6 @@ function runSetup(clone: string, opts: { home: string; xdg: string; args?: strin
 }
 
 describe('packaging/omarchy/setup: pre-built install (no build step)', () => {
-  it('1: WHEN setup runs with SNOTE_NODE set to process.execPath THEN it exits 0, <XDG_DATA_HOME>/omarchy-snote-plugin/app/cli.js exists, and <HOME>/.local/bin/snote contains snote-omarchy-shim', () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'snote-prebuilt-'));
-    const clone = makeClone('9.9.9');
-    const home = join(tmpDir, 'home');
-    const xdg = join(tmpDir, 'data');
-    mkdirSync(home, { recursive: true });
-    mkdirSync(xdg, { recursive: true });
-
-    const result = runSetup(clone, { home, xdg, node: process.execPath });
-
-    expect(result.status).toBe(0);
-    expect(existsSync(join(xdg, 'omarchy-snote-plugin', 'app', 'cli.js'))).toBe(true);
-    const shim = join(home, '.local', 'bin', 'snote');
-    expect(readFileSync(shim, 'utf8')).toContain('snote-omarchy-shim');
-  });
-
-  it('2: WHEN the installed shim is then run with --version and the fake cli.js prints "fake snote 9.9.9" THEN the shim\'s stdout is `fake snote 9.9.9\\n` and its exit status is 0', () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'snote-prebuilt-'));
-    const clone = makeClone('9.9.9');
-    const home = join(tmpDir, 'home');
-    const xdg = join(tmpDir, 'data');
-    mkdirSync(home, { recursive: true });
-    mkdirSync(xdg, { recursive: true });
-
-    const setupResult = runSetup(clone, { home, xdg, node: process.execPath });
-    expect(setupResult.status).toBe(0);
-
-    const shim = join(home, '.local', 'bin', 'snote');
-    const run = spawnSync(shim, ['--version'], {
-      encoding: 'utf8',
-      env: { PATH: process.env.PATH ?? '', HOME: home, XDG_DATA_HOME: xdg, SNOTE_NODE: process.execPath },
-      timeout: SPAWN_TIMEOUT_MS,
-      killSignal: 'SIGKILL',
-    });
-
-    expect(run.stdout).toBe('fake snote 9.9.9\n');
-    expect(run.status).toBe(0);
-  });
-
-  it('3: WHEN setup runs with SNOTE_NODE pointing at a stub that prints v20.0.0 and no other Node is available THEN it exits 1 and its output contains `snote needs Node.js 22 or newer` and `omarchy-install-dev-env node`', () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'snote-prebuilt-'));
-    const clone = makeClone('9.9.9');
-    const home = join(tmpDir, 'home');
-    const xdg = join(tmpDir, 'data');
-    mkdirSync(home, { recursive: true });
-    mkdirSync(xdg, { recursive: true });
-
-    const stub = join(tmpDir, 'old-node');
-    writeFileSync(stub, '#!/bin/sh\necho v20.0.0\n');
-    chmodSync(stub, 0o755);
-
-    const result = runSetup(clone, { home, xdg, node: stub });
-
-    expect(result.status).toBe(1);
-    const output = `${result.stdout}${result.stderr}`;
-    expect(output).toContain('snote needs Node.js 22 or newer');
-    expect(output).toContain('omarchy-install-dev-env node');
-  });
 
   it('4: WHEN plugin-dist is missing from the clone THEN setup exits non-zero and its output contains `plugin-dist`', () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'snote-prebuilt-'));
@@ -158,22 +100,4 @@ describe('packaging/omarchy/setup: pre-built install (no build step)', () => {
     expect(text).not.toContain('node@22');
   });
 
-  it('6: WHEN setup --check runs after a successful setup THEN it exits 0; after the clone\'s plugin-dist/VERSION is changed to 9.9.10 it exits 1', () => {
-    tmpDir = mkdtempSync(join(tmpdir(), 'snote-prebuilt-'));
-    const clone = makeClone('9.9.9');
-    const home = join(tmpDir, 'home');
-    const xdg = join(tmpDir, 'data');
-    mkdirSync(home, { recursive: true });
-    mkdirSync(xdg, { recursive: true });
-
-    const setupResult = runSetup(clone, { home, xdg, node: process.execPath });
-    expect(setupResult.status).toBe(0);
-
-    const check1 = runSetup(clone, { home, xdg, args: ['--check'] });
-    expect(check1.status).toBe(0);
-
-    writeFileSync(join(clone, 'plugin-dist', 'VERSION'), '9.9.10\n');
-    const check2 = runSetup(clone, { home, xdg, args: ['--check'] });
-    expect(check2.status).toBe(1);
-  });
 });

@@ -10,6 +10,11 @@ export function paneLayout(
   tagsFocused: boolean,
   reading = false,
 ): PaneLayout {
+  // #1436: note-only layout fills the window at every width unless tags are focused
+  if (reading && !(tagsOpen && tagsFocused)) {
+    return { tagsWidth: 0, listWidthProp: 0, previewWidthProp: Math.ceil((width - 1) / 0.6) };
+  }
+
   // width >= 80: three panes (tags open = 20 cols, others share remaining)
   if (width >= 80) {
     // #74: from 100 columns the tags pane is 24 wide, so names of 21 characters show in full
@@ -45,10 +50,6 @@ export function paneLayout(
       listWidthProp: 0,
       previewWidthProp: 0,
     };
-  }
-
-  if (reading) {
-    return { tagsWidth: 0, listWidthProp: 0, previewWidthProp: Math.ceil((width - 1) / 0.6) };
   }
 
   return {

@@ -1,9 +1,10 @@
-import { Box, Text, useInput } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
 import React, { useState } from 'react';
 import { sanitizeForTerminal } from '../core/sanitize';
 import { tagInputStep, suggestTag } from './tag-input';
 import { splitPastedInput } from './split-input';
 import { theme } from './theme';
+const { Box, Text, useInput } = ink;
 
 interface TagEditorProps {
   tags: string[];

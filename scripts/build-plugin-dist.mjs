@@ -2,7 +2,7 @@
  * Build script for the pre-built plugin distribution. Unlike scripts/build.mjs
  * (a single bundled dist/cli.js), this one splits the app into plain,
  * readable .js chunks small enough for the Omarchy marketplace scanner,
- * plus a cli.js launcher and a VERSION file.
+ * plus a cli.js launcher, a VERSION file and an identity file.
  *
  * Run directly:
  *   node scripts/build-plugin-dist.mjs [outDir]        build (default plugin-dist)
@@ -117,6 +117,9 @@ async function buildPluginDist(outDir, opts = {}) {
 
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   fs.writeFileSync(path.join(outDir, 'VERSION'), pkg.version + '\n');
+  // 64 lowercase hex of cli.js plus newline, mode 0644. proof: test/packaging/plugin-dist.test.ts
+  fs.writeFileSync(path.join(outDir, 'BUILD'), sha256(path.join(outDir, 'cli.js')) + '\n', { mode: 0o644 });
+  fs.chmodSync(path.join(outDir, 'BUILD'), 0o644);
   fs.copyFileSync(signersPath, path.join(outDir, 'allowed_signers'));
   // #441: the GPL-2.0-only licence and the attribution notice travel with every copy of the build (the plugin and the release tarball)
   for (const name of ['LICENSE', 'NOTICE']) fs.copyFileSync(path.join(repoRoot, name), path.join(outDir, name));
@@ -129,6 +132,7 @@ async function buildPluginDist(outDir, opts = {}) {
   fs.copyFileSync(path.join(repoRoot, 'packaging', 'icons', 'snote-256.png'), path.join(outDir, 'snote-256.png'));
 
   writeSha256Sums(outDir);
+  return result.metafile;
 }
 
 /**

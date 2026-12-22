@@ -1,10 +1,12 @@
-import { Box, Text, useInput, type Key } from 'ink';
+import type { Key } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
+import { extraInk } from './ink-extra';
 import React from 'react';
 import { caretMove } from './caretMoves';
 import { sanitizeForTerminal } from '../core/sanitize';
 import { splitPastedInput } from './split-input';
-import { useReadGate } from './read-gate';
 import { theme } from './theme';
+const { Box, Text, useInput } = ink;
 
 interface PromptProps {
   label: string;
@@ -140,6 +142,7 @@ interface ConfirmProps {
  * Keys: y/Y → onYes, n/N/Escape → onNo, everything else ignored.
  */
 export function Confirm({ question, onYes, onNo, destructive }: ConfirmProps): React.JSX.Element {
+  const { useReadGate } = extraInk;
   useReadGate({ confirm: true }); // only a one-key read answers
   useInput((input, key) => {
     // Escape calls onNo

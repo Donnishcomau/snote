@@ -56,6 +56,7 @@ export function inCollection(
   note: Note,
   collection: Collection,
   hasQuery: boolean = false,
+  tagHash?: TagHash,
 ): boolean {
   if (collection.type === 'all' || collection.type === 'trash') {
     return true;
@@ -70,8 +71,50 @@ export function inCollection(
     return true;
   }
 
+  const tags = note.tags;
+  if (tags.length === 0) {
+    return false;
+  }
+
+  const hash = tagHash ?? tagHashOf(collection.tagName);
+  for (let i = 0; i < tags.length; i++) {
+    if (tagHashOf(tags[i]) === hash) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Build a reusable predicate for filtering many notes against `collection`,
+ * hashing `collection.tagName` once instead of once per note.
+ */
+export function collectionPredicate(
+  collection: Collection,
+  hasQuery: boolean = false,
+): (note: Note) => boolean {
+  if (collection.type === 'all' || collection.type === 'trash') {
+    return () => true;
+  }
+
+  if (collection.type === 'untagged') {
+    return (note) => note.tags.length === 0;
+  }
+
+  if (hasQuery) {
+    return () => true;
+  }
+
   const hash = tagHashOf(collection.tagName);
-  return note.tags.some((tagName) => tagHashOf(tagName) === hash);
+  return (note) => {
+    const tags = note.tags;
+    for (let i = 0; i < tags.length; i++) {
+      if (tagHashOf(tags[i]) === hash) {
+        return true;
+      }
+    }
+    return false;
+  };
 }
 
 /**
@@ -88,8 +131,9 @@ export function moveTagActions(
   tagName: TagName,
   delta: -1 | 1,
 ): A.ActionType[] {
+  const targetHash = tagHashOf(tagName);
   const i = rows.findIndex(
-    (name) => tagHashOf(name) === tagHashOf(tagName),
+    (name) => tagHashOf(name) === targetHash,
   );
 
   if (i === -1) {

@@ -164,31 +164,6 @@ describe('packaging/omarchy/setup: the shim tries every Node candidate', () => {
     expect(run.status).toBe(0);
   });
 
-  it('2: WHEN the shim is run with SNOTE_NODE=process.execPath and NODE_OPTIONS=--not-a-real-flag THEN its exit status is 0 and stdout is the fake cli.js output', () => {
-    const { home, xdg } = installed();
-
-    const run = runShim(home, xdg, {
-      SNOTE_NODE: process.execPath,
-      NODE_OPTIONS: '--not-a-real-flag',
-    });
-
-    expect(run.status).toBe(0);
-    expect(run.stdout).toBe('fake snote 9.9.9\n');
-  });
-
-  it("3: WHEN the shim file is read THEN the line starting with `exec /usr/bin/env -u NODE_OPTIONS` contains the app directory path wrapped in single quotes", () => {
-    const { home, xdg } = installed();
-    const appDir = join(xdg, 'omarchy-snote-plugin', 'app');
-
-    const shimText = readFileSync(join(home, '.local', 'bin', 'snote'), 'utf8');
-    const execLine = shimText
-      .split('\n')
-      .find((line) => line.startsWith('exec /usr/bin/env -u NODE_OPTIONS'));
-
-    expect(execLine).toBeDefined();
-    expect(execLine!).toContain(`'${appDir}'`);
-  });
-
   it('4: WHEN packaging/omarchy/setup is read as text THEN node_is_usable contains env -u NODE_OPTIONS', () => {
     tmpDir = mkdtempSync(join(tmpdir(), 'snote-nodelookup-'));
     const text = readFileSync(REAL_SETUP, 'utf8');

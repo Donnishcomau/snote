@@ -3,7 +3,7 @@ import { Store } from 'redux';
 import { basename, join } from 'node:path';
 
 import type { State } from '../core/store';
-import { editInEditor, expectNote, releaseDraftsAfterSave } from '../core/editor';
+import { expectNote, releaseDraftsAfterSave } from '../core/editor-state';
 import { selectEditor, isTerminalEditor, editorFinishHint } from '../core/editor-select';
 import { newNoteFields } from '../core/new-note';
 import { publishLink } from '../core/note-keys';
@@ -19,7 +19,7 @@ import type { EntityId, Note } from '@vendor/types';
 
 // true while an editor session owns the terminal; no second session starts.
 let editorOpen = false;
-
+const lazyEditInEditor = (initial: string, opts?: { onWrite?: (text: string) => void }): Promise<string | null> => import('../core/editor').then((m) => m.editInEditor(initial, opts));
 interface EditSelectedNoteCtx {
   store: Store<State>;
   selectedEntry: { id: EntityId; note: Note } | null;
@@ -38,7 +38,7 @@ export function editSelectedNote(ctx: EditSelectedNoteCtx): void {
   if (selectedEntry && !editorOpen) {
     editorOpen = true;
     setRawMode(false);
-    const editor = runEditor ?? editInEditor;
+    const editor = runEditor ?? lazyEditInEditor;
     // Keep the result outside the suspend callback: it resolves to undefined.
     // The editor is started exactly once; raw mode is restored off the editor's
     // own completion (never off the handover's settle), so a terminal that is
@@ -143,7 +143,7 @@ export function createNote(ctx: CreateNoteCtx): void {
   editorOpen = true;
   setRawMode(false);
   const noteId: EntityId = crypto.randomUUID() as EntityId;
-  const editor = runEditor ?? editInEditor;
+  const editor = runEditor ?? lazyEditInEditor;
   // #618: the first :w creates the note, each later write and the close edit it (#97), so a :wq after a :w adds no second note
   let w: ReturnType<typeof noteWriter> | undefined;
   const write = (text: string): void => {

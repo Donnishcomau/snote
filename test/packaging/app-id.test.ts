@@ -1,6 +1,6 @@
 // #2: single window class (org.omarchy.snote), launch-or-focus, and second-writer lock guard.
 
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { main } from '../../src/cli/main';
 import { acquireInstanceLock } from '../../src/core/instance-lock';
 import { APP_CLASS, focusOrLaunch, focusOrLaunchRequest, type FocusOrLaunchRequest } from '../../src/core/focus-or-launch';
+import { restorePlatform, setPlatform } from '../helpers/platform';
 
 const ROOT = process.cwd();
 const GENERIC_DESKTOP = 'packaging/snote.desktop';
@@ -24,21 +25,45 @@ const FOCUS_PREFIXES: Record<string, string[]> = {
   'src/core/update-handoff.ts': ['${shim} '],
 };
 
+let savedTestHome: string | undefined;
+let testHomeDir: string;
+
+beforeEach(() => {
+  testHomeDir = mkdtempSync(join(tmpdir(), 'snote-app-class-home-'));
+  savedTestHome = process.env.HOME;
+  process.env.HOME = testHomeDir;
+});
+
+afterEach(() => {
+  if (savedTestHome === undefined) delete process.env.HOME;
+  else process.env.HOME = savedTestHome;
+  rmSync(testHomeDir, { recursive: true, force: true });
+});
+
 // Runs the launcher with no snote window open and the given terminal launcher as the only one on PATH; returns the
 // words that terminal launcher received.
 async function launchedWords(request: FocusOrLaunchRequest, terminal: 'omarchy-launch-tui' | 'xdg-terminal-exec'): Promise<string[]> {
   const bin = mkdtempSync(join(tmpdir(), 'snote-app-class-launch-'));
+  const home = join(bin, 'home');
   const log = join(bin, 'log');
   const savedPath = process.env.PATH;
+  const savedHome = process.env.HOME;
   try {
+    setPlatform('linux');
+    mkdirSync(home);
     writeFileSync(join(bin, 'hyprctl'), '#!/bin/sh\necho "[]"\n', { mode: 0o755 });
     writeFileSync(join(bin, terminal), `#!/bin/sh\necho "$*" > '${log}'\n`, { mode: 0o755 });
     process.env.PATH = bin;
-    expect(await focusOrLaunch(request)).toBe(0);
+    process.env.HOME = home;
+    expect(await focusOrLaunch(request, undefined, undefined, 'linux', { home, sysDirs: [] })).toBe(0);
     await vi.waitFor(() => expect(existsSync(log) && readFileSync(log, 'utf8').endsWith('\n')).toBe(true), { timeout: 2500 });
     return readFileSync(log, 'utf8').trim().split(' ');
   } finally {
-    process.env.PATH = savedPath;
+    restorePlatform();
+    if (savedPath === undefined) delete process.env.PATH;
+    else process.env.PATH = savedPath;
+    if (savedHome === undefined) delete process.env.HOME;
+    else process.env.HOME = savedHome;
     rmSync(bin, { recursive: true, force: true });
   }
 }
@@ -62,7 +87,6 @@ describe('single app id and launch-or-focus', () => {
   });
 
   it('2: WHEN every launch surface is read THEN none uses TUI.float, TUI.tile or omarchy-launch-or-focus, every --app-id is org.omarchy.snote, the launcher starts omarchy-launch-tui with its launch target (#1349: launchTarget) as its first word and xdg-terminal-exec with --app-id=APP_CLASS (org.omarchy.snote), and every --focus-or-launch runs snote or the installed shim', () => {
-    let appIdCount = 0;
     let focusCount = 0;
 
     for (const file of LAUNCH_FILES) {
@@ -71,7 +95,6 @@ describe('single app id and launch-or-focus', () => {
       expect(text, file).not.toContain('TUI.tile');
 
       for (const match of text.matchAll(/--app-id=([^\s"'`;]*)/g)) {
-        appIdCount += 1;
         expect(match[1], `${file}: ${match[0]}`).toBe('org.omarchy.snote');
       }
 
@@ -93,7 +116,8 @@ describe('single app id and launch-or-focus', () => {
 
   it('3: WHEN README.md is read THEN the hotkey binding uses snote --focus-or-launch', () => {
     const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-    expect(readme).toContain('o.bind("SUPER + SHIFT + N", "snote", "snote --focus-or-launch")');
+    expect(readme).toContain('snote --focus-or-launch');
+    expect(readme).not.toContain('SUPER + SHIFT + N');
   });
 
   it('4: WHEN each desktop Exec runs the launcher and the words it passes after snote (to omarchy-launch-tui as its first word snote, to xdg-terminal-exec after --app-id=org.omarchy.snote -e) go to main() against a held instance lock THEN main() exits non-zero, logs the lock refusal, and leaves the account folder unchanged', async () => {

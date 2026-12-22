@@ -180,10 +180,9 @@ screen.
   is copied from the signed list that holds the tarball's checksum. Homebrew does not check our signature itself.
 - A Homebrew install runs no update check and offers no in-app update: `brew upgrade snote` is its one updater. It keeps your
   notes in the same data folders as above and does not create the plugin folder.
-- On macOS the Homebrew install also brings the `flock` formula. snote runs it only from `/opt/homebrew/opt/flock/bin/flock`
-  (Apple silicon) or `/usr/local/opt/flock/bin/flock` (Intel), never from your `PATH`, to hold the data folder's lock, and
-  copies with `/usr/bin/pbcopy`, the text on its input and never through a shell. Without that `flock`, snote says at start
-  that it runs without the kernel lock.
+- On macOS, snote uses its built-in portable data-folder lock (atomic link + heartbeat, mode 0600, no external `flock`
+  binary), checks foreign lock start times with `/bin/ps` (`LC_ALL=C`, `TZ=UTC`, never through a shell), and copies with
+  `/usr/bin/pbcopy`, the text on its input and never through a shell.
 - The one-time star prompt (`s` to star, `n` for no thanks) appears once after you have used snote for a while, and you can turn it off with `--no-star-prompt` or `SNOTE_STAR_PROMPT=off`. If your GitHub CLI (`gh`) is installed, `s` first runs `gh auth status --hostname github.com`, which has `gh` check your sign-in with GitHub, and if you are signed in it then asks `[y/N]`. Only on `y` does snote run `gh api --hostname github.com -X PUT user/starred/Donnishcomau/snote`, by the path it resolved for `gh`, with no shell, a timeout, and none of snote's own settings passed to it. snote never reads or stores a GitHub token: `gh` uses its own sign-in. Without `gh`, or if `gh` fails, `s` only opens the fixed address `https://github.com/Donnishcomau/snote` in your browser. Nothing else is sent anywhere. snote records your answer once in `star-prompt.json`, in its data folder.
 
 ## How releases are signed

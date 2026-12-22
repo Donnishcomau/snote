@@ -2,6 +2,7 @@
  * #1139: after a restart, the start-up catch-up's newest note is at the top of the list and selected.
  * The selection follows a note by id (T89) only once the note channel's first catch-up is applied or
  * the user has moved; before that it stays on its row. Width 100 with a tag, so the tags pane is open.
+ * #1433 ( a): a note-acting key before follow does not trash the highlighted row (test 8).
  */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render } from 'ink-testing-library';
@@ -198,4 +199,19 @@ describe('#1139 the start-up catch-up keeps the newest note at the top of the li
       expect(pendingCount(second.store.getState().simperium)).toBe(0);
     }, { timeout: 12000, interval: 25 });
   }, 40000);
+
+  it('8: WHEN the user presses `d` before the catch-up arrives and has not moved THEN the highlighted note is not trashed', async () => {
+    const { server, dir } = await syncedThenChanged();
+    server.catchUpDelayMs = 1500;
+    const { second, r } = restart(server, dir);
+    await waitForInput(r.stdin);
+    await waitForFrame(r.lastFrame, '>Note 49', 4000);
+    expect(second.store.getState().data.notes.get('perf-49' as never)?.deleted).toBe(false);
+    r.stdin.write('d');
+    await new Promise((res) => setTimeout(res, 100));
+    expect(second.store.getState().data.notes.get('perf-49' as never)?.deleted, 'd before follow must not trash the row').toBe(false);
+    expect(content(second, 'perf-9')).toBe('Note 9\nbody 9');
+    await vi.waitFor(() => expect(content(second, 'perf-9')).toBe('CATCHUP 9\nbody 9'), { timeout: 8000, interval: 25 });
+    expect(second.store.getState().data.notes.get('perf-49' as never)?.deleted).toBe(false);
+  }, 30000);
 });

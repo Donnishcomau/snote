@@ -1,6 +1,7 @@
-import { Box, Text } from 'ink';
+import { ink } from './ink-host'; // #819: Ink parts from App, so this chunk imports no Ink
 import React from 'react';
 import { PaneHeading } from './PaneHeading';
+const { Box, Text } = ink;
 
 interface HistoryProps {
   rows: string[];

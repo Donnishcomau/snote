@@ -2,6 +2,7 @@
  * Issue #60: a direct install (packaging/direct/install, also shipped as update-helper) copies the launcher entry
  * and its two icons from the build it just installed into ~/.local/share, mode 0644, leaving a symlink or folder
  * at any target untouched with one stderr line and still exiting 0.
+ * #1085: the build is the program tarball (.tar.xz, test/helpers/direct-program.ts) the helper installs.
  * Runner: Linux only (flock, GNU tar). No network.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -25,6 +26,7 @@ import { basename, dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { buildSplitDist } from '../helpers/bundle-size';
+import { programFiles, xzTar } from '../helpers/direct-program';
 
 const repo = process.cwd();
 const installer = join(repo, 'packaging', 'direct', 'install');
@@ -51,22 +53,14 @@ const PAIRS: ReadonlyArray<{ buildName: string; relDest: string; src: string }> 
 let n = 0;
 function release(ver: string, withEntry: boolean): Buffer {
   const dir = join(work, `rel-${n++}`);
-  put(join(dir, 'cli.js'), `console.log('snote ${ver}');\n`);
-  put(join(dir, 'VERSION'), ver + '\n');
-  put(join(dir, 'allowed_signers'), '# no keys in the fixture\n');
-  put(join(dir, 'update-helper'), '#!/bin/sh\nexit 0\n', 0o755);
-  const list = ['VERSION', 'allowed_signers', 'cli.js', 'update-helper'];
+  const list = programFiles(dir, ver);
   if (withEntry) {
     for (const p of PAIRS) {
       copyFileSync(p.src, join(dir, p.buildName));
       list.push(p.buildName);
     }
   }
-  const out = `${dir}.tgz`;
-  writeFileSync(`${dir}.list`, list.join('\n') + '\n');
-  const r = spawnSync(realTar, ['-C', dir, '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner', '--no-recursion', '-T', `${dir}.list`, '-czf', out]);
-  expect(r.status).toBe(0);
-  return readFileSync(out);
+  return xzTar(dir, list, `${dir}.txz`, realTar);
 }
 
 function makeHome(): string {
@@ -79,7 +73,7 @@ type Run = { status: number | null; stdout: string; stderr: string };
 function runInstaller(home: string, tgz: Buffer, ver: string): Promise<Run> {
   const stdin = Buffer.concat([Buffer.from(`${sha(tgz)} ${ver}\n`), tgz]);
   return new Promise((done) => {
-    const env = { PATH: '/usr/bin:/bin', HOME: home, SNOTE_NODE: process.execPath };
+    const env = { PATH: '/usr/bin:/bin', HOME: home };
     const c = spawn('bash', [installer, '--from-stdin'], { cwd: home, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';

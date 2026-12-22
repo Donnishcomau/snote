@@ -16,7 +16,8 @@ const AUTO_NEW_LINE_LIMIT = 3; // react-ink-textarea DEFAULT_AUTO_NEW_LINE_LIMIT
 const INITIAL_LINE_COUNT = 2; // react-ink-textarea DEFAULT_INITIAL_LINE_COUNT
 const TAB_WIDTH = 4; // react-ink-textarea DEFAULT_TAB_WIDTH
 
-const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+let segmenter: Intl.Segmenter | undefined;
+const getSegmenter = (): Intl.Segmenter => (segmenter ??= new Intl.Segmenter('en', { granularity: 'grapheme' }));
 
 
 const isHigh = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
@@ -34,7 +35,7 @@ function prevGrapheme(value: string, caret: number): number {
   const prev = value.charCodeAt(at - 1);
   if (prev < 0x80 && !isLow(prev)) return at - 1;
   let last = 0;
-  for (const seg of segmenter.segment(value)) {
+  for (const seg of getSegmenter().segment(value)) {
     if (seg.index >= at) break;
     last = seg.index;
   }
@@ -47,7 +48,7 @@ function nextGrapheme(value: string, caret: number): number {
   const here = value.charCodeAt(at);
   const next = at + 1 < value.length ? value.charCodeAt(at + 1) : -1;
   if (here < 0x80 && !isHigh(here) && (next === -1 || !isCombining(next))) return at + 1;
-  for (const seg of segmenter.segment(value)) {
+  for (const seg of getSegmenter().segment(value)) {
     const end = seg.index + seg.segment.length;
     if (end > at) return end;
   }
@@ -118,7 +119,7 @@ function visualRows(lines: string[], width: number, caretLine: number, caretColu
           flush();
         }
       } else {
-        for (const seg of segmenter.segment(text)) {
+        for (const seg of getSegmenter().segment(text)) {
           const w = cellWidth(seg.segment);
           if (bufWidth + w > Math.max(1, width) && buf.length > 0) flush();
           buf += seg.segment;

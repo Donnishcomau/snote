@@ -6,7 +6,8 @@ import { editorFinishHint } from './editor-select';
  * Build the plain-text lines for the Help overlay's wide (cols>=100) layout:
  * a fixed left/right section split, merged row-by-row into two columns.
  *
- * The wide output is always 30 lines (fixed by the keymap's 36 entries).
+ * The wide output is always 28 lines (fixed by the keymap's 39 entries, split
+ * 2+4 across the two columns so it fits inside a 30-row Help area).
  * `rows` only matters below cols<100, where it bounds how many entry rows
  * each section gets, exactly like the overlay's own row budget.
  */
@@ -33,8 +34,8 @@ export function layoutHelp(cols: number, rows: number, editor = 'nvim'): string[
   ];
 
   if (cols >= 100) {
-    const leftLines = sectionLines(grouped.slice(0, 3));
-    const rightLines = sectionLines(grouped.slice(3));
+    const leftLines = sectionLines(grouped.slice(0, 2));
+    const rightLines = sectionLines(grouped.slice(2));
     const colWidth = Math.floor((cols - 4) / 2);
     const rowCount = Math.max(leftLines.length, rightLines.length);
     const mergedRows: string[] = [];

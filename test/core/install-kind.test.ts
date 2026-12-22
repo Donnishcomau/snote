@@ -14,9 +14,12 @@ import {
   canOfferUpdate,
   homepageGuard,
   installKind,
+  runningInstallKind,
+  runningInstallReport,
   updateChecksFor,
   type InstallKind,
 } from '../../src/core/install-kind';
+import { isCompiledEntry, ownEntry, selfEntry } from '../../src/core/self-entry';
 import { checkRemoteUpdate, checkRemoteVersion, type GitRunner } from '../../src/core/update-check';
 
 const tmps: string[] = [];
@@ -173,5 +176,59 @@ describe('issue #69 install kind per install', () => {
     expect(src).toContain('if (!updateChecksFor(runningInstallKind())) return;');
     expect(src).toContain('startUpdateWatch({ version: VERSION, home: os.homedir(), env: process.env, stateDir, run: homepageGuard() });');
     expect(src).toContain("void runUpdateChecks({ version: VERSION, home: os.homedir(), env: process.env, stateDir, offPlugin: kind !== 'plugin', run: homepageGuard() }).catch");
+  });
+});
+
+/** #1081: run `fn` as a compiled program would see itself: argv[1] the virtual entry, execPath the real program, HOME `home`. */
+function asProgram<T>(argv1: string, execPath: string, home: string, fn: () => T): T {
+  const saved = { argv1: process.argv[1], execPath: process.execPath, home: process.env.HOME, xdg: process.env.XDG_DATA_HOME };
+  process.argv[1] = argv1;
+  process.execPath = execPath;
+  process.env.HOME = home;
+  delete process.env.XDG_DATA_HOME;
+  try {
+    return fn();
+  } finally {
+    process.argv[1] = saved.argv1 as string;
+    process.execPath = saved.execPath;
+    if (saved.home === undefined) delete process.env.HOME;
+    else process.env.HOME = saved.home;
+    if (saved.xdg !== undefined) process.env.XDG_DATA_HOME = saved.xdg;
+  }
+}
+
+describe('#1081 (#434 B2) the running snote finds its own file when it is a compiled program', () => {
+  it('7: WHEN selfEntry gets `/$bunfs/root/snote` THEN it gives the program file (execPath); a Node entry, undefined, `/$bunfsx/root/snote`, `/tmp/$bunfs/root/snote` and `$bunfs/root/snote` are given back unchanged; ownEntry reads process.argv[1] and process.execPath', () => {
+    const prog = '/home/u/.local/share/snote-app/app/snote';
+    const cases = ['/$bunfs/root/snote', '/home/u/.local/share/snote-app/app/cli.js', undefined, '/$bunfsx/root/snote', '/tmp/$bunfs/root/snote', '$bunfs/root/snote'];
+    expect(cases.map((c) => selfEntry(c, prog))).toEqual([prog, cases[1], undefined, cases[3], cases[4], cases[5]]);
+    expect(cases.map((c) => isCompiledEntry(c))).toEqual([true, false, false, false, false, false]);
+    expect(asProgram('/$bunfs/root/snote', prog, '/nonexistent', () => [ownEntry(), isCompiledEntry(process.argv[1])])).toEqual([prog, true]);
+  });
+
+  it('8: WHEN a compiled program sits in the direct app folder THEN the kind is `binary`, while a Node entry there stays `direct`; a compiled program under `/usr/`, in a Homebrew keg or in the plugin app folder stays `package`, `homebrew` or `plugin`; `binary` is offered the update action like `direct` (#1086) and runs the update check', () => {
+    const home = mk();
+    const app = path.join(home, '.local', 'share', 'snote-app', 'app');
+    fs.mkdirSync(app, { recursive: true });
+    for (const f of ['snote', 'cli.js']) fs.writeFileSync(path.join(app, f), '');
+    const dataHome = path.join(home, '.local', 'share');
+    const kind = (entry: string, compiled: boolean, realpath?: (p: string) => string): InstallKind => installKind({ entry, dataHome, home, compiled, ...(realpath ? { realpath } : {}) });
+    expect([kind(path.join(app, 'snote'), true), kind(path.join(app, 'cli.js'), false), kind(path.join(app, 'snote'), false)]).toEqual(['binary', 'direct', 'direct']);
+    const fake = (p: string): string => p;
+    expect([
+      kind('/usr/lib/snote/snote', true, fake),
+      kind('/opt/homebrew/Cellar/snote/0.3.0/bin/snote', true, fake),
+      installKind({ entry: path.join(dataHome, 'omarchy-snote-plugin', 'app', 'snote'), dataHome, home, compiled: true, realpath: fake }),
+    ]).toEqual(['package', 'homebrew', 'plugin']);
+    expect([canOfferUpdate('binary'), updateChecksFor('binary'), canOfferUpdate('direct')]).toEqual([true, true, true]);
+  });
+
+  it('9: WHEN the running snote is a compiled program in the direct app folder (argv[1] `/$bunfs/root/snote`) THEN runningInstallKind is `binary` and `snote --check` says `install: binary`; the same folder run by Node (argv[1] its cli.js) is `direct`', () => {
+    const home = mk();
+    const app = path.join(home, '.local', 'share', 'snote-app', 'app');
+    fs.mkdirSync(app, { recursive: true });
+    for (const f of ['snote', 'cli.js']) fs.writeFileSync(path.join(app, f), '');
+    expect(asProgram('/$bunfs/root/snote', path.join(app, 'snote'), home, () => [runningInstallKind(), runningInstallReport()])).toEqual(['binary', 'install: binary']);
+    expect(asProgram(path.join(app, 'cli.js'), process.execPath, home, () => [runningInstallKind(), runningInstallReport()])).toEqual(['direct', 'install: direct']);
   });
 });

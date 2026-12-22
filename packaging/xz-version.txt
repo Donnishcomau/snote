@@ -1,0 +1,4 @@
+# The xz that scripts/build-binary.mjs compresses the snote program tarballs with (#1150, #434 B14), as xz -9 -T1.
+# The build stops when the xz on PATH does not report exactly this version for both xz and liblzma, because
+# another xz may write other bytes and a published PROGRAMS.SHA256SUMS could then not be reproduced.
+xz 5.8.4

@@ -22,7 +22,7 @@ import { App } from '../../src/tui/App';
 import { makeNote } from '../tui/fixtures';
 import { waitForFrame, waitForInput } from '../helpers/ink-waits';
 
-const TYPED = "log out: 1 unsynced change will be deleted. Please type 'logout' to confirm";
+const TYPED = "log out: 1 unsent change will be deleted. Please type 'logout' to confirm";
 
 async function thrownHandOff(failId: string | null, tracking = false): Promise<ReturnType<typeof makeStore>> {
   const store = makeStore({ stubClient: {}, ...(tracking ? { preloadedState: { simperium: { ...initialState, tracking: true } } as never } : {}) });

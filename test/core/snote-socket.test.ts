@@ -256,12 +256,18 @@ describe('#615 SnoteSocket, the sync socket with no Apache-2.0 code', () => {
     expect(() => s.send('z')).toThrow('not open');
   });
 
-  it('12: WHEN the server stops reading and sends 16 MiB of pings THEN the queued pong bytes pass MAX_MESSAGE_BYTES, the socket ends the TCP connection and `close 1006` fires', async () => {
-    const { srv, seen } = await opened();
-    srv.sock().pause();
-    const ping = frame(9, 'p'.repeat(125));
-    srv.sock().write(Buffer.concat(new Array(Math.ceil((16 * 1024 * 1024) / ping.length)).fill(ping)));
-    await expect.poll(() => seen.events, { timeout: 2500 }).toEqual(['open', 'close 1006']);
+  it('12: WHEN outgoing writes are stalled (corked client socket) and 16 MiB of pings arrive via `receive()` THEN the queued pong bytes pass MAX_MESSAGE_BYTES, the socket ends the TCP connection and `close 1006` fires', async () => {
+    const { srv, s, seen } = await opened();
+    // #1025: cork the client TCP socket and feed 64 KiB ping blocks directly via receive() (same seam as tests 14 & 23)
+    // so loopback TCP buffer sizing does not absorb extra megabytes of pongs before pongBytes crosses MAX_MESSAGE_BYTES.
+    const tcp = (s as unknown as { sock: net.Socket }).sock;
+    tcp.cork();
+    const feed = (b: Buffer): void => (s as unknown as { receive(d: Buffer): void }).receive(b);
+    let chunk = frame(9, 'p'.repeat(125));
+    while (chunk.length < 64 * 1024) chunk = Buffer.concat([chunk, chunk]);
+    for (let sent = 0; s.readyState === s.OPEN && sent < 16 * 1024 * 1024; sent += chunk.length) feed(chunk);
+    expect(seen.events).toEqual(['open', 'close 1006']);
+    await expect.poll(() => srv.live.size, { timeout: 2500 }).toBe(0);
   });
 
   it('13: WHEN one non-final text frame is followed by 1,000,000 empty continuation frames THEN the TCP connection ends, `close` fires with no message and no `error`, and readyState is CLOSED', async () => {

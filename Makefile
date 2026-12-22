@@ -61,3 +61,8 @@ check-post:
 	@grep -rnE "\.only\(|\.skip\(" test vendor --include=*.ts --include=*.tsx && { echo "FAIL: .only/.skip found"; exit 1; } || true
 	@if [ -f test/keymap.test.ts ]; then npm run -s test:keymap; else echo "skip: keymap gate (T16)"; fi
 	@if [ -f scripts/lint-ansi.mjs ]; then npm run -s lint:ansi; else echo "skip: ansi gate (T12)"; fi
+
+# macOS release smoke (#462): curated native darwin checks + bench gate (private repo only).
+.PHONY: smoke-macos
+smoke-macos:
+	@if [ -f scripts/macos-smoke.mjs ]; then node scripts/macos-smoke.mjs; else echo "FAIL: scripts/macos-smoke.mjs is not present (private repo only)"; exit 1; fi

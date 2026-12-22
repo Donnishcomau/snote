@@ -1,32 +1,36 @@
 # Maintainer: qteamdon <201689496+qteamdon@users.noreply.github.com>
-# The omarchy-pkgs recipe (pkgbuilds/snote/PKGBUILD there). It installs the signed release files and builds nothing.
-# prepare() checks ASSETS.SHA256SUMS.sig with the snote release keys written below, then the tarball against that list,
-# and unpacks the tarball only after both pass, so a checksum rewritten for a swapped tarball fails the build.
-# pkgver: 0.3.0 is the first release whose tarball holds the app entry and icons package() installs; from then on it is
-# package.json's version (test 1). Do not open the omarchy-pkgs pull request before the v0.3.0 release and its asset files exist.
+# The omarchy-pkgs recipe (pkgbuilds/snote/PKGBUILD there). It installs the signed release program and builds nothing.
+# prepare() checks PROGRAMS.SHA256SUMS.sig with the snote release keys written below, then the linux-x64 program tarball
+# against line 3 of that list, and unpacks it only after both pass, so a checksum rewritten for a swapped tarball fails.
+# #1088: one program per target, linux-x64 only (x86_64; no other target ships). No Node: the program carries
+# its runtime. !strip: strip turns the program back into plain bun, which runs any script it is given. /usr/bin/snote is a
+# launcher that removes every BUN_* variable before it runs the program (#1101).
+# pkgver is package.json's version from 0.3.0 on (test 1). Do not open the omarchy-pkgs pull request before the v0.3.0
+# release and its asset files exist.
 # proof: test/packaging/omarchy-pkgs-recipe.test.ts
 pkgname=snote
 pkgver=0.3.0
 pkgrel=1
 pkgdesc="Simplenote client for Omarchy (terminal UI)"
-arch=('any')
+arch=('x86_64')
 url="https://github.com/donnishcomau/snote"
 license=('GPL-2.0-only')
-depends=('nodejs>=22' 'hicolor-icon-theme')
+depends=('hicolor-icon-theme')
 makedepends=('openssh')
 optdepends=('wl-clipboard: copy the public link')
-source=("snote-$pkgver.tar.gz::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/snote-$pkgver.tar.gz"
-        "snote-$pkgver-ASSETS.SHA256SUMS::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/ASSETS.SHA256SUMS"
-        "snote-$pkgver-ASSETS.SHA256SUMS.sig::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/ASSETS.SHA256SUMS.sig")
-noextract=("snote-$pkgver.tar.gz")
+options=('!strip' '!debug')
+source=("snote-$pkgver-linux-x64.tar.xz::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/snote-$pkgver-linux-x64.tar.xz"
+        "snote-$pkgver-PROGRAMS.SHA256SUMS::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/PROGRAMS.SHA256SUMS"
+        "snote-$pkgver-PROGRAMS.SHA256SUMS.sig::https://github.com/Donnishcomau/snote/releases/download/v$pkgver/PROGRAMS.SHA256SUMS.sig")
+noextract=("snote-$pkgver-linux-x64.tar.xz")
 sha256sums=('SKIP'
             'SKIP'
             'SKIP')
 
 prepare() {
-  local keys="$srcdir/snote-allowed_signers" list="$srcdir/snote-$pkgver-ASSETS.SHA256SUMS"
-  local sig="$srcdir/snote-$pkgver-ASSETS.SHA256SUMS.sig" tgz="$srcdir/snote-$pkgver.tar.gz"
-  local line1 n want got names types esc=${pkgver//./\\.}
+  local keys="$srcdir/snote-allowed_signers" list="$srcdir/snote-$pkgver-PROGRAMS.SHA256SUMS"
+  local sig="$srcdir/snote-$pkgver-PROGRAMS.SHA256SUMS.sig" tgz="$srcdir/snote-$pkgver-linux-x64.tar.xz"
+  local line1 n want got names types
   [[ -x /usr/bin/ssh-keygen ]] || { error "snote: /usr/bin/ssh-keygen is missing (install openssh), so the release signature cannot be checked"; exit 1; }
   # The key file is made fresh: a file or link left at its name from an earlier build is refused, not written through.
   [[ ! -e $keys && ! -L $keys ]] || { error "snote: src/snote-allowed_signers is left from an earlier build; build again with makepkg -C"; exit 1; }
@@ -37,42 +41,51 @@ snote-release namespaces="snote-release" sk-ssh-ed25519@openssh.com AAAAGnNrLXNz
 KEYS
   n=$(grep -c '^snote-release ' "$keys")
   [[ $n -ge 2 ]] || { error "snote: this recipe holds fewer than 2 release keys"; exit 1; }
-  [[ -s $sig ]] || { error "snote: ASSETS.SHA256SUMS.sig is missing or empty"; exit 1; }
+  [[ -s $sig ]] || { error "snote: PROGRAMS.SHA256SUMS.sig is missing or empty"; exit 1; }
   /usr/bin/ssh-keygen -Y verify -f "$keys" -I snote-release -n snote-release -s "$sig" < "$list" >/dev/null 2>&1 \
-    || { error "snote: ASSETS.SHA256SUMS.sig does not verify with a snote release key"; exit 1; }
+    || { error "snote: PROGRAMS.SHA256SUMS.sig does not verify with a snote release key"; exit 1; }
+  # The list's strict form (#1084): 5 lines, line 1 `snote-programs <v> <commit>`, line 3 the linux-x64 tarball.
   line1=$(head -n 1 "$list")
-  [[ $line1 == "snote-assets $pkgver "* && ${line1#"snote-assets $pkgver "} =~ ^[0123456789abcdef]{40}$ ]] \
-    || { error "snote: ASSETS.SHA256SUMS is not the list of snote $pkgver"; exit 1; }
-  n=$(grep -cE "^[0123456789abcdef]{64}  snote-$esc\.tar\.gz\$" "$list")
-  [[ $n == 1 ]] || { error "snote: ASSETS.SHA256SUMS must name snote-$pkgver.tar.gz exactly once"; exit 1; }
-  want=$(grep -E "^[0123456789abcdef]{64}  snote-$esc\.tar\.gz\$" "$list") || { error "snote: cannot read the tarball line"; exit 1; }
-  got=$(sha256sum < "$tgz") || { error "snote: cannot hash snote-$pkgver.tar.gz"; exit 1; }
-  [[ ${got%% *} == "${want%% *}" ]] || { error "snote: snote-$pkgver.tar.gz is not the file the signed list names"; exit 1; }
-  # Only regular files and folders, no absolute or dot-dot path: the same rule as the release check of the tarball.
-  names=$(tar -tzf "$tgz") || { error "snote: cannot list snote-$pkgver.tar.gz"; exit 1; }
-  types=$(tar -tvzf "$tgz" | cut -c1 | sort -u | tr -d '\n') || { error "snote: cannot list snote-$pkgver.tar.gz"; exit 1; }
-  [[ $types =~ ^[-d]+$ ]] || { error "snote: snote-$pkgver.tar.gz holds an entry that is not a file or a folder"; exit 1; }
+  [[ $line1 == "snote-programs $pkgver "* && ${line1#"snote-programs $pkgver "} =~ ^[0123456789abcdef]{40}$ ]] \
+    || { error "snote: PROGRAMS.SHA256SUMS is not the list of snote $pkgver"; exit 1; }
+  n=$(wc -l < "$list")
+  [[ $n == 5 ]] || { error "snote: PROGRAMS.SHA256SUMS is not 5 lines"; exit 1; }
+  want=$(sed -n 3p "$list")
+  [[ $want == *"  snote-$pkgver-linux-x64.tar.xz" && ${want%"  snote-$pkgver-linux-x64.tar.xz"} =~ ^[0123456789abcdef]{64}$ ]] \
+    || { error "snote: line 3 of PROGRAMS.SHA256SUMS does not name snote-$pkgver-linux-x64.tar.xz"; exit 1; }
+  got=$(sha256sum < "$tgz") || { error "snote: cannot hash snote-$pkgver-linux-x64.tar.xz"; exit 1; }
+  [[ ${got%% *} == "${want%% *}" ]] || { error "snote: snote-$pkgver-linux-x64.tar.xz is not the file the signed list names"; exit 1; }
+  # Only regular files at the top level (the program tarball is flat, #1080): no folder, link, path or control byte.
+  names=$(tar -tJf "$tgz") || { error "snote: cannot list snote-$pkgver-linux-x64.tar.xz"; exit 1; }
+  types=$(tar -tvJf "$tgz" | cut -c1 | sort -u | tr -d '\n') || { error "snote: cannot list snote-$pkgver-linux-x64.tar.xz"; exit 1; }
+  [[ $types == - ]] || { error "snote: snote-$pkgver-linux-x64.tar.xz holds an entry that is not a file"; exit 1; }
   while IFS= read -r n; do
-    [[ $n != /* && /$n/ != */../* && $n != *[[:cntrl:]\\]* ]] || { error "snote: snote-$pkgver.tar.gz holds an unsafe path"; exit 1; }
+    [[ -n $n && $n != */* && $n != .* && $n != *[[:cntrl:]\\]* ]] || { error "snote: snote-$pkgver-linux-x64.tar.xz holds an unsafe path"; exit 1; }
   done <<< "$names"
   [[ ! -e $srcdir/snote && ! -L $srcdir/snote ]] || { error "snote: src/snote is left from an earlier build; build again with makepkg -C"; exit 1; }
   mkdir "$srcdir/snote" || { error "snote: cannot make src/snote"; exit 1; }
-  tar -xzf "$tgz" -C "$srcdir/snote" --no-same-owner || { error "snote: cannot unpack snote-$pkgver.tar.gz"; exit 1; }
+  tar -xJf "$tgz" -C "$srcdir/snote" --no-same-owner || { error "snote: cannot unpack snote-$pkgver-linux-x64.tar.xz"; exit 1; }
 }
 
 package() {
   local d="$srcdir/snote" lib="$pkgdir/usr/lib/snote" f
   # Installs only what prepare() checked and unpacked: without it (makepkg --noprepare) there is nothing to install.
-  [[ -f $d/VERSION && $(< "$d/VERSION") == "$pkgver" ]] || { error "snote: src/snote holds no checked snote $pkgver; prepare() did not run"; exit 1; }
+  [[ -f $d/VERSION && $(< "$d/VERSION") == "$pkgver" && -f $d/snote ]] || { error "snote: src/snote holds no checked snote $pkgver; prepare() did not run"; exit 1; }
   cd "$d" || { error "snote: cannot enter src/snote"; exit 1; }
-  # Every file of the release except update-helper (a package is updated by pacman); cli.js is the one executable.
+  # Every file of the tarball except update-helper (a package is updated by pacman); snote, the program, is the one executable.
   install -d -m 755 "$lib" || { error "snote: install failed"; exit 1; }
-  while IFS= read -r -d '' f; do
-    if [[ -d $f ]]; then install -d -m 755 "$lib/$f"; else install -m 644 "$f" "$lib/$f"; fi || { error "snote: install failed"; exit 1; }
-  done < <(find . -mindepth 1 ! -path ./update-helper -print0 | sort -z)
-  chmod 755 "$lib/cli.js" || { error "snote: install failed"; exit 1; }
+  for f in *; do
+    [[ $f == update-helper ]] && continue
+    if [[ $f == snote ]]; then install -m 755 "$f" "$lib/$f"; else install -m 644 "$f" "$lib/$f"; fi || { error "snote: install failed"; exit 1; }
+  done
+  # #1101: the one way the program starts from PATH. It removes every BUN_* variable (BUN_OPTIONS can preload a file from the
+  # current folder, BUN_BE_BUN=1 makes the program the bun CLI), then runs the program by its absolute path.
   install -d -m 755 "$pkgdir/usr/bin" || { error "snote: install failed"; exit 1; }
-  ln -s /usr/lib/snote/cli.js "$pkgdir/usr/bin/snote" || { error "snote: install failed"; exit 1; }
+  install -m 755 /dev/stdin "$pkgdir/usr/bin/snote" <<'LAUNCHER' || { error "snote: install failed"; exit 1; }
+#!/bin/bash
+for v in $(compgen -e); do [[ $v == BUN_* ]] && unset "$v"; done
+exec /usr/lib/snote/snote "$@"
+LAUNCHER
   install -Dm 644 snote.desktop "$pkgdir/usr/share/applications/snote.desktop" || { error "snote: install failed"; exit 1; }
   install -Dm 644 snote.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/snote.svg" || { error "snote: install failed"; exit 1; }
   install -Dm 644 snote-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/snote.png" || { error "snote: install failed"; exit 1; }
